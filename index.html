@@ -5833,7 +5833,7 @@ window.__startApp=()=>{connect()};
       </div><datalist id="uTeam">${team.map(n=>`<option value="${e(n)}">`).join('')}</datalist>
       <button class="btn primary" type="submit">צור משתמש</button> <span class="note" id="uMsg"></span></form>
       <h3>ייבוא נתונים מהתוכנה הישנה</h3>
-      <p class="note">בתוכנה הישנה: צוות והגדרות ← "ייצוא כל הנתונים והקבצים". את קובץ ה-ZIP שירד בוחרים כאן. אפשר לייבא שוב – רשומות קיימות מתעדכנות, לא משתכפלות.</p>
+      <p class="note">בתוכנה הישנה: צוות והגדרות ← "ייצוא כל הנתונים והקבצים". את קובץ ה-ZIP שירד בוחרים כאן. אפשר לייבא שוב בכל זמן: רשומות חדשות מתווספות, וקיימות מתעדכנות רק אם בקובץ יש גרסה חדשה יותר. שום דבר לא משתכפל.</p>
       <p><label class="btn">בחר קובץ ייבוא<input type="file" accept=".zip" id="uImp" hidden></label> <span class="note" id="uImpMsg"></span></p>
       <p class="note">את הסיסמה הראשונית מוסרים לעובד, והוא יכול להחליף אותה בכפתור "סיסמה". מי ששכח סיסמה: מסמנים אותו כלא פעיל ופותחים לו משתמש חדש.</p>
       <div class="foot"><button class="btn" data-uclose>סגור</button></div>`;
@@ -5842,8 +5842,8 @@ window.__startApp=()=>{connect()};
       if(t.dataset.uname){try{await MMM.saveUser(t.dataset.uname,{name:t.value.trim()});toast('השם עודכן. רענן את העמוד כדי שייכנס לתוקף אצל המשתמש.')}catch(err){toast('לא נשמר')}}
       if(t.dataset.uact){try{await MMM.saveUser(t.dataset.uact,{active:t.checked});toast(t.checked?'המשתמש הופעל':'המשתמש הושבת')}catch(err){toast('לא נשמר')}}});
     m.querySelector('#uImp').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const msg=m.querySelector('#uImpMsg');
-      if(!confirm('לייבא את הנתונים מהקובץ? רשומות עם אותו מזהה יוחלפו.'))return;
-      try{const r=await MMM.importZip(f,t=>msg.textContent=t);msg.textContent=`הסתיים: ${r.docs} רשומות, ${r.files} קבצים`+(r.errs.length?`. ${r.errs.length} שגיאות – ראה למטה`:'.');
+      if(!confirm('לייבא את הנתונים מהקובץ? רשומות חדשות יתווספו, וקיימות יתעדכנו רק אם בקובץ יש גרסה חדשה יותר.'))return;
+      try{const r=await MMM.importZip(f,t=>msg.textContent=t);msg.textContent=`הסתיים: ${r.added} נוספו, ${r.updated} עודכנו, ${r.kept} נשארו כמו שהם, ${r.files} קבצים הועלו`+(r.errs.length?`. ${r.errs.length} שגיאות – ראה למטה`:'.');
         if(r.errs.length){const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;max-height:200px;overflow:auto;direction:ltr;text-align:left';pre.textContent=r.errs.join('\n');msg.after(pre)}}
       catch(err){msg.textContent='הייבוא נכשל: '+(err.message||err)}});
     m.querySelector('#uNew').addEventListener('submit',async ev=>{ev.preventDefault();const f=new FormData(ev.target);const msg=m.querySelector('#uMsg');msg.textContent='יוצר…';
@@ -5866,6 +5866,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797079783"></script>
+<script type="module" src="fb.js?v=1797079949"></script>
 </body>
 </html>

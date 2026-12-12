@@ -8,7 +8,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, doc, onSnapshot, setDoc, deleteDoc, getDoc, getDocs, writeBatch
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { getStorage, ref as sref, uploadBytes, deleteObject } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
+import { getStorage, ref as sref, uploadBytes, deleteObject, getMetadata } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 import { firebaseConfig } from './firebase-config.js';
 
 const EMAIL_DOMAIN = 'users.mmmwork.app';
@@ -120,26 +120,41 @@ async function importZip(file, log) {
   const zip = await JSZip.loadAsync(file);
   const dj = zip.file('data.json'); if (!dj) throw new Error('בקובץ אין data.json');
   const data = JSON.parse(await dj.async('string'));
-  const errs = []; let n = 0;
+  const errs = []; let added = 0, updated = 0, kept = 0;
+  const newer = (x, y) => String(x || '') > String(y || '');
   for (const [col, docs] of Object.entries(data.collections || {})) {
-    for (let i = 0; i < docs.length; i += 100) {
-      const part = docs.slice(i, i + 100);
-      try { const b = writeBatch(fs); part.forEach(d => b.set(doc(fs, col + '/' + d.id), enc(d))); await b.commit(); n += part.length; }
+    log(`בודק מה כבר קיים: ${col}…`);
+    const have = {};
+    (await getDocs(collection(fs, col))).docs.forEach(d => { have[d.id] = dec(d.data()); });
+    const todo = docs.filter(d => {
+      const h = have[d.id];
+      if (!h) { added++; return true; }
+      if (newer(d.updatedAt, h.updatedAt)) { updated++; return true; }
+      kept++; return false;
+    });
+    for (let i = 0; i < todo.length; i += 100) {
+      const part = todo.slice(i, i + 100);
+      try { const b = writeBatch(fs); part.forEach(d => b.set(doc(fs, col + '/' + d.id), enc(d))); await b.commit(); }
       catch (e) {
-        for (const d of part) { try { await setDoc(doc(fs, col + '/' + d.id), enc(d)); n++; } catch (e2) { errs.push(col + '/' + d.id + ': ' + (e2.code || e2.message)); } }
+        for (const d of part) { try { await setDoc(doc(fs, col + '/' + d.id), enc(d)); } catch (e2) { errs.push(col + '/' + d.id + ': ' + (e2.code || e2.message)); } }
       }
-      log(`נתונים: ${col} ${Math.min(i + 100, docs.length)}/${docs.length}`);
+      log(`נתונים: ${col} ${Math.min(i + 100, todo.length)}/${todo.length}`);
     }
   }
-  if (data.settings) { try { await setDoc(doc(fs, 'settings/app'), enc(data.settings)); } catch (e) { errs.push('settings: ' + (e.code || e.message)); } }
+  if (data.settings) {
+    try { const cur = await getDoc(doc(fs, 'settings/app')); if (!cur.exists()) await setDoc(doc(fs, 'settings/app'), enc(data.settings)); }
+    catch (e) { errs.push('settings: ' + (e.code || e.message)); }
+  }
   const fj = zip.file('files.json'); const meta = fj ? JSON.parse(await fj.async('string')) : {};
   const ids = Object.keys(meta); let f = 0;
   for (let i = 0; i < ids.length; i++) {
     log(`קבצים: ${i + 1}/${ids.length}`);
-    try { const b = await zip.file('files/' + ids[i]).async('blob'); await uploadBytes(sref(storage, 'files/' + ids[i]), b, { contentType: meta[ids[i]] || 'application/octet-stream' }); f++; }
+    try {
+      try { await getMetadata(sref(storage, 'files/' + ids[i])); continue; } catch (e) { /* not there yet */ }
+      const b = await zip.file('files/' + ids[i]).async('blob'); await uploadBytes(sref(storage, 'files/' + ids[i]), b, { contentType: meta[ids[i]] || 'application/octet-stream' }); f++; }
     catch (e) { errs.push('file ' + ids[i] + ': ' + (e.code || e.message)); }
   }
-  return { docs: n, files: f, errs };
+  return { added, updated, kept, files: f, errs };
 }
 window.MMM = { importZip, createUser, listUsers, saveUser, changeMyPassword, logout: () => signOut(auth).then(() => location.reload()), userEmail };
 

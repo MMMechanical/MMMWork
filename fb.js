@@ -142,7 +142,21 @@ async function importZip(file, log) {
     }
   }
   if (data.settings) {
-    try { const cur = await getDoc(doc(fs, 'settings/app')); if (!cur.exists()) await setDoc(doc(fs, 'settings/app'), enc(data.settings)); }
+    try {
+      const cur = await getDoc(doc(fs, 'settings/app'));
+      if (!cur.exists()) await setDoc(doc(fs, 'settings/app'), enc(data.settings));
+      else {
+        // merge: team members and their permissions come from the file (matched by name), suppliers are combined, empty fields are filled
+        const c = dec(cur.data()), f = data.settings, m = Object.assign({}, c);
+        for (const k in f) if (m[k] == null || m[k] === '' ) m[k] = f[k];
+        const byName = (arr) => Object.fromEntries((arr || []).filter(x => x && x.name).map(x => [x.name, x]));
+        const tc = byName(c.team), tf = byName(f.team);
+        m.team = [...(f.team || []).map(x => Object.assign({}, tc[x.name] || {}, x)), ...(c.team || []).filter(x => x && x.name && !tf[x.name])];
+        const sf = byName(f.suppliers);
+        m.suppliers = [...(f.suppliers || []), ...(c.suppliers || []).filter(x => x && x.name && !sf[x.name])];
+        await setDoc(doc(fs, 'settings/app'), enc(m));
+      }
+    }
     catch (e) { errs.push('settings: ' + (e.code || e.message)); }
   }
   const fj = zip.file('files.json'); const meta = fj ? JSON.parse(await fj.async('string')) : {};

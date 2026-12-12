@@ -5816,6 +5816,7 @@ function healthIssues(){
   S.jobs.forEach(j=>{if(!ST[j.stage])return;const c=closeChecks(j);
     if(String(j.invoiceNo||'').trim()&&!['closed','rejected'].includes(j.stage))out.push({j,t:'יש חשבונית '+j.invoiceNo+' אבל העבודה לא נסגרה',fix:'close'});
     else if(dnEarly(j)&&!(j.kind==='field'&&!j.noQuoteFirst&&!logiOn(j,'noQuote')&&!quotedOk(j)&&!c.order))out.push({j,t:'יש תעודת משלוח '+dnList(j).slice(-1)[0].no+' אבל העבודה עדיין ב"'+ST[j.stage].label+'"',fix:'deliv'});
+    else if(j.delivered&&!dnList(j).length&&!(j.delivery&&j.delivery.no)&&['quote_prep','quote_sent'].includes(j.stage)&&j.kind!=='supply'&&!j.noQuoteFirst&&!logiOn(j,'noQuote')&&!c.order)out.push({j,t:'מסומנת "כבר סופק ללקוח" בלי תעודת משלוח – כנראה רק בדיקה לפני הצעת מחיר',fix:'undeliv'});
     else if(j.kind==='field'&&j.stage==='inspect')out.push({j,t:'עבודת שטח שנמצאת בשלב פירוק ובדיקה בסדנה',fix:'tofield'});
     else if(j.stage==='intake'&&j.assignee&&['field','shop'].includes(j.kind))out.push({j,t:'משויכת ל'+j.assignee+' אבל לא נשלחה אליו (נשארה בקבלה)',fix:'dispatch'});
     else if(j.stage==='quote_sent'&&c.order&&!j.delivered&&j.kind!=='supply')out.push({j,t:'יש הזמנת לקוח '+(j.custRef||'')+' – צריך להעביר לטכנאי לביצוע',fix:'open'});
@@ -5828,6 +5829,7 @@ function healthFix(id,kind){
   const j0=S.jobs.find(x=>x.id===id);if(!j0)return;const j=clone(j0);let to=null,txt='';
   if(kind==='close'){to='closed';txt='נסגרה (בדיקת תקינות): חשבונית '+j.invoiceNo}
   else if(kind==='deliv'){to=delivTarget(j);txt='תוקן שלב (בדיקת תקינות): נמסר ללקוח, תעודה '+dnList(j).slice(-1)[0].no}
+  else if(kind==='undeliv'){delete j.delivered;addHist(j,'בוטל סימון "סופק ללקוח" (בדיקת תקינות) – אין תעודת משלוח');saveJob(j);return}
   else if(kind==='tofield'){to='field';txt='תוקן שלב (בדיקת תקינות): עבודת שטח'}
   else if(kind==='dispatch'){to=j.kind==='field'?'field':'inspect';txt='תוקן שלב (בדיקת תקינות): נשלח ל'+j.assignee}
   if(!to||to===j.stage)return;
@@ -5835,7 +5837,7 @@ function healthFix(id,kind){
 }
 document.addEventListener('click',e=>{const hb=e.target.closest&&e.target.closest('[data-health]');if(hb){e.preventDefault();e.stopPropagation();try{closeModal()}catch(_){}openHealth()}},true);
 function openHealth(){
-  const L=healthIssues();const lbl={close:'סגור',deliv:'העבר לשלב הנכון',tofield:'העבר לעבודת שטח',dispatch:'שלח לטכנאי',open:'פתח'};
+  const L=healthIssues();const lbl={undeliv:'בטל "סופק"',close:'סגור',deliv:'העבר לשלב הנכון',tofield:'העבר לעבודת שטח',dispatch:'שלח לטכנאי',open:'פתח'};
   const h=document.createElement('div');h.className='modal';h.style.zIndex=34;
   h.innerHTML=`<div class="box wide" role="dialog" aria-modal="true"><h2 style="margin-top:0">בדיקת תקינות</h2>
     ${L.length?`<p class="note">${L.length} עבודות שנראות לא במקום. "תקן הכל" מתקן רק את מה שאפשר לתקן אוטומטית.</p>
@@ -5960,6 +5962,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797109223"></script>
+<script type="module" src="fb.js?v=1797109384"></script>
 </body>
 </html>

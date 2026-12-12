@@ -1422,7 +1422,7 @@ async function needDn(j){if(dnList(j).length)return true;const r=await ask(j.kin
 function delivTarget(j){j.delivered=j.delivered||today();setTimeout(()=>closeSupplyPurch(j),50);const c=closeChecks(j);return quotedOk(j)?(c.order?'invoice':'quote_sent'):'quote_prep'}
 function quotedOk(j){const q=j.quote||{};return closeChecks(j).price||!!(q.sentAt||q.approvedAt)}
 function closeChecks(j){const q=j.quote||{};return {price:!!String(q.extNo||'').trim(),order:!!(j.hasOrder||String(j.custRef||'').trim()||String(q.po||'').trim()),dn:dnList(j).length>0,inv:!!String(j.invoiceNo||'').trim()}}
-function checksLine(j){const c=closeChecks(j);const it=(ok,l)=>`<span class="ck ${ok?'ok':'no'}">${ok?'✓':'✗'} ${l}</span>`;return it(c.price,'הצעת מחיר')+it(c.order,'הזמנה')+it(c.dn,'תעודה')+it(c.inv,'חשבונית')}
+function checksLine(j){const c=closeChecks(j);const it=(ok,l)=>`<span class="ck ${ok?'ok':'no'}">${ok?'✓':'✗'} ${l}</span>`;const qf=['field','shop'].includes(j.kind)&&!j.noQuoteFirst&&!logiOn(j,'noQuote');const insp=qf&&(inspected(j)||['quote_prep','quote_sent','approval','in_work','ready','post_quote','invoice','closed'].includes(j.stage)||c.price);return (qf?it(insp,'בדיקה'):'')+it(c.price,'הצעת מחיר')+it(c.order,'הזמנה')+it(c.dn,'תעודה')+it(c.inv,'חשבונית')}
 function pathOf(j){return PATH[j.kind]||PATH.shop}
 function stageTab(j){
   const m=showMoney();
@@ -5960,6 +5960,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797096403"></script>
+<script type="module" src="fb.js?v=1797109223"></script>
 </body>
 </html>

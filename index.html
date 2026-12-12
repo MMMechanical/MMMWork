@@ -1329,8 +1329,8 @@ function myCount(){return myJobs().length+(typeof bcMine==='function'&&canMaint(
 /* ---------- header / filters ---------- */
 const VT={close:'עבודות לסגירה – טרם יצאה חשבונית',sup:'ספקים',forms:'טפסים להצעת מחיר',purch:'בקשות רכש',periodic:'שיפוץ תקופתי',mine:'המשימות שלי',board:'לוח עבודה',track:'מעקב',sched:'סידור עבודה',leads:'פניות מלקוחות חדשים',list:'כל העבודות',dash:'לוח בקרה חודשי',amaint:'אחזקת ציוד',veh:'רכבים ומלגזות',imp:'ייבוא מחו"ל',maint:'קריאות שירות – בניינים',cust:'לקוחות',inv:'מלאי',equip:'ציוד ודגמים'};
 function permOf(m,k){if(!m)return false;if(m.role!=='worker')return true;if(m[k]!=null)return !!m[k];if(k==='bmoney')return permOf(m,'maint');if(k==='shop')return !/שרון/.test(m.name||'');return /שרון/.test(m.name||'')}
-function meShop(){return true;if(S.me.role!=='worker')return true;const m=(S.settings.team||[]).find(t=>t.name===S.me.name&&t.role==='worker');return m?permOf(m,'shop'):true}
-function canMaint(){if(S.me.role==='manager'||S.me.role==='office')return true;if(S.me.role!=='worker'||!S.me.name)return false;const T=S.settings.team||[];const m=T.find(t=>t.name===S.me.name&&t.role==='worker');if(T.some(t=>t.maint!=null))return !!(m&&m.maint);return /שרון/.test(S.me.name)}
+function meShop(){return true;if(S.me.role!=='worker')return true;const m=(S.settings.team||[]).find(t=>isMe(t.name)&&t.role==='worker');return m?permOf(m,'shop'):true}
+function canMaint(){if(S.me.role==='manager'||S.me.role==='office')return true;if(S.me.role!=='worker'||!S.me.name)return false;const T=S.settings.team||[];const m=T.find(t=>isMe(t.name)&&t.role==='worker');if(T.some(t=>t.maint!=null))return !!(m&&m.maint);return /שרון/.test(S.me.name)}
 function viewsFor(){return vfAdd(S.me.role==='worker'?(canMaint()?['mine','list','maint','inv']:['mine','list','inv']):S.me.role==='manager'?['mine','leads','forms','purch','board','track','sched','periodic','maint','list','dash','cust','amaint','sup','inv','equip']:['mine','leads','forms','purch','close','board','track','sched','periodic','maint','list','cust','amaint','sup','inv'])}
 function vfAdd(a){a=vCanSee()?a.concat('veh'):a;return ['manager','office'].includes(S.me.role)?a.concat('imp'):a}
 function primaryViews(){return vfAdd(S.me.role==='worker'?(canMaint()?['mine','list','maint','inv']:['mine','list','inv']):S.me.role==='office'?['mine','leads','forms','purch','close','maint','list','cust','amaint','sup','inv']:S.me.role==='manager'?['mine','leads','board','purch','sched','maint','list','dash','cust','amaint','sup','inv','equip']:['mine','forms','purch','close','board','sched','list','cust','sup','inv'])}
@@ -5380,7 +5380,7 @@ function bcPurch(c){return S.purchases.filter(p=>p.bcId===c.id&&p.status!=='canc
 const BC_PREV={quote:'diag',sent:'quote',approved:'sent',rejected:'sent',invoice:'approved',closed:'invoice'};
 function bcPaintPrices(){if(!S.bc)return;(S.bc.items||[]).forEach((x,i)=>{const e=document.querySelector(`[data-bci="${i}"][data-k=price]`);if(e&&e.value!==String(x.price||''))e.value=x.price||'';const t=document.querySelector(`[data-bcrt="${i}"]`);if(t)t.textContent=fmtM(num(x.qty||1)*num(x.price))});{const T=$('#bcTot');if(T)T.textContent=fmtM(bcSum(S.bc))}bcGroups(S.bc).forEach(g=>{const e=document.querySelector(`[data-bcgt="${g.fid}"]`);if(e)e.textContent=fmtM(bcGSum(g));const q=document.querySelector(`[data-bcgp="${g.fid}"]`);if(q)q.textContent=bcGCost(g)?'רווח '+fmtM(bcGSum(g)-bcGCost(g)):''});{const P=$('#bcProfit');if(P)P.innerHTML=bcProfitHtml(S.bc)}}
 function sealQuoteTxt(x){const d=String(x.shaft||'').trim();return 'שיפוץ משאבה בשטח: פירוק לגורמים, החלפת אטם מכני'+(d?' (קוטר ציר '+d+' מ״מ)':'')+', החלפת סט גומיות, הרכבה כיחידה מושלמת, הפעלה והרצה'}
-function bcMoney(){if(showMoney())return true;if(!canMaint())return false;const m=(S.settings.team||[]).find(t=>t.name===S.me.name&&t.role==='worker');return m?permOf(m,'bmoney'):/שרון/.test(S.me.name||'')}
+function bcMoney(){if(showMoney())return true;if(!canMaint())return false;const m=(S.settings.team||[]).find(t=>isMe(t.name)&&t.role==='worker');return m?permOf(m,'bmoney'):/שרון/.test(S.me.name||'')}
 function money0(){return bcMoney()}
 function bcPCell(x,i){if(x.invId){const it=S.inv.find(y=>y.id===x.invId);return `<span class="note">${x.invTaken?'נגרע מהמלאי':'מהמלאי'}${it&&!x.invTaken?' | במלאי '+esc(it.qty??0):''}</span>`}const p=x.pid&&S.purchases.find(q=>q.id===x.pid);if(p)return `<button class="btn small" data-bcpopen="${esc(p.id)}" title="${esc(PST[p.status]||'')}">רכש ${esc(p.no)}</button><div class="note" style="font-size:11px">${esc(PST[p.status]||'')}</div>`;return String(x.supplier||'').trim()?`<button class="btn small primary" data-bcirq="${i}">בקש רכש</button>`:'<span class="note">מאצלנו</span>'}
 function bcReqItem(c,x){if(x.pid)return null;const sup=String(x.supplier||'').trim(),pr=String(x.cost||'').trim();const nm=String(x.pk||x.desc||'').trim();
@@ -5919,6 +5919,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797094684"></script>
+<script type="module" src="fb.js?v=1797095576"></script>
 </body>
 </html>

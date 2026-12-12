@@ -1283,7 +1283,7 @@ function modelHay(j){return [j.equipType,j.maker,j.model,j.tag,j.serial,...(j.un
 function filtered(){
   const q=S.q.trim().toLowerCase();const nx=numExact(q);
   return S.jobs.filter(j=>{
-    if(S.me.role==='worker'&&!['inspect','in_work','field'].includes(j.stage))return false;
+    if(S.me.role==='worker'&&(!['inspect','in_work','field'].includes(j.stage)||(j.assignee&&S.me.name&&!isMe(j.assignee))))return false;
     if(S.fUrg&&effUrg(j)!==S.fUrg)return false;
     if(S.fKind&&j.kind!==S.fKind)return false;
     if(S.fAs==='__none'&&j.assignee)return false;
@@ -1301,7 +1301,7 @@ function myJobs(){
   return S.jobs.filter(j=>{
     const o=ST[j.stage].role;if(!o)return false;
     if(r==='manager')return o==='manager'||(o==='worker'&&!j.assignee);
-    if(r==='worker')return o==='worker';
+    if(r==='worker')return o==='worker'&&(!j.assignee||!S.me.name||isMe(j.assignee));
     return o==='office'||(j.stage==='intake'&&!j.assignee);
   }).sort((a,b)=>r==='worker'&&S.me.name?(isMe(b.assignee)-isMe(a.assignee))||sortJobs(a,b):sortJobs(a,b));
 }
@@ -5866,6 +5866,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797079949"></script>
+<script type="module" src="fb.js?v=1797080673"></script>
 </body>
 </html>

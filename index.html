@@ -2462,7 +2462,7 @@ function syncDraft(){
   if(drawerFocused()||saveTimer||busy['jobs/'+j.id])return;
   S.draft=clone(j);renderDrawer(true);
 }
-function isMe(a){const m=String(S.me.name||'').trim(),x=String(a||'').trim();if(!m||!x)return false;return x===m||x.startsWith(m+' ')||m.startsWith(x+' ')}
+function isMe(a){const N=v=>String(v||'').replace(/[\u0591-\u05C7'"״׳]/g,'').replace(/\s+/g,' ').trim();const m=N(S.me.name),x=N(a);if(!m||!x)return false;return x===m||x.startsWith(m+' ')||m.startsWith(x+' ')}
 function autoAssignMe(j){if(S.me.role==='worker'&&S.me.name&&j&&!j.assignee&&['inspect','in_work','field'].includes(j.stage)){j.assignee=S.me.name;addHist(j,'שויך אוטומטית ל'+S.me.name+' (התחיל למלא את העבודה)');setTimeout(()=>toast('העבודה שויכה אליך'),50);return true}return false}
 function schedSave(){autoAssignMe(S.draft);clearTimeout(saveTimer);saveTimer=setTimeout(()=>{saveTimer=null;saveJob(clone(S.draft))},650)}
 function flushSave(){if(saveTimer){clearTimeout(saveTimer);saveTimer=null;saveJob(clone(S.draft))}}
@@ -5919,6 +5919,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797095576"></script>
+<script type="module" src="fb.js?v=1797095888"></script>
 </body>
 </html>

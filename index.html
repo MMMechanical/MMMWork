@@ -2574,7 +2574,7 @@ function renderDrawer(keepScroll){if(S.tab==='repair')S.tab='inspect';
   const NQ=j.urgency==='critical'&&logiOn(j,'noQuote');
   const GR=NQ&&j.kind==='shop'?[['קבלה',['intake']],['פירוק ובדיקה',['inspect']],['שיפוץ',['in_work','ready']],[DNL,[]],['הצעת מחיר',['quote_prep','quote_sent','approval']],['סגירה',['post_quote','invoice']]]
     :NQ&&j.kind==='supply'?[['אספקה',['supply']],[DNL,[]],['הצעת מחיר',['quote_prep','quote_sent','approval']],['סגירה',['post_quote','invoice']]]
-    :j.kind==='field'&&!j.noQuoteFirst?[['קבלה',['intake']],['בדיקה ופירוק',j.stage==='field'&&!inspected(j)?['field']:[]],['הצעת מחיר',['quote_prep','quote_sent','approval']],['שיפוץ',j.stage==='field'&&inspected(j)?['field']:[]],[DNL,[]],['סגירה',['post_quote','invoice']]]
+    :j.kind==='field'&&!j.noQuoteFirst?[['קבלה',['intake']],['בדיקה ופירוק',j.stage==='field'&&!quotedOk(j)&&!closeChecks(j).order&&!dnList(j).length?['field']:[]],['הצעת מחיר',['quote_prep','quote_sent','approval']],['ביצוע',j.stage==='field'&&(quotedOk(j)||closeChecks(j).order||dnList(j).length)?['field']:[]],[DNL,[]],['סגירה',['post_quote','invoice']]]
     :j.kind==='field'?[['קבלה',['intake']],['בדיקה ופירוק',j.stage==='field'&&!inspected(j)?['field']:[]],['שיפוץ',j.stage==='field'&&inspected(j)?['field']:[]],[DNL,[]],['הצעת מחיר',['quote_prep','quote_sent','approval']],['סגירה',['post_quote','invoice']]]
     :[['קבלה',['intake']],['פירוק ובדיקה',['inspect','field']],['הצעת מחיר והזמנה',['quote_prep','quote_sent','approval']],[j.kind==='supply'?'אספקה':'שיפוץ',['in_work','ready','supply']],[DNL,[]],['סגירה',['post_quote','invoice']]]
     .filter(([l,st])=>j.kind==='field'||NQ?true:l===DNL?j.kind!=='rfq'||!!j.delivered:st.some(x=>path.includes(x)||x===j.stage));
@@ -5962,6 +5962,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797109384"></script>
+<script type="module" src="fb.js?v=1797109619"></script>
 </body>
 </html>

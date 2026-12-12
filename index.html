@@ -1065,7 +1065,7 @@ function openDnView(ix){
 function openSign(ix){
   const j=S.draft;const old=ix!=null?dnList(j)[ix]:null;const d0=old?clone(old):{};
   const defItems=j.kind==='supply'?(j.supplied||[]).filter(i=>i.desc).map(i=>i.desc+(num(i.qty)>1?' × '+i.qty:'')).join('\n'):[j.workDone,eqLine(j)].filter(Boolean).join('\n');
-  const canMove=['in_work','ready','field','supply'].includes(j.stage);const c=custOf(j);
+  const canMove=['intake','inspect','in_work','ready','field','supply'].includes(j.stage);const c=custOf(j);
   const h=document.createElement('div');h.className='modal';h.style.zIndex=35;
   h.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-labelledby="sgt"><h2 id="sgt">${old?'תעודת משלוח '+esc(old.no):'תעודת משלוח חדשה'}</h2>
     <p class="note">${esc(custLine(j))} | עבודה ${esc(j.no)}</p>
@@ -5878,6 +5878,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797081453"></script>
+<script type="module" src="fb.js?v=1797082301"></script>
 </body>
 </html>

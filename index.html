@@ -3056,7 +3056,7 @@ function jobSupOf(p){if(!p||!p.jobId||!String(p.woKey||'').startsWith('s:'))retu
 function purPrice(p,sup){const q=(p.quotes||[]).find(x=>x.supplier===sup&&x.price!==''&&x.price!=null);return q?num(q.price):null}
 function renderPurchase(){
   const p=S.pd;const m=showMoney();const jobs=S.jobs.filter(j=>ACTIVE.includes(j.stage)||j.id===p.jobId).sort((a,b)=>num(b.no)-num(a.no));
-  const pv=k=>esc(p[k]??'');const sups=S.settings.suppliers||[];const sup=purSup(p);const price=purPrice(p,sup);const job=S.jobs.find(x=>x.id===p.jobId);
+  const pv=k=>esc(p[k]??'');const sups=S.settings.suppliers||[];if(!purSup(p)&&sups.length)p._sup=(sups.find(x=>x.regular)||sups[0]).name;const sup=purSup(p);const price=purPrice(p,sup);const job=S.jobs.find(x=>x.id===p.jobId);
   const canAct=m&&!p.isNew&&['requested','quoted'].includes(p.status);const isOrder=price!=null;
   $('#modalHost').innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="pt"><div class="box">
     <h2 id="pt">${p.isNew?'בקשת רכש חדשה':'בקשת רכש '+esc(p.no)}</h2>
@@ -4981,7 +4981,7 @@ if(t.hasAttribute('data-invphotodel')&&S.ipd){delete S.ipd.photo;renderInvItem()
   if(d.rowpdf||d.rowwa||d.rowrecv){const id=d.rowpdf||d.rowwa||d.rowrecv;const p=clone(S.purchases.find(x=>x.id===id)||{});if(!p.id)return;
     if(d.rowrecv){S.pd=p;commitPurchase('received');return}
     const sup=S.rowSup[id]||purSup(clone(p));if(!sup){e.preventDefault();toast((S.settings.suppliers||[]).length?'בחר ספק ברשימה':'אין ספקים. מוסיפים ב"צוות והגדרות".');return}
-    if(d.rowwa){const sp=(S.settings.suppliers||[]).find(x=>x.name===sup);if(!sp||!waPhone(sp.phone)){e.preventDefault();toast('אין מספר וואטסאפ ל'+sup+'. מוסיפים ב"צוות והגדרות".');return}
+    if(d.rowwa){const sp=supInfo(sup);if(!sp||!waPhone(sp.phone)){e.preventDefault();toast('אין מספר וואטסאפ ל'+sup+'. מוסיפים ב"צוות והגדרות".');return}
       const r=purAct(p,sup);const u=waUrl(waPhone(sp.phone),r.order?waText(p,p.poNo):rfqText(p));if(u.startsWith('#wacopy:')){e.preventDefault();waCopy(u)}else t.href=u;
       setTimeout(()=>{if(r.order){S.pd=p;commitPurchase('ordered')}else{delete p._sup;savePurchase(p);toast('נשלחה בקשה ל'+sup)}},200);return}
     const r=purAct(p,sup);const html=r.order?poDoc(p,sup,r.price,p.poNo):rfqDoc(p,sup);t.disabled=true;
@@ -4991,7 +4991,7 @@ if(t.hasAttribute('data-invphotodel')&&S.ipd){delete S.ipd.photo;renderInvItem()
     const html=r.order?poDoc(p,sup,r.price,p.poNo):rfqDoc(p,sup);const nm=(r.order?'הזמנת-רכש-'+p.poNo:'בקשת-הצעת-מחיר-'+p.no)+'.html';
     t.disabled=true;await sharePdf(html,nm,r.order?'הזמנת רכש '+p.poNo:'בקשה להצעת מחיר');t.disabled=false;
     if(r.order)commitPurchase('ordered');else{const x=clone(p);delete x.isNew;delete x._sup;savePurchase(x);renderPurchase()}return}
-  if(t.hasAttribute('data-pwa')&&S.pd){const p=S.pd;const sup=purSup(p);const sp=(S.settings.suppliers||[]).find(x=>x.name===sup);if(!sp||!waPhone(sp.phone)){e.preventDefault();toast('אין מספר וואטסאפ לספק הזה. מוסיפים ב"צוות והגדרות".');return}
+  if(t.hasAttribute('data-pwa')&&S.pd){const p=S.pd;const sup=purSup(p);const sp=supInfo(sup);if(!sp||!waPhone(sp.phone)){e.preventDefault();toast('אין מספר וואטסאפ לספק הזה. מוסיפים ב"צוות והגדרות".');return}
     const r=purAct(p,sup);const u=waUrl(waPhone(sp.phone),r.order?waText(p,p.poNo):rfqText(p));if(u.startsWith('#wacopy:')){e.preventDefault();waCopy(u)}else t.href=u;
     setTimeout(()=>{if(r.order)commitPurchase('ordered');else{const x=clone(p);delete x.isNew;delete x._sup;savePurchase(x);if(S.pd&&S.pd.id===x.id)renderPurchase()}},200);return}
   if(d.rfq&&S.pd){const sp=(S.settings.suppliers||[]).find(x=>x.name===d.rfq);if(!sp){e.preventDefault();return}
@@ -5963,6 +5963,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797111553"></script>
+<script type="module" src="fb.js?v=1797111564"></script>
 </body>
 </html>

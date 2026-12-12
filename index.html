@@ -654,7 +654,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
 .umodal .ugrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .umodal .ugrid label{display:flex;flex-direction:column;font-size:13px;font-weight:600;gap:3px}
 .umodal input,.umodal select{font-size:15px;padding:7px 9px;border:1px solid #bbb;border-radius:7px}
-.umodal input[type=checkbox]{width:18px;height:18px;padding:0}
+.umodal .tmrow{border:1px solid #ddd;border-radius:10px;padding:10px 12px;margin:10px 0}.umodal .tmperm,.umodal .tmlogin{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:6px}.umodal input[type=checkbox]{width:18px;height:18px;padding:0}
 @media(max-width:560px){.umodal .ugrid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -2408,13 +2408,8 @@ function openSettings(){
   const t=S.settings,isMgr=S.me.role==='manager'||!S.me.role;
   $('#modalHost').innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="st"><div class="box">
     <h2 id="st">צוות והגדרות</h2>
-    <h3>אנשי צוות</h3>
-    <ul class="team">${(t.team||[]).map((m,i)=>`<li><span>${esc(m.name)}</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><input class="tin" data-tphone="${i}" value="${esc(m.phone||'')}" placeholder="טלפון" aria-label="טלפון" inputmode="tel"><input class="tin" data-temail="${i}" value="${esc(m.email||'')}" placeholder="מייל" aria-label="מייל" type="email" multiple><select data-trole="${i}" aria-label="תפקיד">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===m.role?'selected':''}>${v}</option>`).join('')}</select><button class="btn small danger" data-rmteam="${i}">הסר</button></span></li>`).join('')||'<li class="note">אין עדיין אנשי צוות</li>'}</ul>
-    ${isMgr&&(t.team||[]).some(m=>m.role==='worker')?`<h3>הרשאות עובדים</h3><p class="note">מנהל ומשרד רואים הכל. כאן קובעים מה כל עובד יכול לראות.</p>
-    <div class="tablewrap flush"><table class="perms"><thead><tr><th>עובד</th><th>בניינים – גישה</th><th>בניינים – מחירים, הצעות ורכש</th></tr></thead><tbody>
-    ${(t.team||[]).map((m,i)=>m.role!=='worker'?'':`<tr><td><b>${esc(m.name)}</b></td><td><label class="pchk"><input type="checkbox" data-tperm="${i}:maint" ${permOf(m,'maint')?'checked':''}><span>${permOf(m,'maint')?'כן':'לא'}</span></label></td><td><label class="pchk"><input type="checkbox" data-tperm="${i}:bmoney" ${permOf(m,'bmoney')?'checked':''} ${permOf(m,'maint')?'':'disabled'}><span>${permOf(m,'bmoney')&&permOf(m,'maint')?'כן':'לא'}</span></label></td></tr>`).join('')}
-    </tbody></table></div><p class="note">בשיפוצים בסדנה ובשטח עובדים לא רואים מחירים בכלל.</p>`:''}
-    <h3>בדיקת תקינות</h3><p class="note">מאתר עבודות תקועות או בשלב לא נכון, ומאפשר לתקן בלחיצה.</p><p><button class="btn" type="button" data-health>פתח בדיקת תקינות</button></p><form id="teamForm" class="inline"><input id="teamName" placeholder="שם" aria-label="שם איש צוות"><select id="teamRole" aria-label="תפקיד">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k==='worker'?'selected':''}>${v}</option>`).join('')}</select><button class="btn" type="submit">הוסף</button></form>
+    <h3>צוות ומשתמשים</h3><p class="note">עובדים, תפקידים, הרשאות וכניסות למערכת – במקום אחד.</p><p>${isMgr?'<button class="btn primary" type="button" data-acct="users">פתח צוות ומשתמשים</button>':'<span class="note">רק מנהל יכול לשנות.</span>'}</p>
+    <h3>בדיקת תקינות</h3><p class="note">מאתר עבודות תקועות או בשלב לא נכון, ומאפשר לתקן בלחיצה.</p><p><button class="btn" type="button" data-health>פתח בדיקת תקינות</button></p><form id="teamForm" class="inline" hidden><input id="teamName" placeholder="שם" aria-label="שם איש צוות"><select id="teamRole" aria-label="תפקיד">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k==='worker'?'selected':''}>${v}</option>`).join('')}</select><button class="btn" type="submit">הוסף</button></form>
     ${isMgr?`<h3>תמחור</h3><div class="grid">
       <div class="field"><label for="s_lc">עלות שעת עבודה (₪)</label><input id="s_lc" inputmode="decimal" value="${esc(t.laborCost)}"></div>
       <div class="field"><label for="s_lp">מחיר שעת עבודה ללקוח (₪)</label><input id="s_lp" inputmode="decimal" value="${esc(t.laborPrice)}"></div>
@@ -5865,43 +5860,89 @@ window.__startApp=()=>{connect()};
   const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function close(){const m=document.querySelector('.umodal');if(m)m.remove()}
   function shell(html){close();const m=document.createElement('div');m.className='umodal';m.innerHTML='<div class="ubox" role="dialog" aria-modal="true">'+html+'</div>';document.body.appendChild(m);m.addEventListener('click',ev=>{if(ev.target===m||ev.target.closest('[data-uclose]'))close()});return m}
+  const N=v=>String(v||'').replace(/[֑-ׇ'"״׳]/g,'').replace(/\s+/g,' ').trim();
   async function openUsers(){
-    if(!window.__ME||window.__ME.role!=='manager'){toast('רק מנהל יכול לנהל משתמשים');return}
-    const m=shell('<h2 style="margin-top:0">משתמשים</h2><p class="note">טוען…</p>');
-    let list=[];try{list=await MMM.listUsers()}catch(err){m.querySelector('.note').textContent='לא הצלחתי לטעון משתמשים: '+(err.code||err.message);return}
-    list.sort((a,b)=>String(a.name).localeCompare(String(b.name),'he'));
-    const team=((S.settings&&S.settings.team)||[]).map(t=>t.name).filter(Boolean);
-    m.querySelector('.ubox').innerHTML=`<h2 style="margin-top:0">משתמשים</h2>
-      <table><thead><tr><th>שם</th><th>שם משתמש</th><th>תפקיד</th><th>פעיל</th></tr></thead><tbody>
-      ${list.map(u=>`<tr><td><select data-uname="${e(u.uid)}" style="width:100%${team.includes(u.name)?'':';border-color:#b42318'}">${team.includes(u.name)?'':`<option value="${e(u.name)}" selected>${e(u.name)} – לא ברשימת הצוות!</option>`}${team.map(n=>`<option ${n===u.name?'selected':''}>${e(n)}</option>`).join('')}</select></td><td dir="ltr" style="text-align:right">${e(u.username)}</td>
-        <td><select data-urole="${e(u.uid)}" ${u.uid===__ME.uid?'disabled':''}>${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></td>
-        <td><input type="checkbox" data-uact="${e(u.uid)}" ${u.active!==false?'checked':''} ${u.uid===__ME.uid?'disabled':''}></td></tr>`).join('')}
-      </tbody></table>
-      <h3>משתמש חדש</h3>
-      <form id="uNew"><div class="ugrid">
-        <label>שם (מרשימת הצוות)<select name="name" required><option value="">בחר</option>${team.map(n=>`<option>${e(n)}</option>`).join('')}</select></label>
-        <label>שם משתמש (אנגלית)<input name="username" required dir="ltr" autocapitalize="none" pattern="[A-Za-z0-9._\\-]+"></label>
-        <label>תפקיד<select name="role">${Object.entries(RL).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
-        <label>סיסמה ראשונית<input name="password" required minlength="6" dir="ltr"></label>
-      </div><datalist id="uTeam">${team.map(n=>`<option value="${e(n)}">`).join('')}</datalist>
-      <button class="btn primary" type="submit">צור משתמש</button> <span class="note" id="uMsg"></span></form>
-      <h3>ייבוא נתונים מהתוכנה הישנה</h3>
-      <p class="note">בתוכנה הישנה: צוות והגדרות ← "ייצוא כל הנתונים והקבצים". את קובץ ה-ZIP שירד בוחרים כאן. אפשר לייבא שוב בכל זמן: רשומות חדשות מתווספות, וקיימות מתעדכנות רק אם בקובץ יש גרסה חדשה יותר. שום דבר לא משתכפל.</p>
-      <p><label class="btn">בחר קובץ ייבוא<input type="file" accept=".zip" id="uImp" hidden></label> <span class="note" id="uImpMsg"></span></p>
-      <p class="note">את הסיסמה הראשונית מוסרים לעובד, והוא יכול להחליף אותה בכפתור "סיסמה". מי ששכח סיסמה: מסמנים אותו כלא פעיל ופותחים לו משתמש חדש.</p>
-      <div class="foot"><button class="btn" data-uclose>סגור</button></div>`;
-    m.addEventListener('change',async ev=>{const t=ev.target;
-      if(t.dataset.urole){try{await MMM.saveUser(t.dataset.urole,{role:t.value});toast('התפקיד עודכן')}catch(err){toast('לא נשמר')}}
-      if(t.dataset.uname){try{await MMM.saveUser(t.dataset.uname,{name:t.value.trim()});toast('השם עודכן. המשתמש צריך לרענן את העמוד.')}catch(err){toast('לא נשמר')}}
-      if(t.dataset.uact){try{await MMM.saveUser(t.dataset.uact,{active:t.checked});toast(t.checked?'המשתמש הופעל':'המשתמש הושבת')}catch(err){toast('לא נשמר')}}});
-    m.querySelector('#uImp').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const msg=m.querySelector('#uImpMsg');
-      if(!confirm('לייבא את הנתונים מהקובץ? רשומות חדשות יתווספו, וקיימות יתעדכנו רק אם בקובץ יש גרסה חדשה יותר.'))return;
-      try{const r=await MMM.importZip(f,t=>msg.textContent=t);msg.textContent=`הסתיים: ${r.added} נוספו, ${r.updated} עודכנו, ${r.kept} נשארו כמו שהם, ${r.files} קבצים הועלו`+(r.errs.length?`. ${r.errs.length} שגיאות – ראה למטה`:'.');
-        if(r.errs.length){const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;max-height:200px;overflow:auto;direction:ltr;text-align:left';pre.textContent=r.errs.join('\n');msg.after(pre)}}
-      catch(err){msg.textContent='הייבוא נכשל: '+(err.message||err)}});
-    m.querySelector('#uNew').addEventListener('submit',async ev=>{ev.preventDefault();const f=new FormData(ev.target);const msg=m.querySelector('#uMsg');msg.textContent='יוצר…';
-      try{await MMM.createUser({name:f.get('name').trim(),username:f.get('username').trim(),role:f.get('role'),password:f.get('password')});toast('המשתמש נוצר');openUsers()}
-      catch(err){const c=err.code||'';msg.textContent=/email-already/.test(c)?'שם המשתמש כבר קיים':/weak-password/.test(c)?'סיסמה קצרה מדי':'שגיאה: '+(c||err.message)}});
+    if(!window.__ME||window.__ME.role!=='manager'){toast('רק מנהל יכול לנהל את הצוות');return}
+    const m=shell('<h2 style="margin-top:0">צוות ומשתמשים</h2><p class="note">טוען…</p>');
+    let users=[];try{users=await MMM.listUsers()}catch(err){m.querySelector('.note').textContent='לא הצלחתי לטעון משתמשים: '+(err.code||err.message);return}
+    const team=JSON.parse(JSON.stringify((S.settings&&S.settings.team)||[]));
+    const rows=team.map(x=>({t:x,orig:x.name,u:users.find(u=>N(u.name)===N(x.name))||null,removed:false}));
+    const orphans=()=>users.filter(u=>!rows.some(r=>!r.removed&&r.u&&r.u.uid===u.uid)&&u.active!==false);
+    const RLs={worker:'טכנאי',office:'משרד',manager:'מנהל'};
+    function render(){
+      const box=m.querySelector('.ubox');
+      box.innerHTML=`<h2 style="margin-top:0">צוות ומשתמשים</h2>
+      <p class="note">כל עובד מופיע פעם אחת: שם, תפקיד, הרשאות וכניסה למערכת. עובד בלי כניסה יכול לקבל שיוך לעבודות, אבל לא יכול להיכנס.</p>
+      <div class="tmlist">${rows.map((r,i)=>r.removed?'':`<div class="tmrow">
+        <div class="ugrid">
+          <label>שם<input data-tm="${i}:name" value="${e(r.t.name)}"></label>
+          <label>תפקיד<select data-tm="${i}:role" ${r.u&&r.u.uid===__ME.uid?'disabled':''}>${Object.entries(RLs).map(([k,v])=>`<option value="${k}" ${r.t.role===k?'selected':''}>${v}</option>`).join('')}</select></label>
+          <label>טלפון<input data-tm="${i}:phone" value="${e(r.t.phone||'')}" inputmode="tel" dir="ltr"></label>
+          <label>מייל<input data-tm="${i}:email" value="${e(r.t.email||'')}" type="email" dir="ltr"></label>
+        </div>
+        ${r.t.role==='worker'?`<div class="tmperm"><label class="pchk"><input type="checkbox" data-tm="${i}:maint" ${r.t.maint?'checked':''}><span>בניינים – גישה</span></label>
+          <label class="pchk"><input type="checkbox" data-tm="${i}:bmoney" ${r.t.bmoney&&r.t.maint?'checked':''} ${r.t.maint?'':'disabled'}><span>בניינים – מחירים, הצעות ורכש</span></label></div>`:''}
+        <div class="tmlogin">${r.u?`<span>כניסה: <b dir="ltr">${e(r.u.username)}</b></span>
+            <label class="pchk"><input type="checkbox" data-tmact="${i}" ${r.u.active!==false?'checked':''} ${r.u.uid===__ME.uid?'disabled':''}><span>${r.u.active!==false?'פעיל':'מושבת'}</span></label>`
+          :(r.newLogin?`<span class="ugrid" style="margin:0;flex:1"><label>שם משתמש (אנגלית)<input data-tm="${i}:nu" value="${e(r.nu||'')}" dir="ltr" autocapitalize="none"></label><label>סיסמה ראשונית<input data-tm="${i}:np" value="${e(r.np||'')}" dir="ltr"></label></span>`
+          :`<span class="note">אין כניסה למערכת</span> <button class="btn small" type="button" data-tmnew="${i}">צור כניסה</button>`)}
+          ${r.u&&r.u.uid===__ME.uid?'':`<button class="btn small" type="button" data-tmdel="${i}" style="margin-inline-start:auto">הסר מהצוות</button>`}</div>
+      </div>`).join('')}</div>
+      ${orphans().length?`<h3>כניסות שלא מקושרות לאף עובד</h3><p class="note">משתמש שהשם שלו לא תואם לאף עובד. בחר לאיזה עובד לקשר אותו, או הוסף אותו לצוות.</p>
+        ${orphans().map(u=>`<div class="tmlogin"><b dir="ltr">${e(u.username)}</b> (${e(u.name)}) <select data-orph="${e(u.uid)}"><option value="">קשר לעובד…</option><option value="__add">הוסף לצוות בשם "${e(u.name)}"</option>${rows.filter(r=>!r.removed&&!r.u).map(r=>`<option value="${rows.indexOf(r)}">${e(r.t.name)}</option>`).join('')}</select></div>`).join('')}`:''}
+      <h3>עובד חדש</h3>
+      <div class="ugrid"><label>שם<input id="tmN"></label><label>תפקיד<select id="tmR">${Object.entries(RLs).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+        <label>שם משתמש לכניסה (לא חובה)<input id="tmU" dir="ltr" autocapitalize="none"></label><label>סיסמה ראשונית<input id="tmP" dir="ltr"></label></div>
+      <button class="btn" type="button" id="tmAdd">הוסף לרשימה</button>
+      <p class="note">שכח סיסמה? מסמנים "מושבת" ויוצרים לו כניסה חדשה עם שם משתמש אחר. את הסיסמה הראשונית העובד יכול להחליף בכפתור "סיסמה".</p>
+      <div class="foot"><button class="btn primary" type="button" id="tmSave">שמור</button><button class="btn" data-uclose>סגור בלי לשמור</button> <span class="note" id="tmMsg"></span></div>
+      <h3 style="margin-top:28px">ייבוא נתונים מהתוכנה הישנה</h3>
+      <p class="note">בתוכנה הישנה: צוות והגדרות ← "ייצוא כל הנתונים והקבצים". את קובץ ה-ZIP בוחרים כאן. רשומות חדשות מתווספות, וקיימות מתעדכנות רק אם בקובץ יש גרסה חדשה יותר.</p>
+      <p><label class="btn">בחר קובץ ייבוא<input type="file" accept=".zip" id="uImp" hidden></label> <span class="note" id="uImpMsg"></span></p>`;
+    }
+    render();
+    m.addEventListener('input',ev=>{const d=ev.target.dataset.tm;if(!d)return;const [i,k]=d.split(':');const r=rows[+i];
+      if(k==='nu')r.nu=ev.target.value;else if(k==='np')r.np=ev.target.value;else if(!['maint','bmoney'].includes(k))r.t[k]=ev.target.value});
+    m.addEventListener('change',async ev=>{const el=ev.target;
+      if(el.dataset.tm){const [i,k]=el.dataset.tm.split(':');const r=rows[+i];
+        if(k==='role'){r.t.role=el.value;render()} else if(k==='maint'){r.t.maint=el.checked;if(!el.checked)r.t.bmoney=false;render()} else if(k==='bmoney'){r.t.bmoney=el.checked}}
+      if(el.dataset.tmact){const r=rows[+el.dataset.tmact];r.u.active=el.checked;r.actChanged=true;render()}
+      if(el.dataset.orph){const u=users.find(x=>x.uid===el.dataset.orph);const v=el.value;if(!u||!v)return;
+        if(v==='__add')rows.push({t:{name:u.name,role:u.role||'worker'},orig:null,u,removed:false,relink:true});
+        else{const r=rows[+v];r.u=u;r.relink=true}render()}
+      if(el.id==='uImp'){const f=el.files[0];if(!f)return;const msg=m.querySelector('#uImpMsg');
+        if(!confirm('לייבא את הנתונים מהקובץ? רשומות חדשות יתווספו, וקיימות יתעדכנו רק אם בקובץ יש גרסה חדשה יותר.'))return;
+        try{const r=await MMM.importZip(f,x=>msg.textContent=x);msg.textContent=`הסתיים: ${r.added} נוספו, ${r.updated} עודכנו, ${r.kept} נשארו כמו שהם, ${r.files} קבצים הועלו`+(r.errs.length?`. ${r.errs.length} שגיאות – ראה למטה`:'.');
+          if(r.errs.length){const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;max-height:200px;overflow:auto;direction:ltr;text-align:left';pre.textContent=r.errs.join('\n');msg.after(pre)}}
+        catch(err){msg.textContent='הייבוא נכשל: '+(err.message||err)}}
+    });
+    m.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
+      if(b.dataset.tmnew!=null){rows[+b.dataset.tmnew].newLogin=true;render();return}
+      if(b.dataset.tmdel!=null){const r=rows[+b.dataset.tmdel];if(!confirm('להסיר את '+r.t.name+' מהצוות?'+(r.u?' הכניסה שלו תושבת.':'')))return;r.removed=true;render();return}
+      if(b.id==='tmAdd'){const n=m.querySelector('#tmN').value.trim();if(!n){m.querySelector('#tmN').focus();return}
+        if(rows.some(r=>!r.removed&&N(r.t.name)===N(n))){toast('כבר יש עובד בשם הזה');return}
+        const u=m.querySelector('#tmU').value.trim(),pw=m.querySelector('#tmP').value;
+        if(u&&pw.length<6){toast('סיסמה – לפחות 6 תווים');return}
+        rows.push({t:{name:n,role:m.querySelector('#tmR').value},orig:null,u:null,removed:false,newLogin:!!u,nu:u,np:pw});render();return}
+      if(b.id==='tmSave'){const msg=m.querySelector('#tmMsg');
+        const live=rows.filter(r=>!r.removed);
+        const names=live.map(r=>N(r.t.name));if(names.some(n=>!n)){msg.textContent='יש עובד בלי שם';return}
+        if(new Set(names).size!==names.length){msg.textContent='יש שני עובדים באותו שם';return}
+        for(const r of live)if(r.newLogin&&!r.u&&(r.nu||r.np)&&(!r.nu||String(r.np||'').length<6)){msg.textContent='ל'+r.t.name+': צריך שם משתמש וסיסמה של 6 תווים לפחות';return}
+        b.disabled=true;msg.textContent='שומר…';const errs=[];
+        try{
+          for(const r of live){
+            r.t.name=r.t.name.trim();if(r.t.role!=='worker'){delete r.t.maint;delete r.t.bmoney}
+            if(r.u){const patch={};if(N(r.u.name)!==N(r.t.name)||r.relink)patch.name=r.t.name;if(r.u.role!==r.t.role&&r.u.uid!==__ME.uid)patch.role=r.t.role;if(r.actChanged)patch.active=r.u.active!==false;
+              if(Object.keys(patch).length){try{await MMM.saveUser(r.u.uid,patch)}catch(err){errs.push(r.t.name+': '+(err.code||err.message))}}}
+            else if(r.newLogin&&r.nu){try{await MMM.createUser({name:r.t.name,username:r.nu,role:r.t.role,password:r.np})}catch(err){const c=err.code||'';errs.push(r.t.name+': '+(/email-already/.test(c)?'שם המשתמש '+r.nu+' כבר תפוס':/weak/.test(c)?'סיסמה קצרה':c||err.message))}}
+          }
+          for(const r of rows)if(r.removed&&r.u&&r.u.uid!==__ME.uid){try{await MMM.saveUser(r.u.uid,{active:false})}catch(err){errs.push(r.t.name+': '+(err.code||err.message))}}
+          S.settings.team=live.map(r=>r.t);await saveSettings();
+          if(errs.length){msg.textContent='נשמר, חוץ מ: '+errs.join(' | ');b.disabled=false}else{toast('הצוות נשמר');close()}
+        }catch(err){msg.textContent='שגיאה: '+(err.message||err);b.disabled=false}
+      }
+    });
   }
   function openPw(){
     const m=shell(`<h2 style="margin-top:0">החלפת סיסמה</h2><form id="pwF"><div class="ugrid">
@@ -5919,6 +5960,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797095888"></script>
+<script type="module" src="fb.js?v=1797096403"></script>
 </body>
 </html>

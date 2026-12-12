@@ -35,27 +35,42 @@ const mapErr = e => {
 };
 const wrapP = p => p.catch(e => { throw mapErr(e); });
 
+// Firestore can't store arrays directly inside arrays; wrap them on write, unwrap on read.
+function enc(v, inArr) {
+  if (Array.isArray(v)) { const m = v.map(x => enc(x, true)); return inArr ? { __a: m } : m; }
+  if (v && typeof v === 'object' && !(v instanceof Date)) { const o = {}; for (const k in v) o[k] = enc(v[k], false); return o; }
+  return v;
+}
+function dec(v) {
+  if (Array.isArray(v)) return v.map(dec);
+  if (v && typeof v === 'object') {
+    const ks = Object.keys(v);
+    if (ks.length === 1 && ks[0] === '__a' && Array.isArray(v.__a)) return v.__a.map(dec);
+    const o = {}; for (const k of ks) o[k] = dec(v[k]); return o;
+  }
+  return v;
+}
 // Firestore-like adapter matching the artifact runtime API
 function docRef(path) {
   const r = doc(fs, path);
   return {
     _r: r, id: r.id,
-    set: d => wrapP(setDoc(r, d)),
+    set: d => wrapP(setDoc(r, enc(d))),
     delete: () => wrapP(deleteDoc(r)),
-    get: async () => { const s = await getDoc(r); return { exists: s.exists(), id: s.id, data: () => s.data() }; },
-    onSnapshot: (cb, err) => onSnapshot(r, s => cb({ exists: s.exists(), id: s.id, data: () => s.data() }), e => err && err(mapErr(e)))
+    get: async () => { const s = await getDoc(r); return { exists: s.exists(), id: s.id, data: () => dec(s.data()) }; },
+    onSnapshot: (cb, err) => onSnapshot(r, s => cb({ exists: s.exists(), id: s.id, data: () => dec(s.data()) }), e => err && err(mapErr(e)))
   };
 }
 const dbApi = {
   collection: name => ({
     doc: id => docRef(name + '/' + id),
     onSnapshot: (cb, err) => onSnapshot(collection(fs, name),
-      s => cb({ docs: s.docs.map(d => ({ id: d.id, data: () => d.data() })) }),
+      s => cb({ docs: s.docs.map(d => ({ id: d.id, data: () => dec(d.data()) })) }),
       e => err && err(mapErr(e))),
-    get: async () => { const s = await getDocs(collection(fs, name)); return { docs: s.docs.map(d => ({ id: d.id, data: () => d.data() })) }; }
+    get: async () => { const s = await getDocs(collection(fs, name)); return { docs: s.docs.map(d => ({ id: d.id, data: () => dec(d.data()) })) }; }
   }),
   doc: path => docRef(path),
-  batch: () => { const b = writeBatch(fs); return { set: (r, d) => b.set(r._r, d), delete: r => b.delete(r._r), commit: () => wrapP(b.commit()) }; }
+  batch: () => { const b = writeBatch(fs); return { set: (r, d) => b.set(r._r, enc(d)), delete: r => b.delete(r._r), commit: () => wrapP(b.commit()) }; }
 };
 
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(16))).map(x => x.toString(16).padStart(2, '0')).join('');
@@ -98,7 +113,35 @@ async function changeMyPassword(oldPw, newPw) {
   await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, oldPw));
   await updatePassword(u, newPw);
 }
-window.MMM = { createUser, listUsers, saveUser, changeMyPassword, logout: () => signOut(auth).then(() => location.reload()), userEmail };
+// ---------- import from the old app (zip made by its export button) ----------
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('script')); document.head.appendChild(s); }); }
+async function importZip(file, log) {
+  if (!window.JSZip) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+  const zip = await JSZip.loadAsync(file);
+  const dj = zip.file('data.json'); if (!dj) throw new Error('בקובץ אין data.json');
+  const data = JSON.parse(await dj.async('string'));
+  const errs = []; let n = 0;
+  for (const [col, docs] of Object.entries(data.collections || {})) {
+    for (let i = 0; i < docs.length; i += 100) {
+      const part = docs.slice(i, i + 100);
+      try { const b = writeBatch(fs); part.forEach(d => b.set(doc(fs, col + '/' + d.id), enc(d))); await b.commit(); n += part.length; }
+      catch (e) {
+        for (const d of part) { try { await setDoc(doc(fs, col + '/' + d.id), enc(d)); n++; } catch (e2) { errs.push(col + '/' + d.id + ': ' + (e2.code || e2.message)); } }
+      }
+      log(`נתונים: ${col} ${Math.min(i + 100, docs.length)}/${docs.length}`);
+    }
+  }
+  if (data.settings) { try { await setDoc(doc(fs, 'settings/app'), enc(data.settings)); } catch (e) { errs.push('settings: ' + (e.code || e.message)); } }
+  const fj = zip.file('files.json'); const meta = fj ? JSON.parse(await fj.async('string')) : {};
+  const ids = Object.keys(meta); let f = 0;
+  for (let i = 0; i < ids.length; i++) {
+    log(`קבצים: ${i + 1}/${ids.length}`);
+    try { const b = await zip.file('files/' + ids[i]).async('blob'); await uploadBytes(sref(storage, 'files/' + ids[i]), b, { contentType: meta[ids[i]] || 'application/octet-stream' }); f++; }
+    catch (e) { errs.push('file ' + ids[i] + ': ' + (e.code || e.message)); }
+  }
+  return { docs: n, files: f, errs };
+}
+window.MMM = { importZip, createUser, listUsers, saveUser, changeMyPassword, logout: () => signOut(auth).then(() => location.reload()), userEmail };
 
 // ---------- login screen ----------
 const gate = document.getElementById('gate');

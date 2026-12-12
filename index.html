@@ -5820,7 +5820,7 @@ window.__startApp=()=>{connect()};
     const team=((S.settings&&S.settings.team)||[]).map(t=>t.name).filter(Boolean);
     m.querySelector('.ubox').innerHTML=`<h2 style="margin-top:0">משתמשים</h2>
       <table><thead><tr><th>שם</th><th>שם משתמש</th><th>תפקיד</th><th>פעיל</th></tr></thead><tbody>
-      ${list.map(u=>`<tr><td>${e(u.name)}</td><td dir="ltr" style="text-align:right">${e(u.username)}</td>
+      ${list.map(u=>`<tr><td><input data-uname="${e(u.uid)}" value="${e(u.name)}" list="uTeam" style="width:100%"></td><td dir="ltr" style="text-align:right">${e(u.username)}</td>
         <td><select data-urole="${e(u.uid)}" ${u.uid===__ME.uid?'disabled':''}>${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></td>
         <td><input type="checkbox" data-uact="${e(u.uid)}" ${u.active!==false?'checked':''} ${u.uid===__ME.uid?'disabled':''}></td></tr>`).join('')}
       </tbody></table>
@@ -5832,11 +5832,20 @@ window.__startApp=()=>{connect()};
         <label>סיסמה ראשונית<input name="password" required minlength="6" dir="ltr"></label>
       </div><datalist id="uTeam">${team.map(n=>`<option value="${e(n)}">`).join('')}</datalist>
       <button class="btn primary" type="submit">צור משתמש</button> <span class="note" id="uMsg"></span></form>
+      <h3>ייבוא נתונים מהתוכנה הישנה</h3>
+      <p class="note">בתוכנה הישנה: צוות והגדרות ← "ייצוא כל הנתונים והקבצים". את קובץ ה-ZIP שירד בוחרים כאן. אפשר לייבא שוב – רשומות קיימות מתעדכנות, לא משתכפלות.</p>
+      <p><label class="btn">בחר קובץ ייבוא<input type="file" accept=".zip" id="uImp" hidden></label> <span class="note" id="uImpMsg"></span></p>
       <p class="note">את הסיסמה הראשונית מוסרים לעובד, והוא יכול להחליף אותה בכפתור "סיסמה". מי ששכח סיסמה: מסמנים אותו כלא פעיל ופותחים לו משתמש חדש.</p>
       <div class="foot"><button class="btn" data-uclose>סגור</button></div>`;
     m.addEventListener('change',async ev=>{const t=ev.target;
       if(t.dataset.urole){try{await MMM.saveUser(t.dataset.urole,{role:t.value});toast('התפקיד עודכן')}catch(err){toast('לא נשמר')}}
+      if(t.dataset.uname){try{await MMM.saveUser(t.dataset.uname,{name:t.value.trim()});toast('השם עודכן. רענן את העמוד כדי שייכנס לתוקף אצל המשתמש.')}catch(err){toast('לא נשמר')}}
       if(t.dataset.uact){try{await MMM.saveUser(t.dataset.uact,{active:t.checked});toast(t.checked?'המשתמש הופעל':'המשתמש הושבת')}catch(err){toast('לא נשמר')}}});
+    m.querySelector('#uImp').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const msg=m.querySelector('#uImpMsg');
+      if(!confirm('לייבא את הנתונים מהקובץ? רשומות עם אותו מזהה יוחלפו.'))return;
+      try{const r=await MMM.importZip(f,t=>msg.textContent=t);msg.textContent=`הסתיים: ${r.docs} רשומות, ${r.files} קבצים`+(r.errs.length?`. ${r.errs.length} שגיאות – ראה למטה`:'.');
+        if(r.errs.length){const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;max-height:200px;overflow:auto;direction:ltr;text-align:left';pre.textContent=r.errs.join('\n');msg.after(pre)}}
+      catch(err){msg.textContent='הייבוא נכשל: '+(err.message||err)}});
     m.querySelector('#uNew').addEventListener('submit',async ev=>{ev.preventDefault();const f=new FormData(ev.target);const msg=m.querySelector('#uMsg');msg.textContent='יוצר…';
       try{await MMM.createUser({name:f.get('name').trim(),username:f.get('username').trim(),role:f.get('role'),password:f.get('password')});toast('המשתמש נוצר');openUsers()}
       catch(err){const c=err.code||'';msg.textContent=/email-already/.test(c)?'שם המשתמש כבר קיים':/weak-password/.test(c)?'סיסמה קצרה מדי':'שגיאה: '+(c||err.message)}});

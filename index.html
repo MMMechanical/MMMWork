@@ -720,7 +720,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 12.12 23:10</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 12.12 23:15</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -781,7 +781,8 @@ const PATH={
 const COLS=[
   {label:'קבלה',st:['intake']},
   {label:'בדיקה ושטח',st:['inspect','field']},
-  {label:'הצעת מחיר',st:['quote_prep','quote_sent','post_quote']},
+  {label:'הצעת מחיר – בהכנה',st:['quote_prep','post_quote']},
+  {label:'ממתין להזמנת לקוח',st:['quote_sent']},
   {label:'בעבודה',st:['in_work','approval']},
   {label:'משלוח ואספקה',st:['ready','supply']},
   {label:'סגירה',st:['invoice']}
@@ -1491,7 +1492,7 @@ function card(j,showStage,cta){
     <span class="no">${esc(j.no)}</span>
     <span class="cust">${esc(j.customer||'לקוח לא צוין')}</span>${j.site?`<span class="eq" style="color:var(--ink);font-weight:600">אתר: ${esc(j.site)}</span>`:''}
     <span class="eq">${esc(eqLine(j)||KIND[j.kind]||'')}</span>
-    <span class="row">${u}${as}${due}${j.hasOrder?'<span class="pill ok">יש הזמנה</span>':''}${j.sentToOffice&&j.stage==='quote_prep'&&!sumQuote(j)?'<span class="pill ok">מחכה להצעה</span>':''}${!j.assignee&&['inspect','in_work','field'].includes(j.stage)&&S.me.role!=='worker'?'<span class="pill late">⚠ חסר טכנאי</span>':''}${S.me.role!=='worker'&&ACTIVE.includes(j.stage)?checksLine(j):''}${logiPills(j)}${j.extraWork&&String(j.extraWork).trim()&&S.me.role!=='worker'?'<span class="pill late">עבודה נוספת</span>':''}${['approval','in_work'].includes(j.stage)?partsPill(j):''}</span>${own}${c?`<span class="cta">${esc(c)} ←</span>`:''}
+    <span class="row">${u}${as}${due}${j.sentToOffice&&j.stage==='quote_prep'&&!sumQuote(j)?'<span class="pill ok">מחכה להצעה</span>':''}${!j.assignee&&['inspect','in_work','field'].includes(j.stage)&&S.me.role!=='worker'?'<span class="pill late">⚠ חסר טכנאי</span>':''}${S.me.role!=='worker'&&ACTIVE.includes(j.stage)?checksLine(j):''}${logiPills(j)}${j.extraWork&&String(j.extraWork).trim()&&S.me.role!=='worker'?'<span class="pill late">עבודה נוספת</span>':''}${['approval','in_work'].includes(j.stage)?partsPill(j):''}</span>${own}${c?`<span class="cta">${esc(c)} ←</span>`:''}
   </button>`;
 }
 function purchTable(list,withJob=true){
@@ -5962,6 +5963,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797109827"></script>
+<script type="module" src="fb.js?v=1797110152"></script>
 </body>
 </html>

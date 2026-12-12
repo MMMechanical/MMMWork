@@ -720,7 +720,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 12.12 23:15</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 12.12 23:28</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2940,7 +2940,7 @@ async function doAct(a){
     case 'toQuotePrep':go('quote_prep','נשלח למשרד להכנת הצעת מחיר');break;
     case 'dnMove':{const d=dnList(j).slice(-1)[0];go(delivTarget(j),'נמסר ללקוח, תעודה '+(d?d.no:''),'ship');toast(j.stage==='invoice'?'עבר לסגירה וחשבונית':'עבר למשרד: '+ST[j.stage].label);break}
     case 'toWork':if(needAssignee())return;j.noQuoteFirst=true;go('in_work','אושר לעבודה ללא הצעת מחיר (תמחור אחרי הביצוע)','repair');openMsg('tech',true);break;
-    case 'inspectDone':if(!inspected(j)){toast('סמן בטופס הבדיקה מה צריך לעשות לפני ההעברה');S.tab='inspect';renderDrawer();return}
+    case 'inspectDone':if(!inspected(j)){if(j.noQuoteFirst||logiOn(j,'noQuote')){if(!(await ask('לא סומנו בטופס העבודה עבודות או חלקים לביצוע (למשל מיסבים, אטם, ליפוף). להתחיל שיפוץ בכל זאת?','התחל שיפוץ','חזור לטופס'))){S.tab='inspect';renderDrawer();return}}else{toast('סמן ב"עבודות לביצוע" (למטה בטופס) אילו עבודות וחלקים צריך – לפי זה המשרד יבנה את הצעת המחיר');S.tab='inspect';renderDrawer();return}}
       if(logiOn(j,'noQuote')){go('in_work','הבדיקה הסתיימה | לביצוע ללא הצעת מחיר, עבר ישר לשיפוץ','repair');break}
       go('quote_prep','הבדיקה הסתיימה');break;
     case 'fieldDone':if(j.kind==='field'&&!j.noQuoteFirst&&!logiOn(j,'noQuote')&&!quotedOk(j)&&!closeChecks(j).order&&!dnList(j).length){if(!inspected(j)){toast('סמן בטופס הבדיקה מה צריך לעשות לפני ההעברה למשרד');S.tab='inspect';renderDrawer();return}go('quote_prep','הבדיקה בשטח הסתיימה, נשלח למשרד להצעת מחיר');break}
@@ -5963,6 +5963,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797110152"></script>
+<script type="module" src="fb.js?v=1797110898"></script>
 </body>
 </html>

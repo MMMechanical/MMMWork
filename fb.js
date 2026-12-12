@@ -1,0 +1,158 @@
+// Firebase layer for MMMWork.
+// Exposes the same small API the app was written against (window.claude.use('db' | 'assets')),
+// plus login, roles and user management.
+import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+  signOut, updatePassword, EmailAuthProvider, reauthenticateWithCredential, setPersistence, browserLocalPersistence
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  collection, doc, onSnapshot, setDoc, deleteDoc, getDoc, getDocs, writeBatch
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getStorage, ref as sref, uploadBytes, deleteObject } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
+import { firebaseConfig } from './firebase-config.js';
+
+const EMAIL_DOMAIN = 'users.mmmwork.app';
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+setPersistence(auth, browserLocalPersistence).catch(() => {});
+let fs;
+try {
+  fs = initializeFirestore(app, { ignoreUndefinedProperties: true,
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+} catch (e) {
+  fs = initializeFirestore(app, { ignoreUndefinedProperties: true });
+}
+const storage = getStorage(app);
+
+export const FILE_BASE = `https://firebasestorage.googleapis.com/v0/b/${firebaseConfig.storageBucket}/o/files%2F`;
+window.FILE_BASE = FILE_BASE;
+
+const userEmail = u => String(u || '').trim().toLowerCase().replace(/\s+/g, '') + '@' + EMAIL_DOMAIN;
+const mapErr = e => {
+  const c = (e && e.code) || '';
+  const m = { 'permission-denied': 'invalid_argument', 'unavailable': 'unavailable', 'resource-exhausted': 'quota_exceeded' };
+  const o = new Error(e && e.message); o.code = m[c] || c; return o;
+};
+const wrapP = p => p.catch(e => { throw mapErr(e); });
+
+// Firestore-like adapter matching the artifact runtime API
+function docRef(path) {
+  const r = doc(fs, path);
+  return {
+    _r: r, id: r.id,
+    set: d => wrapP(setDoc(r, d)),
+    delete: () => wrapP(deleteDoc(r)),
+    get: async () => { const s = await getDoc(r); return { exists: s.exists(), id: s.id, data: () => s.data() }; },
+    onSnapshot: (cb, err) => onSnapshot(r, s => cb({ exists: s.exists(), id: s.id, data: () => s.data() }), e => err && err(mapErr(e)))
+  };
+}
+const dbApi = {
+  collection: name => ({
+    doc: id => docRef(name + '/' + id),
+    onSnapshot: (cb, err) => onSnapshot(collection(fs, name),
+      s => cb({ docs: s.docs.map(d => ({ id: d.id, data: () => d.data() })) }),
+      e => err && err(mapErr(e))),
+    get: async () => { const s = await getDocs(collection(fs, name)); return { docs: s.docs.map(d => ({ id: d.id, data: () => d.data() })) }; }
+  }),
+  doc: path => docRef(path),
+  batch: () => { const b = writeBatch(fs); return { set: (r, d) => b.set(r._r, d), delete: r => b.delete(r._r), commit: () => wrapP(b.commit()) }; }
+};
+
+const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(16))).map(x => x.toString(16).padStart(2, '0')).join('');
+const assetsApi = {
+  upload: async (blob, opt) => {
+    if (blob.size > 20 * 1024 * 1024) { const e = new Error('big'); e.code = 'too_large'; throw e; }
+    const id = rid(); const type = (opt && opt.type) || blob.type || 'application/octet-stream';
+    await uploadBytes(sref(storage, 'files/' + id), blob, { contentType: type, customMetadata: { by: (window.__ME && window.__ME.name) || '' } });
+    return { id, contentType: type, sizeBytes: blob.size };
+  },
+  delete: id => deleteObject(sref(storage, 'files/' + id)).catch(() => {})
+};
+
+window.claude = {
+  use: async kind => {
+    if (kind === 'db') return dbApi;
+    if (kind === 'assets') return assetsApi;
+    throw Object.assign(new Error('na'), { code: 'not_available' });
+  }
+};
+
+// ---------- user management (manager) ----------
+async function createUser({ username, password, name, role }) {
+  // A secondary app instance so the manager stays signed in.
+  const sec = initializeApp(firebaseConfig, 'sec-' + Date.now());
+  try {
+    const cred = await createUserWithEmailAndPassword(getAuth(sec), userEmail(username), password);
+    await setDoc(doc(fs, 'users/' + cred.user.uid), { username: String(username).trim().toLowerCase(), name, role, active: true, createdAt: new Date().toISOString() });
+    await signOut(getAuth(sec));
+    return cred.user.uid;
+  } finally { deleteApp(sec).catch(() => {}); }
+}
+async function listUsers() {
+  const s = await getDocs(collection(fs, 'users'));
+  return s.docs.map(d => Object.assign({ uid: d.id }, d.data()));
+}
+async function saveUser(uid, data) { await setDoc(doc(fs, 'users/' + uid), data, { merge: true }); }
+async function changeMyPassword(oldPw, newPw) {
+  const u = auth.currentUser;
+  await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, oldPw));
+  await updatePassword(u, newPw);
+}
+window.MMM = { createUser, listUsers, saveUser, changeMyPassword, logout: () => signOut(auth).then(() => location.reload()), userEmail };
+
+// ---------- login screen ----------
+const gate = document.getElementById('gate');
+const $g = s => gate.querySelector(s);
+function showGate(mode, msg) {
+  gate.classList.remove('hidden');
+  $g('#gBoot').classList.toggle('hidden', mode !== 'boot');
+  $g('#gLogin').classList.toggle('hidden', mode !== 'login');
+  $g('#gWait').classList.toggle('hidden', mode !== 'wait');
+  $g('#gMsg').textContent = msg || '';
+}
+function authMsg(e) {
+  const c = (e && e.code) || '';
+  if (/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)) return 'שם משתמש או סיסמה שגויים.';
+  if (/too-many-requests/.test(c)) return 'יותר מדי ניסיונות. נסה שוב בעוד כמה דקות.';
+  if (/weak-password/.test(c)) return 'הסיסמה חלשה מדי (לפחות 6 תווים).';
+  if (/email-already-in-use/.test(c)) return 'שם המשתמש כבר קיים.';
+  if (/network/.test(c)) return 'אין חיבור לאינטרנט.';
+  return 'שגיאה: ' + (c || (e && e.message) || '');
+}
+
+let bootOpen = false;
+async function checkBoot() {
+  try { const s = await getDoc(doc(fs, 'meta/bootstrap')); bootOpen = !s.exists(); } catch (e) { bootOpen = false; }
+  $g('#gBootLink').classList.toggle('hidden', !bootOpen);
+}
+
+$g('#gLoginForm').addEventListener('submit', async e => {
+  e.preventDefault(); $g('#gMsg').textContent = 'מתחבר…';
+  try { await signInWithEmailAndPassword(auth, userEmail($g('#gUser').value), $g('#gPass').value); }
+  catch (err) { $g('#gMsg').textContent = authMsg(err); }
+});
+$g('#gBootLink').addEventListener('click', e => { e.preventDefault(); showGate('boot'); });
+$g('#gBackLogin').addEventListener('click', e => { e.preventDefault(); showGate('login'); });
+$g('#gBootForm').addEventListener('submit', async e => {
+  e.preventDefault(); $g('#gMsg').textContent = 'יוצר משתמש מנהל…';
+  const username = $g('#bUser').value, name = $g('#bName').value.trim(), pw = $g('#bPass').value;
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, userEmail(username), pw);
+    await setDoc(doc(fs, 'users/' + cred.user.uid), { username: username.trim().toLowerCase(), name, role: 'manager', active: true, createdAt: new Date().toISOString() });
+    await setDoc(doc(fs, 'meta/bootstrap'), { by: cred.user.uid, at: new Date().toISOString() });
+    location.reload();
+  } catch (err) { $g('#gMsg').textContent = authMsg(err); }
+});
+$g('#gLogout').addEventListener('click', () => signOut(auth).then(() => location.reload()));
+
+let started = false;
+onAuthStateChanged(auth, async user => {
+  if (!user) { await checkBoot(); showGate('login'); return; }
+  showGate('wait', 'טוען פרטי משתמש…');
+  let prof = null;
+  try { const s = await getDoc(doc(fs, 'users/' + user.uid)); prof = s.exists() ? s.data() : null; } catch (e) { prof = null; }
+  if (!prof || prof.active === false) { showGate('wait', 'המשתמש הזה עדיין לא הוגדר במערכת או שהושבת. פנה למנהל.'); return; }
+  window.__ME = { uid: user.uid, username: prof.username, name: prof.name || '', role: prof.role || 'worker' };
+  gate.classList.add('hidden');
+  if (!started && typeof window.__startApp === 'function') { started = true; window.__startApp(); }
+});

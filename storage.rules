@@ -1,0 +1,11 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // file ids are long random strings; links work inside the app and in printed docs
+    match /files/{id} {
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.size < 20 * 1024 * 1024;
+      allow delete: if request.auth != null;
+    }
+  }
+}

@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function active() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().active != false; }
+    function manager() { return active() && me().role == 'manager'; }
+    function noBoot() { return !exists(/databases/$(database)/documents/meta/bootstrap); }
+
+    // first-manager setup (one time only)
+    match /meta/bootstrap {
+      allow read: if true;
+      allow create: if signedIn() && noBoot();
+    }
+    match /users/{uid} {
+      allow read: if active() || (signedIn() && request.auth.uid == uid);
+      allow create: if manager() || (signedIn() && request.auth.uid == uid && noBoot() && request.resource.data.role == 'manager');
+      allow update, delete: if manager();
+    }
+    // all business data: any active user
+    match /{col}/{id} {
+      allow read, write: if active() && col != 'users' && col != 'meta';
+    }
+    match /settings/{id} {
+      allow read, write: if active();
+    }
+  }
+}

@@ -1122,6 +1122,17 @@ function ask(msg,ok,cancel){return new Promise(res=>{
   h.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target.closest('.askok'))done(true);else if(ev.target.closest('.askno')||ev.target===h)done(false)});
   document.addEventListener('keydown',kd,true);document.body.appendChild(h);h.querySelector('.askok').focus();
 })}
+function pickTech(j,title){return new Promise(res=>{
+  const W=(S.settings.team||[]).filter(t=>t.role==='worker').map(t=>t.name);
+  const cur=W.includes(j.assignee)?j.assignee:'';
+  const h=document.createElement('div');h.className='modal ask';
+  h.innerHTML=`<div class="box" role="alertdialog" aria-modal="true"><p style="font-size:17px;font-weight:600;margin:0 0 10px">${esc(title||'לאיזה טכנאי להעביר את העבודה?')}</p>
+    <select class="pt_s" style="width:100%;font-size:16px;padding:8px"><option value="">בחר טכנאי</option>${W.map(n=>`<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('')}</select>
+    <div class="foot"><button class="btn primary ptok">העבר לטכנאי</button><button class="btn ptno">ביטול</button></div></div>`;
+  const done=v=>{h.remove();res(v)};
+  h.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target.closest('.ptok')){const v=h.querySelector('.pt_s').value;if(!v){h.querySelector('.pt_s').focus();return}done(v)}else if(ev.target.closest('.ptno')||ev.target===h)done(null)});
+  document.body.appendChild(h);
+})}
 function toast(msg){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3600)}
 function who(){return S.me.name||ROLES[S.me.role]||''}
 function showMoney(){return S.me.role!=='worker'}
@@ -2511,9 +2522,9 @@ function actionsFor0(j){
       if(j.kind==='shop')return b('toInspect','שלח לפירוק ובדיקה','primary')+b('toQuotePrep','שלח ישר למשרד להצעת מחיר')+b('toWork','אשר לעבודה בלי הצעה');
       return b('toQuotePrep','שלח למשרד להצעת מחיר','primary')+b('toWork','אשר לעבודה בלי הצעה');
     case 'inspect':return b('inspectDone',logiOn(j,'noQuote')?'הבדיקה הסתיימה, התחל שיפוץ':'הבדיקה הסתיימה, שלח למשרד להצעת מחיר','primary');
-    case 'field':return b('fieldDone','העבודה בשטח הסתיימה'+nextLbl(j),'primary')+b('extDn','רשום תעודה קיימת')+b('signDn','הפק דוח שירות');
+    case 'field':if(!j.noQuoteFirst&&!logiOn(j,'noQuote')&&!quotedOk(j)&&!closeChecks(j).order&&!dnList(j).length)return b('fieldDone','הבדיקה הסתיימה, שלח למשרד להצעת מחיר','primary');return b('fieldDone','העבודה בשטח הסתיימה'+nextLbl(j),'primary')+b('extDn','רשום תעודה קיימת')+b('signDn','הפק דוח שירות');
     case 'quote_prep':if(logiOn(j,'noQuote')&&!j.delivered&&j.kind!=='supply')return b('toWork','התחל שיפוץ (ללא הצעת מחיר)','primary')+b('quoteSent','שלח הצעה ללקוח')+b('inspDoc','טופס בדיקה');return (j.delivered&&closeChecks(j).price?b('toClose',closeChecks(j).order?'הצעה נרשמה, העבר לסגירה':'הצעה נרשמה, ממתין להזמנה','primary'):'')+b('quoteSent','שלח הצעה ללקוח',j.delivered&&closeChecks(j).price?'':'primary')+(j.kind!=='supply'?b('inspDoc','טופס בדיקה'):'')+(j.kind==='supply'&&!j.delivered?b('supplyNoQuote','סופק ללא הזמנה'):'');
-    case 'quote_sent':return b('custApproved',j.delivered?'התקבלה הזמנה, העבר לסגירה':j.kind==='supply'?'הלקוח אישר, עבור לאספקה':'הלקוח אישר, העבר לשיפוץ','primary')+b('custRejected','הלקוח דחה','danger')+b('backQuote','החזר לתיקון ההצעה');
+    case 'quote_sent':return b('custApproved',j.delivered?'התקבלה הזמנה, העבר לסגירה':j.kind==='supply'?'הלקוח אישר, עבור לאספקה':'התקבלה הזמנה, העבר לטכנאי','primary')+b('custRejected','הלקוח דחה','danger')+b('backQuote','החזר לתיקון ההצעה');
     case 'approval':return b('mgrApprove','אשר לעבודה','primary')+b('backQuote','החזר למשרד');
     case 'in_work':return b('workDone','העבודה הסתיימה','primary');
     case 'ready':return b('shipped',(logiOn(j,'fieldInstall')?'הותקן אצל הלקוח':logiOn(j,'custPickup')?'נאסף ע״י הלקוח':'נשלח ללקוח')+nextLbl(j),'primary')+b('extDn','רשום תעודת משלוח')+b('signDn','הפק תעודה מהתוכנה');
@@ -2936,7 +2947,8 @@ async function doAct(a){
     case 'inspectDone':if(!inspected(j)){toast('סמן בטופס הבדיקה מה צריך לעשות לפני ההעברה');S.tab='inspect';renderDrawer();return}
       if(logiOn(j,'noQuote')){go('in_work','הבדיקה הסתיימה | לביצוע ללא הצעת מחיר, עבר ישר לשיפוץ','repair');break}
       go('quote_prep','הבדיקה הסתיימה');break;
-    case 'fieldDone':if(!(await needDn(j)))return;
+    case 'fieldDone':if(j.kind==='field'&&!j.noQuoteFirst&&!logiOn(j,'noQuote')&&!quotedOk(j)&&!closeChecks(j).order&&!dnList(j).length){if(!inspected(j)){toast('סמן בטופס הבדיקה מה צריך לעשות לפני ההעברה למשרד');S.tab='inspect';renderDrawer();return}go('quote_prep','הבדיקה בשטח הסתיימה, נשלח למשרד להצעת מחיר');break}
+      if(!(await needDn(j)))return;
       go(delivTarget(j),'העבודה בשטח הסתיימה'+(dnList(j).length?', דוח שירות '+dnList(j).map(d=>d.no).join(', '):''),needsPost(j)?'quote':'ship');break;
     case 'quoteSent':if(!String(j.quote.extNo||'').trim()&&!(await ask('לא נרשם מספר הצעה מהמשרדית. להמשיך בכל זאת?','המשך')))return;
       openMsg('quote');break;
@@ -2945,7 +2957,7 @@ async function doAct(a){
     case 'markSent':j.quote.sentAt=j.quote.sentAt||today();if(!closeChecks(j).order){go('quote_sent','הצעת מחיר'+(j.quote.extNo?' '+j.quote.extNo:'')+' נשלחה ללקוח'+(sumQuote(j)?' ('+money(sumQuote(j))+')':''));break}
       addHist(j,'הצעת מחיר'+(j.quote.extNo?' '+j.quote.extNo:'')+' נשלחה ללקוח. כבר רשומה הזמנה '+(j.custRef||'')+', ממשיך כאילו אושרה');/* falls through */
     case 'custApproved':{if(!closeChecks(j).order){const po=await askOrder(j);if(po===null)return;if(po){j.hasOrder=true;j.custRef=po;addHist(j,'התקבלה הזמנת לקוח '+po)}}}
-      j.quote.approvedAt=j.quote.approvedAt||today();if(j.delivered){if(!closeChecks(j).order){toast('בלי הזמנת לקוח העבודה נשארת בהמתנה להזמנה');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);return}go('invoice','התקבלה הזמנה '+(j.custRef||'')+' (הציוד כבר נמסר)','bill');break}if(j.kind==='supply'){go('supply','הלקוח אישר את ההצעה'+(j.quote.po?' (PO '+j.quote.po+')':''),'purch');break}go('in_work','הלקוח אישר את ההצעה'+(j.quote.po?' (PO '+j.quote.po+')':'')+(j.assignee?', עבר לשיפוץ אצל '+j.assignee:', עבר לשיפוץ (צריך לשייך טכנאי)'),'repair');if(!j.assignee)toast('העבודה עברה לשיפוץ. שייך טכנאי בלשונית "פרטים".');else openMsg('tech',true);break;
+      j.quote.approvedAt=j.quote.approvedAt||today();if(j.delivered){if(!closeChecks(j).order){toast('בלי הזמנת לקוח העבודה נשארת בהמתנה להזמנה');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);return}go('invoice','התקבלה הזמנה '+(j.custRef||'')+' (הציוד כבר נמסר)','bill');break}if(j.kind==='supply'){go('supply','הלקוח אישר את ההצעה'+(j.quote.po?' (PO '+j.quote.po+')':''),'purch');break}{const tn=await pickTech(j,'התקבלה הזמנה. לאיזה טכנאי להעביר לביצוע?');if(!tn){clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);toast('ההזמנה נשמרה. העבודה תעבור לביצוע אחרי שתבחר טכנאי.');return}if(j.assignee!==tn)addHist(j,'שויך ל'+tn);j.assignee=tn;}go(j.kind==='field'?'field':'in_work','התקבלה הזמנה'+(j.custRef?' '+j.custRef:'')+', עבר לביצוע אצל '+j.assignee,j.kind==='field'?'ship':'repair');openMsg('tech',true);break;
     case 'custRejected':go('rejected','הלקוח דחה את ההצעה');break;
     case 'backQuote':go('quote_prep','הוחזר לתיקון ההצעה');break;
     case 'mgrApprove':if(needAssignee())return;go('in_work','המנהל אישר לעבודה ושיבץ ל'+j.assignee+(j.plan&&j.plan.start?' מ-'+fmtD(j.plan.start)+(j.plan.end?' עד '+fmtD(j.plan.end):''):''),'repair');openMsg('tech',true);break;
@@ -5866,6 +5878,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797080673"></script>
+<script type="module" src="fb.js?v=1797081453"></script>
 </body>
 </html>

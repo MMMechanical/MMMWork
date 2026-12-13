@@ -720,7 +720,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 12.12 23:39</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 13.12 09:22</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1301,7 +1301,7 @@ function filtered(){
     if(S.fAs==='__none'&&j.assignee)return false;
     if(S.fAs&&S.fAs!=='__none'&&j.assignee!==S.fAs)return false;
     if(S.fLate&&!isLate(j))return false;
-    if(S.fStage){if(S.fStage.supplyall&&!(j.kind==='supply'&&['supply','quote_prep','quote_sent'].includes(j.stage)))return false;if(S.fStage.shop&&!(ACTIVE.includes(j.stage)&&j.kind!=='field'&&j.kind!=='supply'))return false;if(S.fStage.stage&&j.stage!==S.fStage.stage)return false;if(S.fStage.stages&&!S.fStage.stages.includes(j.stage))return false;if(S.fStage.dlv!=null&&!!(j.delivered||(j.dns||[]).length)!==S.fStage.dlv)return false;if(S.fStage.ord!=null&&!!(j.hasOrder||String(j.custRef||'').trim()||String((j.quote||{}).po||'').trim())!==S.fStage.ord)return false}
+    if(S.fStage){if(S.fStage.supplyall&&!(j.kind==='supply'&&['supply','quote_prep','quote_sent'].includes(j.stage)))return false;if(S.fStage.shop&&!(ACTIVE.includes(j.stage)&&j.kind!=='field'&&j.kind!=='supply'))return false;if(S.fStage.stage&&j.stage!==S.fStage.stage)return false;if(S.fStage.stages&&!S.fStage.stages.includes(j.stage))return false;if(S.fStage.exec&&inspVisit(j))return false;if(S.fStage.insp&&j.stage==='field'&&!inspVisit(j))return false;if(S.fStage.dlv!=null&&!!(j.delivered||(j.dns||[]).length)!==S.fStage.dlv)return false;if(S.fStage.ord!=null&&!!(j.hasOrder||String(j.custRef||'').trim()||String((j.quote||{}).po||'').trim())!==S.fStage.ord)return false}
     if(q&&nx){if(!numToks(j).includes(nx))return false}else if(q){const hay=[numHay(j),j.customer,j.contact,modelHay(j),j.fault,j.custRef,j.quote&&j.quote.po,j.invoiceNo,j.site].join(' ').toLowerCase();if(!hay.includes(q))return false}
     return true;
   }).sort(sortJobs);
@@ -1417,6 +1417,7 @@ function closeSupplyPurch(j){return 0;/* disabled: purchase requests are never a
 function invSweep(){if(S.me.role==='worker')return;S.jobs.forEach(j=>{if(!String(j.invoiceNo||'').trim())return;S.purchases.filter(p=>p.jobId===j.id&&!p.bcId&&['requested','quoted'].includes(p.status)).forEach(p0=>{const p=clone(p0);p.status='cancelled';p.notes=[p.notes,'בוטל: יצאה חשבונית לעבודה '+j.no].filter(Boolean).join(' | ');savePurchase(p)})})}
 function purchInvoiced(p){const j=p&&p.jobId&&S.jobs.find(x=>x.id===p.jobId);return !!j&&!!String(j.invoiceNo||'').trim()}
 function supplySweep(){invSweep();S.jobs.forEach(j=>{if(j.stage!=='closed')syncSupplyPurch(j);if(j.delivered||['invoice','closed'].includes(j.stage))closeSupplyPurch(j)})}
+function inspVisit(j){return j.kind==='field'&&j.stage==='field'&&!j.noQuoteFirst&&!logiOn(j,'noQuote')&&!quotedOk(j)&&!closeChecks(j).order&&!dnList(j).length}
 function inspected(j){return unitsOf(j).some(U=>{const w=U.wo||{};return Object.values(w.c||{}).some(Boolean)||Object.values(w.p||{}).some(Boolean)||xpRows(w).length>0})||!!String(j.findings||'').trim()}
 function nextLbl(j){const c=closeChecks(j);return !c.price?', שלח למשרד להצעת מחיר':!c.order?', ממתין להזמנת לקוח':', העבר לסגירה'}
 async function needDn(j){if(dnList(j).length)return true;const r=await ask(j.kind==='field'?'לא נרשם דוח שירות או תעודת משלוח לעבודה. להפיק דוח שירות עכשיו (עם חתימת הלקוח), או לרשום תעודה קיימת?':'לא נרשמה תעודת משלוח. לרשום או להפיק תעודה עכשיו?',j.kind==='field'?'הפק דוח שירות':'רשום תעודה','המשך בלי');if(r){j.kind==='field'?openSign(null):openExtDn();return false}return true}
@@ -2096,8 +2097,8 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
       h+=`<div style="display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap"><input id="mineCust" type="search" dir="auto" autocomplete="off" value="${esc(S.mineCust||'')}" placeholder="🔍 חיפוש לקוח, דגם או מספר עבודה" aria-label="חיפוש לקוח או דגם" style="max-width:360px;flex:1 1 240px">${cq?'<button class="btn small" data-mineclear>נקה</button>':''}</div>`}
     if(S.me.role!=='worker'){const act=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&cm(j));
       const cnt=st=>act.filter(j=>st.includes(j.stage)).length;const EXEC=['in_work','ready','supply','field'];
-      const K_IN=['התקבלו (לשיוך)',cnt(['intake']),'st:intake','r-manager'],K_INS=['בבדיקה',cnt(['inspect']),'st:inspect','r-worker'],K_Q=['להצעת מחיר',cnt(['quote_prep']),'st:quote_prep','r-office'],K_W=['ממתינות להזמנת לקוח',cnt(['quote_sent']),'st:quote_sent','r-office'],
-        K_EX=['בביצוע (שיפוץ, שטח ואספקה)',cnt(EXEC),'st:exec','r-worker'],K_CL=['לסגירה',cnt(['invoice']),'st:invoice','r-manager'],
+      const K_IN=['התקבלו (לשיוך)',cnt(['intake']),'st:intake','r-manager'],K_INS=['בבדיקה',act.filter(j=>j.stage==='inspect'||inspVisit(j)).length,'st:inspect','r-worker'],K_Q=['להצעת מחיר',cnt(['quote_prep']),'st:quote_prep','r-office'],K_W=['ממתינות להזמנת לקוח',cnt(['quote_sent']),'st:quote_sent','r-office'],
+        K_EX=['בביצוע (שיפוץ, שטח ואספקה)',act.filter(j=>EXEC.includes(j.stage)&&!inspVisit(j)).length,'st:exec','r-worker'],K_CL=['לסגירה',cnt(['invoice']),'st:invoice','r-manager'],
         PER=['התראות לשיפוץ תקופתי',perDue().length,'periodic','r-office'],K_NA=['ללא טכנאי',act.filter(j=>['inspect','in_work','field'].includes(j.stage)&&!j.assignee).length,'st:unassigned','r-manager'],K_CR=['עבודה דחופה',act.filter(j=>effUrg(j)==='critical').length,'crit','r-manager'];
       const dlv=j=>!!(j.delivered||(j.dns||[]).length);const K_QA=['הצעות מחיר – לפני ביצוע',act.filter(j=>j.stage==='quote_prep'&&!dlv(j)).length,'st:qbefore','r-office'],K_QB=['הצעות מחיר – אחרי ביצוע/אספקה',act.filter(j=>j.stage==='quote_prep'&&dlv(j)).length,'st:qafter','r-office'];
       const card=([t,n,go,c])=>`<button class="ocard ${n&&go==='crit'?'crit':c}" data-kpi="${go}" style="cursor:pointer;text-align:start;font:inherit;color:inherit"><span>${t}</span><b class="num">${n}</b></button>`;
@@ -5085,7 +5086,7 @@ if(d.perremind){S.tab='repair';openDrawer(d.perremind);openMsg('periodic');retur
   if(t.hasAttribute('data-clearstage')){S.fStage=null;renderMain();return}
   if(t.hasAttribute('data-mineclear')){S.mineCust='';renderMain();return}
   if(d.kpi){resetFilters();S.q=String(S.mineCust||'').trim();const qi=$('#q');if(qi)qi.value=S.q}
-  if(d.kpi&&d.kpi.startsWith('st:')){const v=d.kpi.slice(3);if(v==='unassigned'){S.fStage={stages:['inspect','in_work','field'],label:'עבודות ללא טכנאי'};S.fAs='__none';S.view='list';renderMain();return}S.fStage=v==='exec'?{stages:['in_work','ready','supply','field'],label:'בביצוע (שיפוץ, שטח ואספקה)'}:v==='wbefore'?{stages:['quote_sent'],dlv:false,label:'ממתין להזמנת לקוח (לפני ביצוע עבודה)'}:v==='wafter'?{stages:['quote_sent'],dlv:true,label:'ממתין להזמנת לקוח – אחרי ביצוע עבודה'}:v==='obefore'?{stages:['quote_prep','in_work','ready','supply','field','inspect','intake'],dlv:false,ord:true,label:'הזמנת לקוח (לפני ביצוע)'}:v==='oafter'?{stages:['quote_prep'],dlv:true,ord:true,label:'הזמנת לקוח (אחרי ביצוע)'}:v==='qbefore'?{stages:['quote_prep'],dlv:false,label:'הצעות מחיר – לפני ביצוע'}:v==='qafter'?{stages:['quote_prep'],dlv:true,label:'הצעות מחיר – אחרי ביצוע/אספקה'}:{stage:v};S.view='list';renderMain();return}
+  if(d.kpi&&d.kpi.startsWith('st:')){const v=d.kpi.slice(3);if(v==='unassigned'){S.fStage={stages:['inspect','in_work','field'],label:'עבודות ללא טכנאי'};S.fAs='__none';S.view='list';renderMain();return}S.fStage=v==='inspect'?{stages:['inspect','field'],insp:true,label:'בבדיקה (בסדנה ובשטח, לפני הצעת מחיר)'}:v==='exec'?{stages:['in_work','ready','supply','field'],exec:true,label:'בביצוע (שיפוץ, שטח ואספקה)'}:v==='wbefore'?{stages:['quote_sent'],dlv:false,label:'ממתין להזמנת לקוח (לפני ביצוע עבודה)'}:v==='wafter'?{stages:['quote_sent'],dlv:true,label:'ממתין להזמנת לקוח – אחרי ביצוע עבודה'}:v==='obefore'?{stages:['quote_prep','in_work','ready','supply','field','inspect','intake'],dlv:false,ord:true,label:'הזמנת לקוח (לפני ביצוע)'}:v==='oafter'?{stages:['quote_prep'],dlv:true,ord:true,label:'הזמנת לקוח (אחרי ביצוע)'}:v==='qbefore'?{stages:['quote_prep'],dlv:false,label:'הצעות מחיר – לפני ביצוע'}:v==='qafter'?{stages:['quote_prep'],dlv:true,label:'הצעות מחיר – אחרי ביצוע/אספקה'}:{stage:v};S.view='list';renderMain();return}
   if(d.kpi){if(d.kpi==='crit'){S.view='board';S.fUrg='critical';$('#fUrg').value='critical'}else S.view=d.kpi;renderMain();return}
   if(t.id==='filtBtn'){$('#jobFilters').classList.toggle('open');return}
   if(t.hasAttribute('data-opensettings')){closeModal();openSettings();return}
@@ -5963,6 +5964,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797111564"></script>
+<script type="module" src="fb.js?v=1797146532"></script>
 </body>
 </html>

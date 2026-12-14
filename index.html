@@ -720,7 +720,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 14.12 20:53</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 14.12 21:01</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5689,7 +5689,7 @@ ${sig()}`,
   if(d.bcsb){const [i,g,o]=d.bcsb.split('|');const x=c.faults[num(i)];if(!x)return;x.sub=x.sub||{};x.sub[g]=x.sub[g]===o?'':o;bcRender();bcAuto();return}
   if(d.bcpo){const [i,o]=d.bcpo.split('|');const x=c.faults[num(i)];if(!x)return;x.pumpOps=x.pumpOps||[];const k=x.pumpOps.indexOf(o);if(k>=0)x.pumpOps.splice(k,1);else x.pumpOps.push(o);x.pumpOps=PUMP_OPS.filter(q=>x.pumpOps.includes(q));bcRender();if(o==='אטם מכני'&&k<0){const f=$('#modalHost').querySelector(`[data-bcfs="${i}"]`);f&&f.focus()}bcAuto();return}
   if(d.bcfadd!=null){c.faults.push({text:'',photos:[]});bcRender();const a=$('#modalHost').querySelectorAll('[data-bcft]');a.length&&a[a.length-1].focus();bcAuto();return}
-  if(d.bcfrm!=null){c.faults.splice(num(d.bcfrm),1);bcRender();bcAuto();return}
+  if(d.bcfrm!=null){const rf=c.faults[num(d.bcfrm)];if(rf&&rf.id&&Array.isArray(c.items))c.items=c.items.filter(it=>it.fid!==rf.id||String(it.price||'').trim()).map(it=>it.fid===rf.id?Object.assign(it,{fid:''}):it);c.faults.splice(num(d.bcfrm),1);bcRender();bcAuto();return}
   if(d.bcpharm!=null){const p=(c.afterPhotos||[]).splice(num(d.bcpharm),1)[0];if(p&&S.assets)S.assets.delete(p.id).catch(()=>{});bcRender();bcAuto();return}
   if(d.bcphrm){const [a,b]=d.bcphrm.split('|').map(num);const p=c.faults[a]&&c.faults[a].photos.splice(b,1)[0];if(p&&S.assets)S.assets.delete(p.id).catch(()=>{});bcRender();bcAuto();return}
   if(d.bcinv!=null){bcCollect();const fid=d.bcinv||'';invPick('הוספה מהמלאי לקריאה ק-'+c.no,(it,q)=>{if(!S.bc)return;const x={desc:invName(it),qty:String(q),price:'',supplier:'מלאי',cost:invILS(it)!=null?String(invILS(it)):'',fid,invId:it.id,fromCost:true};S.bc.items.push(x);bcRecalc(S.bc);bcRender();bcAuto();toast('נוסף: '+invName(it)+(x.cost?'':' – רשום מחיר ללקוח'))},'הפריט נכנס להצעה. הוא יורד מהמלאי רק כשמסמנים שהתקלה בוצעה.');return}
@@ -5965,6 +5965,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797274409"></script>
+<script type="module" src="fb.js?v=1797274883"></script>
 </body>
 </html>

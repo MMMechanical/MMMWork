@@ -720,7 +720,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 14.12 21:10</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 14.12 21:17</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5386,7 +5386,7 @@ function bcReqItem(c,x){if(x.pid)return null;const sup=String(x.supplier||'').tr
   savePurchase(p);x.pid=p.id;bcHist(c,'בקשת רכש '+p.no+': '+nm);return p}
 function bcSyncItem(c,x){bcSyncPurch(c,{pid:x.pid,desc:x.pk||x.desc,qty:x.qty,supplier:x.supplier,cost:x.cost})}
 function bcMigrate(c){if(c.v2)return;c.v2=true;const R=c.prows||[];R.forEach(r=>{if(!String(r.supplier||'').trim()&&!String(r.cost||'').trim()&&!r.pid)return;const it=(c.items||[]).find(x=>!x.supplier&&!x.pid&&(x.fid||'')===(r.fid||'')&&String(r.desc||'').trim()&&(normT(x.pk||x.desc)===normT(r.desc)||normT(x.desc)===normT(r.desc)));
-  if(it){it.supplier=r.supplier||'';it.cost=r.cost||'';if(r.pid)it.pid=r.pid}else if(r.pid||String(r.desc||'').trim()){c.items=c.items||[];c.items.push({desc:r.desc||'',qty:r.qty||'1',price:'',fid:r.fid||'',supplier:r.supplier||'',cost:r.cost||'',pid:r.pid||''})}});
+  if(it){it.supplier=r.supplier||'';it.cost=r.cost||'';if(r.pid)it.pid=r.pid}else if(r.pid||String(r.desc||'').trim()){c.items=c.items||[];c.items.push({desc:r.desc||'',qty:r.qty||'1',price:'',fid:r.fid||'',supplier:r.supplier||'',cost:r.cost||'',pid:r.pid||'',man:true})}});
   S.purchases.filter(p=>p.bcId===c.id&&p.status!=='cancelled'&&!(c.items||[]).some(x=>x.pid===p.id)).forEach(p=>{const it=(c.items||[]).find(x=>!x.pid&&normT(x.pk||x.desc)===p.bcKey);if(it){it.pid=p.id;if(!it.supplier)it.supplier=pSupplier(p)||'';if(!String(it.cost||'').trim()&&pUnit(p)!=null)it.cost=String(pUnit(p))}});
   c.items=(c.items||[]).filter(x=>String(x.desc||'').trim()||x.pid||String(x.cost||'').trim()||String(x.price||'').trim());delete c.prows;delete c.pdel}
 function bcMk(c){return String(c.mk??'').trim()!==''?num(c.mk):num(S.settings.markup)}
@@ -5543,7 +5543,7 @@ function bcSyncQuote(c,L0,L1){if(!Array.isArray(c.items)||!c.items.length)return
     if(k>=0){const n=neu.splice(k,1)[0];it.desc=n.desc;if(String(it.qty)===String(l.qty))it.qty=n.qty}else if(!String(it.price||'').trim())c.items.splice(c.items.indexOf(it),1)});
   neu.forEach(n=>{if(!c.items.some(i=>(i.fid||'')===(n.fid||'')&&normT(i.desc)===normT(n.desc)))c.items.push({desc:n.desc,qty:n.qty,price:n.price||'',fid:n.fid,pk:n.pk})})}
 function bcReconcile(c,LL){c.items=c.items||[];const fids=new Set((c.faults||[]).map(f=>f.id));const skip=new Set(c.qSkip||[]);
-  c.items=c.items.filter(i=>{if(!i.fid||!fids.has(i.fid)||String(i.price||'').trim()||i.pid)return true;return LL.some(l=>l.fid===i.fid&&normT(l.desc)===normT(i.desc))});
+  c.items=c.items.filter(i=>{if(!i.fid||!fids.has(i.fid)||String(i.price||'').trim()||i.pid||i.man||!String(i.desc||'').trim())return true;return LL.some(l=>l.fid===i.fid&&normT(l.desc)===normT(i.desc))});
   LL.forEach(l=>{const k=(l.fid||'')+'|'+normT(l.desc);if(skip.has(k))return;const ex=c.items.find(i=>(i.fid||'')===(l.fid||'')&&normT(i.desc)===normT(l.desc))||c.items.find(i=>!i.fid&&normT(i.desc)===normT(l.desc));
     if(ex){if(!ex.fid&&l.fid)ex.fid=l.fid;if(!String(ex.price||'').trim()&&l.price)ex.price=l.price;return}c.items.push({desc:l.desc,qty:l.qty,price:l.price||'',fid:l.fid,pk:l.pk,fromCost:l.src==='עלות + רווח'})})}
 function bcRender(){const c=S.bc;(c.faults||[]).forEach(bfNorm);if(!c.isNew)bcMigrate(c);(c.items||[]).forEach(x=>{if(!String(x.supplier||'').trim()&&String(x.cost||'').trim()){if(!String(x.price||'').trim())x.price=x.cost;x.cost=''}});
@@ -5624,7 +5624,7 @@ function bcCollect(){const c=S.bc;if(!c)return;const h=$('#modalHost');
   h.querySelectorAll('[data-bctk]').forEach(x=>{const [a,b]=x.dataset.bctk.split('|').map(num);const f=c.faults[a];const t=f&&bcTanks(f)[b];if(t)t[x.dataset.k]=x.value});
   h.querySelectorAll('[data-bcfx]').forEach(x=>{const f=c.faults[num(x.dataset.bcfx)];if(f)f[x.dataset.k]=x.value});
   h.querySelectorAll('[data-bcfs]').forEach(x=>{const f=c.faults[num(x.dataset.bcfs)];if(f)f.shaft=x.value});
-  h.querySelectorAll('[data-bci]').forEach(x=>{const r=c.items[num(x.dataset.bci)];if(r)r[x.dataset.k]=x.value})}
+  h.querySelectorAll('[data-bci]').forEach(x=>{const r=c.items[num(x.dataset.bci)];if(r){if(x.dataset.k==='desc'&&normT(r.desc)!==normT(x.value))r.man=true;r[x.dataset.k]=x.value}})}
 let bcTimer=null;function bcAuto(){clearTimeout(bcTimer);bcTimer=setTimeout(()=>{if(S.bc&&!S.bc.isNew){bcCollect();bcSave(clone(S.bc),true)}},700)}
 function bcFlush(){clearTimeout(bcTimer);if(S.bc&&!S.bc.isNew){bcCollect();bcSave(clone(S.bc),true)}}
 function bcRecips(c){const o=[];if(c.phone||c.contact)o.push({kind:'customer',name:(c.contact||'איש קשר')+(c.building?' | '+c.building:''),phone:c.phone||'',email:'',tag:'בניין'});
@@ -5702,7 +5702,7 @@ ${sig()}`,
   if(d.bcpharm!=null){const p=(c.afterPhotos||[]).splice(num(d.bcpharm),1)[0];if(p&&S.assets)S.assets.delete(p.id).catch(()=>{});bcRender();bcAuto();return}
   if(d.bcphrm){const [a,b]=d.bcphrm.split('|').map(num);const p=c.faults[a]&&c.faults[a].photos.splice(b,1)[0];if(p&&S.assets)S.assets.delete(p.id).catch(()=>{});bcRender();bcAuto();return}
   if(d.bcinv!=null){bcCollect();const fid=d.bcinv||'';invPick('הוספה מהמלאי לקריאה ק-'+c.no,(it,q)=>{if(!S.bc)return;const x={desc:invName(it),qty:String(q),price:'',supplier:'מלאי',cost:invILS(it)!=null?String(invILS(it)):'',fid,invId:it.id,fromCost:true};S.bc.items.push(x);bcRecalc(S.bc);bcRender();bcAuto();toast('נוסף: '+invName(it)+(x.cost?'':' – רשום מחיר ללקוח'))},'הפריט נכנס להצעה. הוא יורד מהמלאי רק כשמסמנים שהתקלה בוצעה.');return}
-  if(d.bciadd!=null){c.items.push({desc:'',qty:'1',price:'',supplier:'',cost:'',fid:d.bciadd||''});bcRender();const a=$('#modalHost').querySelectorAll('[data-bci][data-k=desc]');a.length&&a[a.length-1].focus();return}
+  if(d.bciadd!=null){c.items.push({desc:'',qty:'1',price:'',supplier:'',cost:'',fid:d.bciadd||'',man:true});bcRender();const a=$('#modalHost').querySelectorAll('[data-bci][data-k=desc]');a.length&&a[a.length-1].focus();return}
   if(d.bcirm!=null){const x=c.items[num(d.bcirm)];if(x&&x.pid){toast('יש לשורה בקשת רכש. בטל אותה ברכש לפני מחיקה.');return}if(x&&x.fid){c.qSkip=c.qSkip||[];const k=x.fid+'|'+normT(x.desc);if(!c.qSkip.includes(k))c.qSkip.push(k)}c.items.splice(num(d.bcirm),1);bcRender();bcAuto();return}
   if(d.bcifill!=null){const LL=bcQuoteLines(c);const fids=new Set((c.faults||[]).map(f=>f.id));let rm=0;c.items=c.items.filter(i=>{if(!i.fid||!fids.has(i.fid)||String(i.price||'').trim())return true;const ok=LL.some(l=>l.fid===i.fid&&normT(l.desc)===normT(i.desc));if(!ok)rm++;return ok});if(rm)toast(rm+' שורות ישנות שלא תואמות לאבחון הוסרו');const have=new Set(c.items.map(i=>normT(i.desc)));let n=0;bcQuoteLines(c).forEach(l=>{const ex=c.items.find(i=>(i.fid||'')===l.fid&&normT(i.desc)===normT(l.desc))||c.items.find(i=>!i.fid&&normT(i.desc)===normT(l.desc));if(ex){if(!ex.fid&&l.fid)ex.fid=l.fid;if(!String(ex.price||'').trim()&&l.price)ex.price=l.price;return}c.items.push({desc:l.desc,qty:l.qty,price:l.price,fid:l.fid,pk:l.pk,fromCost:l.src==='עלות + רווח'});n++});bcRender();bcAuto();if(!n&&!rm)toast('כל השורות כבר בהצעה');return}
   if(d.bcdoc!=null){bcFlush();openDocView('הצעת מחיר – קריאה ק-'+c.no,bcDoc(c),'הצעת-מחיר-קריאה-'+c.no+'.html');return}
@@ -5974,6 +5974,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797275449"></script>
+<script type="module" src="fb.js?v=1797275828"></script>
 </body>
 </html>

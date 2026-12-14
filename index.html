@@ -720,7 +720,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 13.12 11:23</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 14.12 20:52</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5313,8 +5313,8 @@ function cvDesc(x){const a=[x.cvSize,x.cvType,String(x.cvLen||'').trim()?'אור
 function bfTag(x,g){if(g==='ניקוי מאגר')return tankDesc(x);if(BSUB[g]){const v=(x.sub||{})[g];return g==='לוח חשמל'?(v==='חדש'?'לוח חשמל חדש':v==='תיקון'?'תיקון לוח חשמל':'לוח חשמל'):g+(v?' '+v:'')}if(g==='משאבה'){const o=(x.pumpOps||[]).map(q=>pumpOpTxt(x,q));return 'משאבה'+(o.length?': '+o.join(', '):'')}if(g==='חיישן לחץ'&&String(x.psBar||'').trim())return 'חיישן לחץ '+String(x.psBar).trim()+' bar';return g==='אטם מכני'&&String(x.shaft||'').trim()?'אטם מכני קוטר ציר '+String(x.shaft).trim()+' מ״מ':g==='אל חוזר'?cvDesc(x):g}
 function bfLabel(x){bfNorm(x);const t=(x.tags||[]).map(g=>bfTag(x,g));const tx=String(x.text||'').trim();return [t.join(' | '),tx].filter(Boolean).join(' – ')}
 function bcTanks(c){if(!Array.isArray(c.tanks)){const n=Math.max(1,num(c.tankCount)||1);c.tanks=Array.from({length:n},()=>({size:c.tankSize||'',kind:c.tankKind||''}))}if(!c.tanks.length)c.tanks=[{size:'',kind:''}];return c.tanks}
-function tankOne(t){return 'ניקוי מאגר'+(t.kind?' '+t.kind:'')+(String(t.size||'').trim()?' '+String(t.size).trim()+' מ״ק':'')}
-function tankDesc(c){const T=bcTanks(c);return T.length===1?tankOne(T[0]):'ניקוי '+T.length+' מאגרים: '+T.map((t,i)=>'מאגר '+(i+1)+(t.kind?' '+t.kind:'')+(String(t.size||'').trim()?' '+String(t.size).trim()+' מ״ק':'')).join(', ')}
+function tankOne(t){return 'ניקוי מאגר'+(t.kind?' '+t.kind:'')+(String(t.size||'').trim()?' '+String(t.size).trim()+' מ״ק':'')+(String(t.loc||'').trim()?' ('+String(t.loc).trim()+')':'')}
+function tankDesc(c){const T=bcTanks(c);return T.length===1?tankOne(T[0]):'ניקוי '+T.length+' מאגרים: '+T.map((t,i)=>'מאגר '+(i+1)+(t.kind?' '+t.kind:'')+(String(t.size||'').trim()?' '+String(t.size).trim()+' מ״ק':'')+(String(t.loc||'').trim()?' ('+String(t.loc).trim()+')':'')).join(', ')}
 function bcTypes(c){return (Array.isArray(c.types)?[...c.types]:(c.type?String(c.type).split(' + ').filter(Boolean):[])).map(t=>t==='בור ביוב'?'בור ביוב/ניקוז':t)}
 function bcEilat(c){return c.eilat!=null?!!c.eilat:/אילת/.test([c.building,c.address,c.customer].join(' '))}
 function bcVat0(c,x){return bcEilat(c)&&/חדש/.test(String(x.desc||''))}
@@ -5562,7 +5562,7 @@ function bcRender(){const c=S.bc;(c.faults||[]).forEach(bfNorm);if(!c.isNew)bcMi
       ${(x.tags||[]).includes('אל חוזר')?`<div class="grid bcsub"><div class="field"><label>אל חוזר – גודל</label><select data-bcfx="${i}" data-k="cvSize"><option value="">בחר</option>${CV_SZ.map(z=>`<option ${x.cvSize===z?'selected':''}>${esc(z)}</option>`).join('')}</select></div><div class="field"><label>אל חוזר – סוג</label><select data-bcfx="${i}" data-k="cvType"><option value="">בחר</option>${CV_TY.map(z=>`<option ${x.cvType===z?'selected':''}>${esc(z)}</option>`).join('')}</select></div><div class="field"><label>אורך (מ״מ)</label><input data-bcfx="${i}" data-k="cvLen" inputmode="decimal" value="${esc(x.cvLen||'')}"></div></div>`:''}
       ${(x.tags||[]).includes('חיישן לחץ')?`<div class="field" style="max-width:220px"><label>חיישן לחץ – לחץ (bar)</label><input data-bcfx="${i}" data-k="psBar" value="${esc(x.psBar||'')}" placeholder="למשל 0-16"></div>`:''}
       ${(x.tags||[]).includes('ניקוי מאגר')?`<div class="bcsub"><div class="field" style="max-width:200px"><label>ניקוי מאגר – מספר מאגרים</label><select data-bctc="${i}">${[1,2,3,4,5,6].map(n=>`<option ${bcTanks(x).length===n?'selected':''}>${n}</option>`).join('')}</select></div>
-      ${bcTanks(x).map((t,ti)=>`<div class="grid"><div class="field"><label>${bcTanks(x).length>1?'מאגר '+(ti+1)+' – ':''}גודל (מ״ק)</label><input data-bctk="${i}|${ti}" data-k="size" inputmode="decimal" value="${esc(t.size||'')}"></div><div class="field"><label>${bcTanks(x).length>1?'מאגר '+(ti+1)+' – ':''}סוג</label><select data-bctk="${i}|${ti}" data-k="kind"><option value="">בחר</option>${['בטון','מיכל פלסטיק'].map(z=>`<option ${t.kind===z?'selected':''}>${z}</option>`).join('')}</select></div></div>`).join('')}</div>`:''}
+      ${bcTanks(x).map((t,ti)=>`<div class="grid"><div class="field"><label>${bcTanks(x).length>1?'מאגר '+(ti+1)+' – ':''}גודל (מ״ק)</label><input data-bctk="${i}|${ti}" data-k="size" inputmode="decimal" value="${esc(t.size||'')}"></div><div class="field"><label>${bcTanks(x).length>1?'מאגר '+(ti+1)+' – ':''}סוג</label><select data-bctk="${i}|${ti}" data-k="kind"><option value="">בחר</option>${['בטון','מיכל פלסטיק'].map(z=>`<option ${t.kind===z?'selected':''}>${z}</option>`).join('')}</select></div><div class="field"><label>${bcTanks(x).length>1?'מאגר '+(ti+1)+' – ':''}מיקום</label><input data-bctk="${i}|${ti}" data-k="loc" value="${esc(t.loc||'')}" placeholder="למשל: מפלס 1-, בניין 104"></div></div>`).join('')}</div>`:''}
       ${Object.keys(BSUB).filter(g=>(x.tags||[]).includes(g)).map(g=>`<div class="bcquick bcsub"><span class="note" style="align-self:center">${esc(g)}:</span>${BSUB[g].map(o=>{const on=(x.sub||{})[g]===o;return `<button type="button" class="bctype sm ${on?'on':''}" data-bcsb="${i}|${esc(g)}|${esc(o)}" aria-pressed="${on}">${on?'✓ ':''}${esc(o)}</button>`}).join('')}</div>`).join('')}
       <textarea data-bcft="${i}" aria-label="תיאור התקלה" placeholder="פירוט / מה עוד נמצא">${esc(x.text||'')}</textarea>
       <div class="bcphs">${(x.photos||[]).map((p,pi)=>photo(p,i,pi)).join('')}<label class="btn small">📷 הוסף תמונה<input type="file" accept="image/*" multiple data-bcup="${i}" hidden></label></div></div>`).join('')}
@@ -5965,6 +5965,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797153838"></script>
+<script type="module" src="fb.js?v=1797274328"></script>
 </body>
 </html>

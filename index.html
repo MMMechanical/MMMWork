@@ -720,7 +720,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 14.12 20:52</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 14.12 20:53</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5539,7 +5539,7 @@ function bcNew(){S._bcLast=null;const t=bcTechs();S.bc={id:uid(),isNew:true,no:'
 function bcEdit(id){const c=S.bcalls.find(x=>x.id===id);if(!c)return;S.bc=clone(c);bcRender()}
 function bcRender(){const c=S.bc;(c.faults||[]).forEach(bfNorm);if(!c.isNew)bcMigrate(c);(c.items||[]).forEach(x=>{if(!String(x.supplier||'').trim()&&String(x.cost||'').trim()){if(!String(x.price||'').trim())x.price=x.cost;x.cost=''}});
   if(Array.isArray(c.tanks)&&(c.faults||[]).length){if(!c.faults.some(f=>(f.tags||[]).includes('ניקוי מאגר')))c.faults.unshift({text:'',photos:[],tags:['ניקוי מאגר'],tanks:c.tanks});delete c.tanks;delete c.tankCount;delete c.tankSize;delete c.tankKind}
-  (c.faults||[]).slice().forEach(f=>{const t=f.tags||[];if(t.includes('ניקוי מאגר')&&(t.length>1||String(f.text||'').trim()||(f.photos||[]).length)){f.tags=t.filter(g=>g!=='ניקוי מאגר');const nf={text:'',photos:[],tags:['ניקוי מאגר'],tanks:f.tanks||[{size:'',kind:''}]};delete f.tanks;c.faults.splice(c.faults.indexOf(f),0,nf)}});const money=bcMoney();const isNew=c.isNew;const si=c.stage==='diag'?1:c.stage==='quote'||c.stage==='sent'?2:c.stage==='approved'?3:4;
+  (c.faults||[]).slice().forEach(f=>{const t=f.tags||[];if(t.includes('ניקוי מאגר')&&t.length>1){f.tags=t.filter(g=>g!=='ניקוי מאגר');const nf={text:'',photos:[],tags:['ניקוי מאגר'],tanks:f.tanks||[{size:'',kind:''}]};delete f.tanks;c.faults.splice(c.faults.indexOf(f),0,nf)}});const money=bcMoney();const isNew=c.isNew;const si=c.stage==='diag'?1:c.stage==='quote'||c.stage==='sent'?2:c.stage==='approved'?3:4;
   const f=(l,k,o={})=>`<div class="field ${o.wide?'wide':''}"><label for="bc_${k}">${l}</label>${o.ta?`<textarea id="bc_${k}" data-bcf="${k}">${esc(c[k]||'')}</textarea>`:o.opts?`<select id="bc_${k}" data-bcf="${k}">${o.opts.map(v=>`<option ${v===(c[k]||'')?'selected':''}>${esc(v)}</option>`).join('')}</select>`:`<input id="bc_${k}" data-bcf="${k}" type="${o.type||'text'}" value="${esc(c[k]||'')}" ${o.list?`list="${o.list}"`:''}>`}</div>`;
   const steps=BSTEPS.map(([k,l],i)=>`<span class="bcstep ${isNew?(i===0?'cur':''):i<si||c.stage==='closed'?'done':i===si?'cur':''}">${i+1}. ${l}</span>`).join('');
   const techs=[...new Set(['',...bcTechs(),...(S.settings.team||[]).filter(t=>t.role!=='office').map(t=>t.name)])];
@@ -5965,6 +5965,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797274328"></script>
+<script type="module" src="fb.js?v=1797274409"></script>
 </body>
 </html>

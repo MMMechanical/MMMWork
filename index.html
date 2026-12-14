@@ -720,7 +720,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 14.12 21:08</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 14.12 21:10</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5542,9 +5542,13 @@ function bcSyncQuote(c,L0,L1){if(!Array.isArray(c.items)||!c.items.length)return
   gone.forEach(l=>{const it=c.items.find(i=>(i.fid||'')===(l.fid||'')&&normT(i.desc)===normT(l.desc));if(!it)return;const k=neu.findIndex(n=>(n.fid||'')===(l.fid||''));
     if(k>=0){const n=neu.splice(k,1)[0];it.desc=n.desc;if(String(it.qty)===String(l.qty))it.qty=n.qty}else if(!String(it.price||'').trim())c.items.splice(c.items.indexOf(it),1)});
   neu.forEach(n=>{if(!c.items.some(i=>(i.fid||'')===(n.fid||'')&&normT(i.desc)===normT(n.desc)))c.items.push({desc:n.desc,qty:n.qty,price:n.price||'',fid:n.fid,pk:n.pk})})}
+function bcReconcile(c,LL){c.items=c.items||[];const fids=new Set((c.faults||[]).map(f=>f.id));const skip=new Set(c.qSkip||[]);
+  c.items=c.items.filter(i=>{if(!i.fid||!fids.has(i.fid)||String(i.price||'').trim()||i.pid)return true;return LL.some(l=>l.fid===i.fid&&normT(l.desc)===normT(i.desc))});
+  LL.forEach(l=>{const k=(l.fid||'')+'|'+normT(l.desc);if(skip.has(k))return;const ex=c.items.find(i=>(i.fid||'')===(l.fid||'')&&normT(i.desc)===normT(l.desc))||c.items.find(i=>!i.fid&&normT(i.desc)===normT(l.desc));
+    if(ex){if(!ex.fid&&l.fid)ex.fid=l.fid;if(!String(ex.price||'').trim()&&l.price)ex.price=l.price;return}c.items.push({desc:l.desc,qty:l.qty,price:l.price||'',fid:l.fid,pk:l.pk,fromCost:l.src==='עלות + רווח'})})}
 function bcRender(){const c=S.bc;(c.faults||[]).forEach(bfNorm);if(!c.isNew)bcMigrate(c);(c.items||[]).forEach(x=>{if(!String(x.supplier||'').trim()&&String(x.cost||'').trim()){if(!String(x.price||'').trim())x.price=x.cost;x.cost=''}});
   if(Array.isArray(c.tanks)&&(c.faults||[]).length){if(!c.faults.some(f=>(f.tags||[]).includes('ניקוי מאגר')))c.faults.unshift({text:'',photos:[],tags:['ניקוי מאגר'],tanks:c.tanks});delete c.tanks;delete c.tankCount;delete c.tankSize;delete c.tankKind}
-  (c.faults||[]).slice().forEach(f=>{const t=f.tags||[];if(t.includes('ניקוי מאגר')&&t.length>1){f.tags=t.filter(g=>g!=='ניקוי מאגר');const nf={text:'',photos:[],tags:['ניקוי מאגר'],tanks:f.tanks||[{size:'',kind:''}]};delete f.tanks;c.faults.splice(c.faults.indexOf(f),0,nf)}});S._bcql=S._bcql||{};{const kq=c.id||'new',L1=bcQuoteLines(c);if(S._bcql[kq])bcSyncQuote(c,S._bcql[kq],L1);S._bcql[kq]=L1}const money=bcMoney();const isNew=c.isNew;const si=c.stage==='diag'?1:c.stage==='quote'||c.stage==='sent'?2:c.stage==='approved'?3:4;
+  (c.faults||[]).slice().forEach(f=>{const t=f.tags||[];if(t.includes('ניקוי מאגר')&&t.length>1){f.tags=t.filter(g=>g!=='ניקוי מאגר');const nf={text:'',photos:[],tags:['ניקוי מאגר'],tanks:f.tanks||[{size:'',kind:''}]};delete f.tanks;c.faults.splice(c.faults.indexOf(f),0,nf)}});S._bcql=S._bcql||{};{const kq=c.id||'new',L1=bcQuoteLines(c);const qOpen=!c.isNew&&(c.stage==='quote'||(c.stage==='diag'&&(c.items||[]).length));if(S._bcql[kq]&&qOpen)bcSyncQuote(c,S._bcql[kq],L1);S._bcql[kq]=L1;if(qOpen)bcReconcile(c,L1)}const money=bcMoney();const isNew=c.isNew;const si=c.stage==='diag'?1:c.stage==='quote'||c.stage==='sent'?2:c.stage==='approved'?3:4;
   const f=(l,k,o={})=>`<div class="field ${o.wide?'wide':''}"><label for="bc_${k}">${l}</label>${o.ta?`<textarea id="bc_${k}" data-bcf="${k}">${esc(c[k]||'')}</textarea>`:o.opts?`<select id="bc_${k}" data-bcf="${k}">${o.opts.map(v=>`<option ${v===(c[k]||'')?'selected':''}>${esc(v)}</option>`).join('')}</select>`:`<input id="bc_${k}" data-bcf="${k}" type="${o.type||'text'}" value="${esc(c[k]||'')}" ${o.list?`list="${o.list}"`:''}>`}</div>`;
   const steps=BSTEPS.map(([k,l],i)=>`<span class="bcstep ${isNew?(i===0?'cur':''):i<si||c.stage==='closed'?'done':i===si?'cur':''}">${i+1}. ${l}</span>`).join('');
   const techs=[...new Set(['',...bcTechs(),...(S.settings.team||[]).filter(t=>t.role!=='office').map(t=>t.name)])];
@@ -5585,7 +5589,7 @@ function bcRender(){const c=S.bc;(c.faults||[]).forEach(bfNorm);if(!c.isNew)bcMi
           <tr><td colspan="5"><button class="btn small" data-bciadd="${esc(g.fid)}">+ שורה ל${esc(g.title)}</button> <button class="btn small" data-bcinv="${esc(g.fid)}">+ מהמלאי</button></td><td class="num"><b data-bcgt="${esc(g.fid)}">${fmtM(bcGSum(g))}</b></td><td colspan="2" class="note" data-bcgp="${esc(g.fid)}">${bcGCost(g)?'רווח '+fmtM(bcGSum(g)-bcGCost(g)):''}</td></tr>`}).join('')}
 </tbody></table></div><div class="estbox" style="margin-top:10px" id="bcProfit">${bcProfitHtml(c)}</div><p class="note">כאן רושמים מחירים לפני מע״מ. בהצעה ללקוח ובהודעה המחירים יוצגו כולל מע״מ (${vatR()}%). בהצעה ללקוח אין סה״כ כללי, כי הלקוח יכול לאשר רק חלק מהתקלות.</p>
         ${(c.items||[]).filter(x=>String(x.supplier||'').trim()&&!x.pid).length>1?'<div class="sendbtns" style="margin-top:6px"><button class="btn small primary" data-bcpall>בקש רכש לכל השורות עם ספק</button></div>':''}
-        <div class="sendbtns" style="margin-top:6px">${bcGroups(c).some(g=>g.fid==='')?'':'<button class="btn small" data-bciadd="">+ שורה כללית</button>'}<button class="btn small" data-bcifill>מלא שורות מהתקלות</button></div>
+        <div class="sendbtns" style="margin-top:6px">${bcGroups(c).some(g=>g.fid==='')?'':'<button class="btn small" data-bciadd="">+ שורה כללית</button>'}</div>
         <div class="grid" style="margin-top:8px"><div class="field"><label for="bc_mk">אחוז רווח על חלקים מספק (%)</label><input id="bc_mk" data-bcmk inputmode="decimal" value="${esc(String(bcMk(c)))}"></div>${f('מס׳ הצעה (מהמשרד)','quoteNo')}</div><p class="note">ספק ועלות: המחיר ללקוח מחושב לבד (עלות + אחוז הרווח), ואפשר לשנות אותו. בלי ספק = מאצלנו. בהצעה ללקוח מופיעים רק "מה עושים", כמות ומחיר.</p>
         <div class="foot" style="flex-wrap:wrap"><button class="btn" data-bcdoc>הצעת מחיר להדפסה / PDF</button><button class="btn" data-bcsend>שלח ללקוח</button>${c.stage==='quote'?'<button class="btn primary" data-bcgo="sent">ההצעה נשלחה ללקוח</button>':''}</div>`
         :`<p class="note">${c.stage==='quote'?'המשרד מכין הצעת מחיר.':'ההצעה נשלחה ללקוח.'}</p>`);
@@ -5699,7 +5703,7 @@ ${sig()}`,
   if(d.bcphrm){const [a,b]=d.bcphrm.split('|').map(num);const p=c.faults[a]&&c.faults[a].photos.splice(b,1)[0];if(p&&S.assets)S.assets.delete(p.id).catch(()=>{});bcRender();bcAuto();return}
   if(d.bcinv!=null){bcCollect();const fid=d.bcinv||'';invPick('הוספה מהמלאי לקריאה ק-'+c.no,(it,q)=>{if(!S.bc)return;const x={desc:invName(it),qty:String(q),price:'',supplier:'מלאי',cost:invILS(it)!=null?String(invILS(it)):'',fid,invId:it.id,fromCost:true};S.bc.items.push(x);bcRecalc(S.bc);bcRender();bcAuto();toast('נוסף: '+invName(it)+(x.cost?'':' – רשום מחיר ללקוח'))},'הפריט נכנס להצעה. הוא יורד מהמלאי רק כשמסמנים שהתקלה בוצעה.');return}
   if(d.bciadd!=null){c.items.push({desc:'',qty:'1',price:'',supplier:'',cost:'',fid:d.bciadd||''});bcRender();const a=$('#modalHost').querySelectorAll('[data-bci][data-k=desc]');a.length&&a[a.length-1].focus();return}
-  if(d.bcirm!=null){const x=c.items[num(d.bcirm)];if(x&&x.pid){toast('יש לשורה בקשת רכש. בטל אותה ברכש לפני מחיקה.');return}c.items.splice(num(d.bcirm),1);bcRender();bcAuto();return}
+  if(d.bcirm!=null){const x=c.items[num(d.bcirm)];if(x&&x.pid){toast('יש לשורה בקשת רכש. בטל אותה ברכש לפני מחיקה.');return}if(x&&x.fid){c.qSkip=c.qSkip||[];const k=x.fid+'|'+normT(x.desc);if(!c.qSkip.includes(k))c.qSkip.push(k)}c.items.splice(num(d.bcirm),1);bcRender();bcAuto();return}
   if(d.bcifill!=null){const LL=bcQuoteLines(c);const fids=new Set((c.faults||[]).map(f=>f.id));let rm=0;c.items=c.items.filter(i=>{if(!i.fid||!fids.has(i.fid)||String(i.price||'').trim())return true;const ok=LL.some(l=>l.fid===i.fid&&normT(l.desc)===normT(i.desc));if(!ok)rm++;return ok});if(rm)toast(rm+' שורות ישנות שלא תואמות לאבחון הוסרו');const have=new Set(c.items.map(i=>normT(i.desc)));let n=0;bcQuoteLines(c).forEach(l=>{const ex=c.items.find(i=>(i.fid||'')===l.fid&&normT(i.desc)===normT(l.desc))||c.items.find(i=>!i.fid&&normT(i.desc)===normT(l.desc));if(ex){if(!ex.fid&&l.fid)ex.fid=l.fid;if(!String(ex.price||'').trim()&&l.price)ex.price=l.price;return}c.items.push({desc:l.desc,qty:l.qty,price:l.price,fid:l.fid,pk:l.pk,fromCost:l.src==='עלות + רווח'});n++});bcRender();bcAuto();if(!n&&!rm)toast('כל השורות כבר בהצעה');return}
   if(d.bcdoc!=null){bcFlush();openDocView('הצעת מחיר – קריאה ק-'+c.no,bcDoc(c),'הצעת-מחיר-קריאה-'+c.no+'.html');return}
   if(d.bcav){bcCollect();c.apprVia=c.apprVia===d.bcav?'':d.bcav;bcRender();return}
@@ -5970,6 +5974,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797275318"></script>
+<script type="module" src="fb.js?v=1797275449"></script>
 </body>
 </html>

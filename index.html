@@ -721,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 16.12 21:50</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 16.12 21:58</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2542,8 +2542,8 @@ function mapTab(j,t){const sup=j&&j.kind==='supply';const off=S.me.role==='offic
 function tabsFor(){const j=S.draft;const sup=j&&j.kind==='supply';const off=S.me.role==='office'||S.me.role==='manager';const nq=j&&logiOn(j,'noQuote');
   const D=['details',S.me.role==='worker'?'פרטים':'קבלה'],I=['inspect','פירוק ובדיקה'],R=['repair','שיפוץ'],SU=['supitems','ציוד לאספקה'],SH=['ship',j&&j.kind==='field'?'דוח שירות / תעודת משלוח':'תעודת משלוח'],Q=['quote','הצעת מחיר'],O=['order','הזמנה'],B=['bill','חשבונית'];
   const work=sup?[SU]:[I];let t;
-  if(nq)t=[D,...work,SH,...(off?[Q,B]:[])];
-  else t=sup?[D,...(off?[Q,O]:[]),SU,SH,...(off?[B]:[])]:[D,I,...(off?[Q,O]:[]),SH,...(off?[B]:[])];
+  if(nq)t=[D,...work,SH,...(off?[Q,O,B]:[])];
+  else t=sup?[D,SU,...(off?[Q,O]:[]),SH,...(off?[B]:[])]:[D,I,...(off?[Q,O]:[]),SH,...(off?[B]:[])];
   return t}
 function supWorkSec(j){const tm=[['','—'],...[...Array(69)].map((_,i)=>{const m=300+i*15;const v=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');return [v,v]})];
   const tn=[...new Set([...(S.settings.team||[]).filter(t=>t.role==='worker').map(t=>t.name),...(S.settings.team||[]).map(t=>t.name),...(j.labor||[]).map(l=>l.tech).filter(Boolean)])];
@@ -5981,6 +5981,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797450639"></script>
+<script type="module" src="fb.js?v=1797451125"></script>
 </body>
 </html>

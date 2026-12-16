@@ -605,6 +605,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
 .bcq tr.bcsubh td{font-size:12px;color:var(--muted);padding-top:2px!important;padding-bottom:0!important;border:0!important}@media (max-width:760px){.bcq tr.bcsubh{display:none!important}}
 .approof{background:var(--paper2);border-radius:10px;padding:8px 12px;margin:8px 0}.apq{margin:0 0 6px;padding:6px 10px;border-inline-start:3px solid var(--green);background:var(--paper);border-radius:6px;white-space:normal}
 .urgsec>h2{color:var(--red)}.urgsec{border:2px solid var(--red);border-radius:16px;padding:12px 14px;background:var(--red-soft)}
+.todaysec{border-inline-start:4px solid var(--accent,#771514);padding-inline-start:10px}.todaysec h2{color:var(--accent,#771514)}
 </style>
 <style>.bcsteps{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
 .bcstep{padding:5px 12px;border-radius:999px;font-size:13px;background:var(--line);color:var(--muted)}
@@ -720,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 16.12 19:18</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 16.12 21:50</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1461,7 +1462,7 @@ function mgrGrid(mine){S.mgrF=S.mgrF||'';const st=[...new Set(mine.map(j=>j.stag
   <div class="mside"><section class="dcard"><h3>איפה העבודות עכשיו</h3>${gc.map(([l,ss,n])=>`<button class="hbar hbtn" data-kpi="${ss.length===1?'st:'+ss[0]:ss.includes('in_work')?'st:exec':'st:'+ss[0]}"><span>${l}</span><span class="tr"><span class="fl" style="display:block;width:${Math.round(n/gm*100)}%"></span></span><span class="vl num">${n}</span></button>`).join('')}<p style="margin:8px 0 0"><button class="linkbtn" data-view="board">ללוח העבודה המלא</button></p></section>
   ${techs.length?`<section class="dcard"><h3>עומס טכנאים</h3>${load.map(([n,c])=>`<div class="tload"><span class="avatar sm" aria-hidden="true">${esc(String(n).charAt(0))}</span><span>${esc(n)}</span><span class="dots" aria-label="${c} עבודות פתוחות">${[...Array(Math.max(4,Math.min(8,c)))].map((_,i)=>`<i class="${i<c?(c>=5?'hi':'on'):''}"></i>`).join('')}</span><b class="num">${c}</b></div>`).join('')}<p class="note" style="margin:6px 0 0">עבודות פתוחות בפירוק, בעבודה ובשטח</p></section>`:''}</div></div>`}
 function workerSoon(){return S.jobs.filter(j=>(['intake','approval','supply'].includes(j.stage)||(['quote_prep','quote_sent'].includes(j.stage)&&(closeChecks(j).order||logiOn(j,'noQuote'))))&&j.assignee&&(!S.me.name||isMe(j.assignee))&&!j.delivered&&!dnList(j).length&&!(j.stageLog||[]).some(l=>['in_work','ready','field'].includes(l.stage))).sort(sortJobs)}
-function techCard(j){const eu=effUrg(j);const c=ctaFor(j)||'פתח';const loc=[j.kind==='field'&&j.siteAddress?j.siteAddress:'',tagLine(j)?'מיקום: '+tagLine(j):'',j.plan&&j.plan.end?'יעד: '+fmtD(j.plan.end):''].filter(Boolean).join(' | ');
+function techCard(j){const eu=effUrg(j);const c=ctaFor(j)||'פתח';const loc=[j.kind==='field'&&j.siteAddress?j.siteAddress:'',tagLine(j)?'מיקום: '+tagLine(j):'',j.plan&&j.plan.start?'לביצוע: '+fmtD(j.plan.start):'',j.plan&&j.plan.end?'יעד: '+fmtD(j.plan.end):''].filter(Boolean).join(' | ');
   return `<article class="tcard ${eu==='critical'?'hot':''}"><div class="tch"><span class="pill st">${esc(ST[j.stage].label)}</span>${eu!=='normal'?`<span class="pill ${eu}">${esc(URG[eu].label)}</span>`:''}<span class="tno num">${esc(j.no)}</span></div>${j.assignee?`<span class="note">${isMe(j.assignee)?'<b>משויך אליך</b>':'אצל '+esc(j.assignee)}</span>`:'<span class="note">לא משויך</span>'}
     <div class="tcb"><b>${esc(custLine(j))}</b><span>${esc(eqLine(j)||KIND[j.kind]||'')}${j.serial?' | מס״ד '+esc(j.serial):''}</span>${loc?`<span class="note">${esc(loc)}</span>`:''}</div>
     <div class="tca">${bigCam(j,'')}<button class="btn primary big" data-open="${esc(j.id)}" data-opentab="${stageTab(j)}">${esc(c)}</button></div></article>`}
@@ -2117,7 +2118,11 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
     else if(S.me.role==='manager')h+=mgrGrid(mine);
     else if(S.me.role==='worker'){const hot=mine.filter(j=>effUrg(j)==='critical'),hotS=workerSoon().filter(j=>effUrg(j)==='critical'),rest=mine.filter(j=>effUrg(j)!=='critical');
       if(hot.length||hotS.length)h+=`<section class="group urgsec"><h2>עבודה דחופה<span class="num">${hot.length+hotS.length}</span></h2>${hot.length?`<div class="tcards">${hot.map(techCard).join('')}</div>`:''}${hotS.length?`${hot.length?'':''}<div class="cards">${hotS.map(j=>card(j,true,false)).join('')}</div><p class="note">${hotS.length===1?'העבודה עוד לא נשלחה לביצוע (ממתינה לציוד או לשיבוץ).':'חלק מהעבודות עוד לא נשלחו לביצוע.'}</p>`:''}</section>`;
-      h+=rest.length?`<section class="group"><h2>העבודות שלי<span class="num">${rest.length}</span></h2><div class="tcards">${rest.map(techCard).join('')}</div></section>`:(hot.length||hotS.length?'':'<div class="callout"><h2>אין עבודות שממתינות לך כרגע</h2></div>')}
+      {const pd=j=>(j.plan&&j.plan.start)||'',tdy=today(),rT=rest.filter(j=>pd(j)&&pd(j)<=tdy).sort((a,b)=>pd(a).localeCompare(pd(b))),rF=rest.filter(j=>pd(j)>tdy).sort((a,b)=>pd(a).localeCompare(pd(b))),rN=rest.filter(j=>!pd(j));
+      if(rT.length)h+=`<section class="group todaysec"><h2>להיום<span class="num">${rT.length}</span></h2><p class="note">עבודות שהמנהל קבע לביצוע היום${rT.some(j=>pd(j)<tdy)?' (או שהתאריך שלהן כבר עבר)':''}.</p><div class="tcards">${rT.map(techCard).join('')}</div></section>`;
+      if(rN.length)h+=`<section class="group"><h2>העבודות שלי<span class="num">${rN.length}</span></h2><div class="tcards">${rN.map(techCard).join('')}</div></section>`;
+      if(rF.length)h+=`<section class="group"><h2>מתוכננות לימים הבאים<span class="num">${rF.length}</span></h2><div class="tcards">${rF.map(techCard).join('')}</div></section>`;
+      if(!rest.length&&!hot.length&&!hotS.length)h+='<div class="callout"><h2>אין עבודות שממתינות לך כרגע</h2></div>'}}
     else h+=mine.length?`<section class="group"><h2>מה צריך לעשות עכשיו<span class="num">${mine.length}</span></h2><div class="formlist">${mine.map(taskRow).join('')}</div></section>`:'';
     if(S.me.role==='worker'){const soon=workerSoon().filter(j=>effUrg(j)!=='critical');
       if(soon.length)h+=`<section class="group"><h2>בקרוב אצלך<span class="num">${soon.length}</span></h2><p class="note">עבודות שמשויכות אליך ושיש להן אישור, או ציוד לאספקה שבדרך. הן יעברו אליך לביצוע כשהמנהל ישלח אותן. עבודות שמחכות לאישור הלקוח לא מופיעות כאן.</p><div class="cards">${soon.map(j=>card(j,true,false)).join('')}</div></section>`}
@@ -2754,7 +2759,7 @@ function tabBodyOld(j){
     return `${stageTimeline(j)}${partsState(j)?`<p><span class="pill ${partsState(j).lvl}">${esc(partsState(j).label)}</span></p>`:''}<h3>תעדוף ושיוך</h3>
     <div class="grid">
       ${fld('דחיפות','urgency',{options:[['normal','רגיל – פירוק ובדיקה, ואז הצעת מחיר'],['high','דחוף – עם הצעת מחיר'],['critical','עבודה דחופה – ביצוע לפני הצעת מחיר']]})}
-      ${fld('אחראי / טכנאי','assignee',{options:teamO})}
+      ${fld('אחראי / טכנאי','assignee',{options:teamO})}${S.me.role!=='worker'?fld('תאריך לביצוע (יופיע לטכנאי ב"להיום")','plan.start',{type:'date'}):(S.draft.plan&&S.draft.plan.start?`<div class="field"><label>תאריך לביצוע</label><div><b>${fmtD(S.draft.plan.start)}</b></div></div>`:'')}
       
       ${fld('סוג עבודה','kind',{options:Object.entries(KIND).filter(([k])=>k!=='rfq'||j.kind==='rfq')})}
       ${fld('תאריך קבלת עבודה','received',{type:'date'})}
@@ -5976,6 +5981,6 @@ window.__startApp=()=>{connect()};
   const iv=setInterval(()=>{if(window.__ME){document.body.classList.toggle('is-manager',window.__ME.role==='manager');clearInterval(iv)}},300);
 })();
 </script>
-<script type="module" src="fb.js?v=1797441490"></script>
+<script type="module" src="fb.js?v=1797450639"></script>
 </body>
 </html>

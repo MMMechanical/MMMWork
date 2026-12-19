@@ -721,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 19.12 10:47</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 19.12 10:50</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2309,7 +2309,7 @@ function openNew(){
       <div class="field wide nosup"><label>סוג ציוד <span style="font-weight:400">(אפשר לסמן כמה, למשל משאבה + מנוע + גיר)</span></label><div class="kinds" style="margin:0">${EQUIP.map(e=>`<label><input type="checkbox" name="eq" value="${e}">${e}</label>`).join('')}</div></div>
       <div class="field hidden nosup" id="n_pumpbox"><label for="n_pt">סוג משאבה</label><select id="n_pt" name="pumpSel"><option value="">בחר</option>${PUMP_T.map(x=>`<option>${x}</option>`).join('')}<option value="__o">אחר (הקלדה חופשית)</option></select><input id="n_pto" name="pumpOther" class="hidden" placeholder="הקלד סוג משאבה" style="margin-top:6px"></div>
       <div class="field hidden nosup" id="n_otherbox"><label for="n_ot">איזה ציוד? (אחר)</label><input id="n_ot" name="otherType" placeholder="למשל: מדחס, גנרטור, בלנדר"></div>
-      <div class="field nosup"><label for="n_m">יצרן</label><input id="n_m" name="maker"></div>
+      <div class="field wide nosup"><label class="btn small filebtn" style="width:max-content">📷 צלם לוחית יצרן<input type="file" accept="image/*" capture="environment" data-npscan="new" hidden></label><input type="hidden" id="np_serial" name="serial"><input type="hidden" id="np_kw" name="kw"><input type="hidden" id="np_rpm" name="rpm"><input type="hidden" id="np_volt" name="volt"></div><div class="field nosup"><label for="n_m">יצרן</label><input id="n_m" name="maker"></div>
       <div class="field nosup"><label for="n_md">דגם</label><input id="n_md" name="model"></div><div class="field"><label for="n_tag">מס׳ ציוד / מיקום</label><input id="n_tag" name="tag" placeholder="למשל P-101, משאבה 2 בתחנה – גם כשמחליפים ציוד קיים"></div>
       <div class="field wide supbox"><label>ציוד לאספקה</label>
         <div class="tablewrap flush"><table class="lines"><thead><tr><th>פריט / ציוד</th><th style="width:130px">ספק</th><th style="width:70px">כמות</th>${showMoney()?'<th style="width:110px">עלות ליח׳ (במטבע הספק)</th>':''}</tr></thead><tbody id="n_suprows">${supRow()}${supRow()}${supRow()}</tbody></table></div>${catalogDL()}
@@ -2416,6 +2416,7 @@ function openSettings(){
   const t=S.settings,isMgr=S.me.role==='manager'||!S.me.role;
   $('#modalHost').innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="st"><div class="box">
     <h2 id="st">צוות והגדרות</h2>
+    ${isMgr?'<h3>Claude – קריאת לוחית יצרן מצילום</h3><p class="note">מדביקים כאן את המפתח מ-console.anthropic.com. המפתח נשמר במערכת ולא מוצג שוב. מצב: <b id="aiKeySt">…</b></p><p style="display:flex;gap:8px;flex-wrap:wrap"><input id="aiKeyIn" type="password" autocomplete="off" placeholder="sk-ant-…" style="flex:1;min-width:220px" dir="ltr"><button class="btn" type="button" data-aikeysave>שמור מפתח</button></p>':''}
     <h3>צוות ומשתמשים</h3><p class="note">עובדים, תפקידים, הרשאות וכניסות למערכת – במקום אחד.</p><p>${isMgr?'<button class="btn primary" type="button" data-acct="users">פתח צוות ומשתמשים</button>':'<span class="note">רק מנהל יכול לשנות.</span>'}</p>
     <h3>בדיקת תקינות</h3><p class="note">מאתר עבודות תקועות או בשלב לא נכון, ומאפשר לתקן בלחיצה.</p><p><button class="btn" type="button" data-health>פתח בדיקת תקינות</button></p><form id="teamForm" class="inline" hidden><input id="teamName" placeholder="שם" aria-label="שם איש צוות"><select id="teamRole" aria-label="תפקיד">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k==='worker'?'selected':''}>${v}</option>`).join('')}</select><button class="btn" type="submit">הוסף</button></form>
     ${isMgr?`<h3>תמחור</h3><div class="grid">
@@ -4609,13 +4610,13 @@ function eqTypeField(U,pf){
 function unitFields(j,mode){
   const pf=unitPfx(S.unit);const U=unitObj(j,S.unit);
   if(mode==='fault')return `${unitsOf(j).length>1?`<p class="note" style="margin:0 0 4px">פריט ${S.unit+1}: ${esc(unitLabel(j,S.unit))}</p>`:''}<div class="grid">${fld('תיאור התקלה / הבקשה',pf+'fault',{type:'textarea',wide:true})}</div>`;
-  if(mode==='specs')return `<div class="grid">
+  if(mode==='specs')return `<p style="margin:0 0 8px"><label class="btn small filebtn">📷 צלם לוחית יצרן<input type="file" accept="image/*" capture="environment" data-npscan="${pf}" hidden></label> <span class="note">ממלא יצרן, דגם, מס׳ סידורי, הספק, סל״ד ומתח</span></p><div class="grid">
       ${eqTypeField(U,pf)}
       ${fld('יצרן',pf+'maker')}${fld('דגם',pf+'model')}${fld('מס׳ ציוד / מיקום',pf+'tag')}${fld('מספר סידורי',pf+'serial')}
       ${fld('הספק HP/KW',pf+'kw')}${fld('סל״ד (RPM)',pf+'rpm')}${fld('מתח (V)',pf+'volt')}
       ${fld('הגיע עם (אביזרים, שלט, צימוד…)',pf+'accessories',{wide:true})}
     </div>${S.unit?`<p><button class="btn small danger" data-unitrm>הסר את פריט ${S.unit+1} מהעבודה</button></p>`:''}`;
-  return `${unitTabs(j)}<div class="grid">
+  return `${unitTabs(j)}<p style="margin:0 0 8px"><label class="btn small filebtn">📷 צלם לוחית יצרן<input type="file" accept="image/*" capture="environment" data-npscan="${pf}" hidden></label> <span class="note">ממלא יצרן, דגם, מס׳ סידורי, הספק, סל״ד ומתח</span></p><div class="grid">
       ${eqTypeField(U,pf)}
       ${fld('יצרן',pf+'maker')}${fld('דגם',pf+'model')}${fld('מס׳ ציוד / מיקום',pf+'tag')}${fld('מספר סידורי',pf+'serial')}
       ${fld('הספק HP/KW',pf+'kw')}${fld('סל״ד (RPM)',pf+'rpm')}${fld('מתח (V)',pf+'volt')}
@@ -5937,6 +5938,32 @@ function manualLinksBox(){const j=S.draft;if(!j||!['details','inspect'].includes
   const el=document.createElement('section');el.className='manbox prevbox';el.innerHTML=`<h3>מסמכי הדגם ${esc([m.manufacturer,m.model].filter(Boolean).join(' '))}</h3>${eqDocLinks(m,false)}`;
   const pb=host.querySelector('.prevbox');if(pb)pb.insertAdjacentElement('afterend',el);else host.prepend(el)}
 
+/* ---------- nameplate photo → fields (Claude) ---------- */
+async function aiKey(){try{const s=await db.doc('settings/ai').get();return s.exists?String((s.data()||{}).key||'').trim():''}catch(e){return ''}}
+function imgToJpeg(file,max=1600){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+async function readNameplate(file){
+  const key=await aiKey();if(!key){toast('צריך להכניס מפתח Claude ב"צוות והגדרות" (מנהל)');return null}
+  const b64=await imgToJpeg(file);
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:600,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},
+      {type:'text',text:'This is a photo of an equipment nameplate (pump, electric motor, gearbox, blower, decanter etc.). Read it and answer ONLY with JSON, no other text: {"maker":"","model":"","serial":"","power":"","rpm":"","volt":"","flow":"","head":"","year":"","type":""}. power: include the unit as printed (e.g. "7.5 kW" or "10 HP"; if both, "7.5 kW / 10 HP"). type: one Hebrew word for the equipment type if clear (משאבה, מנוע חשמלי, גיר, מפוח, דיקנטר) else "". Use "" for anything not legible. Do not guess.'}]}]})});
+  if(!r.ok){const t=await r.text().catch(()=>'');toast(r.status===401?'מפתח Claude לא תקין':r.status===429||/credit/i.test(t)?'אין יתרה בחשבון Claude או שנחסם זמנית':'קריאת הלוחית נכשלה ('+r.status+')');return null}
+  const d=await r.json();const txt=(d.content||[]).map(c=>c.text||'').join('');const m=txt.match(/\{[\s\S]*\}/);if(!m){toast('לא הצלחתי לקרוא את הלוחית');return null}
+  try{return JSON.parse(m[0])}catch(e){toast('לא הצלחתי לקרוא את הלוחית');return null}}
+function npSummary(v){return [['יצרן',v.maker],['דגם',v.model],['מס׳ סידורי',v.serial],['הספק',v.power],['סל״ד',v.rpm],['מתח',v.volt],['ספיקה',v.flow],['עומד',v.head],['שנה',v.year]].filter(x=>String(x[1]||'').trim()).map(x=>x[0]+': '+x[1]).join('\n')}
+document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset||el.dataset.npscan==null||!el.files||!el.files[0])return;const f=el.files[0];const pf=el.dataset.npscan;el.value='';
+  toast('קורא את הלוחית…');let v=null;try{v=await readNameplate(f)}catch(err){toast('קריאת הלוחית נכשלה: '+(err.message||err))}if(!v)return;
+  const sum=npSummary(v);if(!sum){toast('לא זוהו נתונים בלוחית. נסה צילום קרוב וחד יותר.');return}
+  if(!(await ask('זה מה שזוהה בלוחית:\n\n'+sum+'\n\nלמלא את השדות? (אפשר לתקן אחר כך)','מלא','ביטול')))return;
+  const set=(sel,val)=>{const x=document.querySelector(sel);if(x&&String(val||'').trim()){x.value=val;x.dispatchEvent(new Event('input',{bubbles:true}));x.dispatchEvent(new Event('change',{bubbles:true}))}};
+  if(pf==='new'){set('#n_m',v.maker);set('#n_md',v.model);['serial','kw','rpm','volt'].forEach(k=>{const x=document.querySelector('#np_'+k);if(x)x.value=k==='kw'?(v.power||''):(v[k]||'')});toast('הנתונים מולאו. מספר סידורי, הספק, סל״ד ומתח יישמרו בעבודה.')}
+  else if(S.draft){const P=(k,val)=>{if(String(val||'').trim())setP(S.draft,pf+k,val)};P('maker',v.maker);P('model',v.model);P('serial',v.serial);P('kw',v.power);P('rpm',v.rpm);P('volt',v.volt);
+    addHist(S.draft,'נקראה לוחית יצרן מצילום');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(S.draft));renderDrawer(true);toast('הנתונים מהלוחית נכנסו לעבודה')}
+},true);
+new MutationObserver(()=>{const st=document.getElementById('aiKeySt');if(st&&st.textContent==='…'){st.textContent='בודק…';aiKey().then(k=>{st.textContent=k?'מוגדר ✓':'לא מוגדר'})}}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-aikeysave]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const v=(document.getElementById('aiKeyIn')||{}).value||'';try{await db.doc('settings/ai').set({key:v.trim(),by:who(),at:new Date().toISOString()});toast(v.trim()?'המפתח נשמר':'המפתח נמחק');const x=document.getElementById('aiKeyIn');if(x)x.value='';const st=document.getElementById('aiKeySt');if(st)st.textContent=v.trim()?'מוגדר ✓':'לא מוגדר'}catch(err){toast('לא נשמר: '+(err.code||err.message))}},true);
+
 /* ---------- health check (manager/office) ---------- */
 function healthIssues(){
   const out=[];const now=Date.now();const days=t=>t?Math.floor((now-new Date(t).getTime())/864e5):0;
@@ -6102,6 +6129,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1797670030"></script>
+<script type="module" src="fb.js?v=1797670223"></script>
 </body>
 </html>

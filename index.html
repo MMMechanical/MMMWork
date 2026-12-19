@@ -721,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 19.12 10:42</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 19.12 10:47</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2022,7 +2022,7 @@ function eqRenderEdit(){
       <p class="note">רושמים ליד כל חלק את מספר המיקום שלו בשרטוט היצרן.</p>`:`<div class="eqdraw small">${eqGen(m.type,m)}</div>`}
     <h3>מסמכים</h3>
     ${eqDocLinks(m,true)||'<p class="note" style="margin:0 0 6px">עוד לא צורפו מסמכים.</p>'}
-    ${canUpload()?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><label class="btn small filebtn">+ Manual<input type="file" data-eqdoc="manual" multiple accept="application/pdf,.pdf,image/*,.heic,.heif"></label><label class="btn small filebtn">+ קטלוג חלקי חילוף<input type="file" data-eqdoc="parts" multiple accept="application/pdf,.pdf,image/*,.heic,.heif"></label></div>`:'<p class="note">צירוף קבצים זמין כשהתוכנה פתוחה דרך הקישור ב-Claude.</p>'}
+    ${canUpload()?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">${S.me.role==='manager'?'<button class="btn small" type="button" data-mnsearch>🔎 חפש Manual</button>':''}<label class="btn small filebtn">+ Manual<input type="file" data-eqdoc="manual" multiple accept="application/pdf,.pdf,image/*,.heic,.heif"></label><label class="btn small filebtn">+ קטלוג חלקי חילוף<input type="file" data-eqdoc="parts" multiple accept="application/pdf,.pdf,image/*,.heic,.heif"></label></div>`:'<p class="note">צירוף קבצים זמין כשהתוכנה פתוחה דרך הקישור ב-Claude.</p>'}
     <h3>חלקים להחלפה</h3>
     <div class="tablewrap flush"><table class="lines"><thead><tr><th style="width:56px">מיקום</th><th style="min-width:260px">חלק</th><th style="width:110px">סוג</th><th style="width:130px">מק״ט / מידה</th><th style="width:100px">חומר</th><th style="width:56px">כמות</th><th style="width:120px">הערה</th><th style="width:36px"></th></tr></thead><tbody>
     ${m.parts.map((p,i)=>`<tr><td><input data-eqp="${i}" data-k="pos" value="${esc(p.pos||'')}" aria-label="מיקום"></td><td><input data-eqp="${i}" data-k="name" value="${esc(p.name||'')}" aria-label="חלק"></td>
@@ -2619,7 +2619,7 @@ function renderDrawer(keepScroll){if(S.tab==='repair')S.tab='inspect';
   </aside>`;
   const host=$('#drawerHost');if(keepScroll&&host._lastH===_dh&&host.firstChild)return;
   host.innerHTML=_dh;host._lastH=_dh;
-  try{prevJobsBox();quoteHistBtn()}catch(e){console.warn(e)}
+  try{prevJobsBox();quoteHistBtn();manualLinksBox()}catch(e){console.warn(e)}
   if(keepScroll&&_sc())_sc().scrollTop=prev;if(keepScroll){_scs.forEach(([e,t])=>{if(document.contains(e))e.scrollTop=t});if(_anc){const ne=$('#drawerHost').querySelector(_anc.sel);if(ne){const d=ne.getBoundingClientRect().top-_anc.top;if(Math.abs(d)>2){let p=ne.parentElement;while(p&&p!==document.body&&!(p.scrollHeight>p.clientHeight+2&&/(auto|scroll)/.test(getComputedStyle(p).overflowY)))p=p.parentElement;if(p&&p!==document.body)p.scrollTop+=d;else window.scrollBy(0,d)}}}}
   if(S._scrollTo&&!keepScroll){const sec=document.getElementById('sec-'+S._scrollTo);if(sec&&sec.scrollIntoView)try{sec.scrollIntoView({block:'start'})}catch(e){}}S._scrollTo=null;
   {const ac=document.querySelector('.drawer .actions');if(ac){const kids=[...ac.children];const prim=kids.find(x=>x.classList&&x.classList.contains('primary'))||kids.find(x=>x.tagName==='BUTTON'&&!x.dataset.act?.startsWith('undo'));
@@ -5910,6 +5910,33 @@ function quoteHistBtn(){const j=S.draft;if(!j||S.tab!=='quote'||S.me.role==='wor
   const el=document.createElement('div');el.className='sqbar';el.innerHTML='<button class="btn" type="button" data-sqopen>💡 מחירים מעבודות דומות</button>';host.prepend(el)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-sqopen]')){e.preventDefault();e.stopPropagation();openSimilarQuotes()}},true);
 
+/* ---------- manual search (manager) + manual links for everyone ---------- */
+function manualCands(m){const out=[];const seen=new Set((m.docs||[]).map(d=>d.id));const mm=nM(m.model),mf=nM(m.manufacturer);
+  const near=(a,b)=>a&&b&&(a===b||(a.length>=4&&b.length>=4&&(a.includes(b)||b.includes(a))));
+  (S.eqm||[]).forEach(o=>{if(o.id===m.id)return;const hit=near(nM(o.model),mm)||(!mm&&mf&&nM(o.manufacturer)===mf);if(!hit)return;
+    (o.docs||[]).forEach(d=>{if(!seen.has(d.id)){seen.add(d.id);out.push({d:Object.assign({},d,{cat:d.cat||'manual'}),from:'דגם במאגר: '+(o.manufacturer||'')+' '+(o.model||'')})}})});
+  if(mm)S.jobs.forEach(j=>{const um=unitsOf(j).some(U=>near(nM(U.model),mm));if(!um)return;
+    (j.docs||[]).forEach(d=>{const pdf=/pdf/.test(d.type||'')||/\.pdf$/i.test(d.name||'');if(!pdf||seen.has(d.id))return;seen.add(d.id);out.push({d:{id:d.id,name:d.name,type:d.type,cat:/catalog|parts|חלקים|קטלוג/i.test(d.name||'')?'parts':'manual'},from:'קובץ בעבודה '+j.no})})});
+  return out}
+function openManualSearch(){const m=S.eqd;if(!m)return;eqCollect();const C=manualCands(m);const q=encodeURIComponent([m.manufacturer,m.model].filter(Boolean).join(' '));
+  const h=document.createElement('div');h.className='modal';h.style.zIndex=40;
+  h.innerHTML=`<div class="box wide" role="dialog" aria-modal="true"><h2 style="margin-top:0">חיפוש Manual – ${esc([m.manufacturer,m.model].filter(Boolean).join(' ')||'דגם')}</h2>
+    <h3>1. נמצא בתוכנה</h3>${C.length?C.map((c,i)=>`<div class="prevrow"><a class="doclink" href="${esc(fileUrl(c.d.id))}" target="_blank" rel="noopener">📄 ${esc(c.d.name||'קובץ')}</a> <span class="note">${esc(c.from)}</span><span class="prevbtns"><select data-mncat="${i}"><option value="manual" ${c.d.cat==='manual'?'selected':''}>Manual</option><option value="parts" ${c.d.cat==='parts'?'selected':''}>קטלוג חלקים</option></select><button class="btn small primary" type="button" data-mnadd="${i}">צרף לדגם</button></span></div>`).join(''):'<p class="note">לא נמצא בתוכנה Manual לדגם הזה.</p>'}
+    <h3>2. חיפוש באינטרנט</h3>
+    ${q?`<p><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}+manual+filetype%3Apdf">🔎 חפש Manual בגוגל</a> <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}+spare+parts+list+filetype%3Apdf">🔎 חפש קטלוג חלקים</a></p>
+    <p class="note">החיפוש נפתח בלשונית חדשה. מורידים את קובץ ה-PDF, חוזרים לכאן ולוחצים "+ Manual" או "+ קטלוג חלקי חילוף" כדי לצרף אותו.</p>`:'<p class="note">צריך למלא יצרן ודגם כדי לחפש.</p>'}
+    <div class="foot"><button class="btn" data-mnclose>סגור</button></div></div>`;
+  document.body.appendChild(h);
+  h.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target===h||ev.target.closest('[data-mnclose]')){h.remove();return}
+    const b=ev.target.closest('[data-mnadd]');if(b){const i=num(b.dataset.mnadd);const c=C[i];const cat=(h.querySelector(`[data-mncat="${i}"]`)||{}).value||c.d.cat;
+      S.eqd.docs=S.eqd.docs||[];if(!S.eqd.docs.some(d=>d.id===c.d.id))S.eqd.docs.push({id:c.d.id,name:c.d.name,type:c.d.type,cat});b.disabled=true;b.textContent='צורף ✓';eqRenderEdit();toast('צורף. לחץ "שמור" בדגם.')}});
+}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-mnsearch]')){e.preventDefault();e.stopPropagation();openManualSearch()}},true);
+function manualLinksBox(){const j=S.draft;if(!j||!['details','inspect'].includes(S.tab))return;const host=$('#drawerHost .dbody');if(!host||host.querySelector('.manbox'))return;
+  const m=eqFor(unitObj(j,S.unit));if(!m||!(m.docs||[]).length)return;
+  const el=document.createElement('section');el.className='manbox prevbox';el.innerHTML=`<h3>מסמכי הדגם ${esc([m.manufacturer,m.model].filter(Boolean).join(' '))}</h3>${eqDocLinks(m,false)}`;
+  const pb=host.querySelector('.prevbox');if(pb)pb.insertAdjacentElement('afterend',el);else host.prepend(el)}
+
 /* ---------- health check (manager/office) ---------- */
 function healthIssues(){
   const out=[];const now=Date.now();const days=t=>t?Math.floor((now-new Date(t).getTime())/864e5):0;
@@ -6075,6 +6102,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1797669767"></script>
+<script type="module" src="fb.js?v=1797670030"></script>
 </body>
 </html>

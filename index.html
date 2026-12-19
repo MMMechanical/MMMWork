@@ -721,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 19.12 09:52</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 19.12 10:42</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2619,6 +2619,7 @@ function renderDrawer(keepScroll){if(S.tab==='repair')S.tab='inspect';
   </aside>`;
   const host=$('#drawerHost');if(keepScroll&&host._lastH===_dh&&host.firstChild)return;
   host.innerHTML=_dh;host._lastH=_dh;
+  try{prevJobsBox();quoteHistBtn()}catch(e){console.warn(e)}
   if(keepScroll&&_sc())_sc().scrollTop=prev;if(keepScroll){_scs.forEach(([e,t])=>{if(document.contains(e))e.scrollTop=t});if(_anc){const ne=$('#drawerHost').querySelector(_anc.sel);if(ne){const d=ne.getBoundingClientRect().top-_anc.top;if(Math.abs(d)>2){let p=ne.parentElement;while(p&&p!==document.body&&!(p.scrollHeight>p.clientHeight+2&&/(auto|scroll)/.test(getComputedStyle(p).overflowY)))p=p.parentElement;if(p&&p!==document.body)p.scrollTop+=d;else window.scrollBy(0,d)}}}}
   if(S._scrollTo&&!keepScroll){const sec=document.getElementById('sec-'+S._scrollTo);if(sec&&sec.scrollIntoView)try{sec.scrollIntoView({block:'start'})}catch(e){}}S._scrollTo=null;
   {const ac=document.querySelector('.drawer .actions');if(ac){const kids=[...ac.children];const prim=kids.find(x=>x.classList&&x.classList.contains('primary'))||kids.find(x=>x.tagName==='BUTTON'&&!x.dataset.act?.startsWith('undo'));
@@ -5829,6 +5830,86 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-bkne
 });
 
 
+{const st=document.createElement('style');st.textContent=".micbtn{display:inline-flex;align-items:center;justify-content:center;margin:4px 0 8px;border:1px solid #ccc;background:#fff;border-radius:20px;padding:4px 12px;font-size:18px;cursor:pointer}.micbtn.on{background:#771514;color:#fff;border-color:#771514;animation:micp 1s infinite}@keyframes micp{50%{opacity:.6}}.prevbox{border:1px solid #e3c9c8;background:#fbf4f4;border-radius:10px;padding:10px 12px;margin:0 0 14px}.prevbox h3{margin:0 0 6px;font-size:15px}.prevrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #eee}.prevrow:first-of-type{border-top:0}.prevbtns{margin-inline-start:auto;display:flex;gap:6px}.sqbar{margin:0 0 12px}.prevq{border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin:8px 0}";document.head.appendChild(st)}
+/* ---------- voice dictation (🎤 next to long text fields) ---------- */
+const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+function micDecorate(root){if(!SpeechRec)return;(root||document).querySelectorAll('#drawerHost textarea, .modal textarea').forEach(ta=>{
+  if(ta.dataset.mic||ta.hasAttribute('data-bci')||ta.closest('.qrow,.lines'))return;ta.dataset.mic='1';
+  const b=document.createElement('button');b.type='button';b.className='micbtn';b.title='הכתבה קולית';b.setAttribute('aria-label','הכתבה קולית');b.textContent='🎤';
+  ta.insertAdjacentElement('afterend',b)})}
+let _rec=null;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.micbtn');if(!b)return;e.preventDefault();e.stopPropagation();
+  const ta=b.previousElementSibling;if(!ta||ta.tagName!=='TEXTAREA')return;
+  if(_rec){try{_rec.stop()}catch(_){}return}
+  const r=new SpeechRec();r.lang='he-IL';r.interimResults=false;r.continuous=false;_rec=r;b.classList.add('on');b.textContent='⏺';
+  r.onresult=ev=>{const t=[...ev.results].map(x=>x[0].transcript).join(' ').trim();if(!t)return;ta.value=(ta.value&&!/\s$/.test(ta.value)?ta.value+' ':ta.value)+t;
+    ta.dispatchEvent(new Event('input',{bubbles:true}));ta.dispatchEvent(new Event('change',{bubbles:true}))};
+  r.onerror=ev=>{if(ev.error==='not-allowed')toast('צריך לאשר גישה למיקרופון');else if(ev.error!=='no-speech'&&ev.error!=='aborted')toast('ההכתבה נכשלה: '+ev.error)};
+  r.onend=()=>{_rec=null;document.querySelectorAll('.micbtn.on').forEach(x=>{x.classList.remove('on');x.textContent='🎤'})};
+  try{r.start()}catch(err){_rec=null;b.classList.remove('on');b.textContent='🎤'}},true);
+new MutationObserver(()=>micDecorate()).observe(document.body,{childList:true,subtree:true});
+
+/* ---------- previous jobs on the same equipment / similar quotes ---------- */
+const nEq=s=>String(s||'').toLowerCase().replace(/[\s\-_\/.״"']/g,'');
+function sameCust(a,b){return (a.customerId&&b.customerId)?a.customerId===b.customerId:nEq(a.customer)&&nEq(a.customer)===nEq(b.customer)}
+function sameSite(a,b){return !(a.siteId&&b.siteId)||a.siteId===b.siteId}
+function sameEquip(a,b){if(nEq(a.serial)&&nEq(a.serial)===nEq(b.serial))return true;return !!(nEq(a.maker)&&nEq(a.model)&&nEq(a.maker)===nEq(b.maker)&&nEq(a.model)===nEq(b.model))}
+function prevJobs(j){return S.jobs.filter(p=>p.id!==j.id&&p.stage!=='rejected'&&sameCust(p,j)&&sameSite(p,j)&&sameEquip(p,j)).sort((a,b)=>String(b.createdAt||b.received||'').localeCompare(String(a.createdAt||a.received||'')))}
+function woHasData(w){return !!(w&&((w.c&&Object.values(w.c).some(Boolean))||(w.xp||[]).some(x=>String(x.d||x.t||'').trim())||String(w.notes||'').trim()||String(w.special||'').trim()))}
+function prevSummary(p){try{return woLines(p).map(l=>l.desc)}catch(e){return []}}
+function prevPreview(p,onCopy,copyLabel){
+  const lines=prevSummary(p),w=p.wo||{},q=(p.quote&&p.quote.items||[]).filter(i=>String(i.desc||'').trim());
+  const h=document.createElement('div');h.className='modal';h.style.zIndex=40;
+  h.innerHTML=`<div class="box wide" role="dialog" aria-modal="true"><h2 style="margin-top:0">עבודה ${esc(p.no)} – ${esc(p.customer||'')}</h2>
+    <p class="note">${esc(fmtD(p.received||String(p.createdAt||'').slice(0,10)))} | ${esc(eqLine(p))} | ${esc((ST[p.stage]||{}).label||'')}${p.assignee?' | '+esc(p.assignee):''}</p>
+    ${p.fault?`<p><b>תקלה:</b> ${esc(p.fault)}</p>`:''}
+    <h3>מה סומן בטופס</h3>${lines.length?`<ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:'<p class="note">לא סומן כלום.</p>'}
+    ${w.special?`<p><b>עבודות מיוחדות:</b> ${esc(w.special)}</p>`:''}${w.notes?`<p><b>הערות:</b> ${esc(w.notes)}</p>`:''}${p.findings?`<p><b>ממצאים:</b> ${esc(p.findings)}</p>`:''}
+    ${q.length&&S.me.role!=='worker'?`<h3>הצעת מחיר${p.quote.extNo?' '+esc(p.quote.extNo):''}</h3><table><tr><th>פריט</th><th>כמות</th><th>מחיר</th></tr>${q.map(i=>`<tr><td>${esc(i.desc)}</td><td>${esc(i.qty||1)}</td><td>${i.price!==''&&i.price!=null?'₪'+esc(i.price):'—'}</td></tr>`).join('')}</table>`:''}
+    <div class="foot">${onCopy?`<button class="btn primary" data-pvcopy>${esc(copyLabel||'העתק לטופס')}</button>`:''}<button class="btn" data-pvclose>סגור</button></div></div>`;
+  document.body.appendChild(h);
+  h.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target===h||ev.target.closest('[data-pvclose]')){h.remove();return}if(ev.target.closest('[data-pvcopy]')){h.remove();onCopy()}});
+}
+async function copyFormFrom(p){
+  const j=S.draft;if(!j)return;
+  if(woHasData(j.wo)&&!(await ask('בטופס הנוכחי כבר יש סימונים. להחליף אותם בטופס מעבודה '+p.no+'?','החלף','ביטול')))return;
+  const w=clone(p.wo||{});w.xp=(w.xp||[]).map(x=>Object.assign({},x,{id:uid()}));while(w.xp.length<8)w.xp.push({id:uid(),t:'',d:'',q:''});
+  j.wo=w;addHist(j,'הועתק טופס עבודה מעבודה '+p.no);clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);toast('הטופס הועתק מעבודה '+p.no+'. אפשר לשנות לפני שממשיכים.');
+}
+function prevJobsBox(){
+  const j=S.draft;if(!j||!['details','inspect'].includes(S.tab)||j.kind==='supply')return;const host=$('#drawerHost .dbody');if(!host||host.querySelector('.prevbox'))return;
+  const P=prevJobs(j);if(!P.length)return;
+  const el=document.createElement('section');el.className='prevbox';
+  el.innerHTML=`<h3>עבודות קודמות על הציוד הזה <span class="num">${P.length}</span></h3>${P.slice(0,6).map(p=>`<div class="prevrow"><b class="num">${esc(p.no)}</b> <span>${esc(fmtD(p.received||String(p.createdAt||'').slice(0,10)))}</span> <span class="note">${esc(prevSummary(p).slice(0,3).join(' · ')||p.fault||'')}</span>
+    <span class="prevbtns"><button class="btn small" type="button" data-pvshow="${esc(p.id)}">צפה בטופס</button>${S.tab==='inspect'&&woHasData(p.wo)?`<button class="btn small" type="button" data-pvcp="${esc(p.id)}">העתק לטופס</button>`:''}</span></div>`).join('')}`;
+  host.prepend(el);
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pvshow],[data-pvcp]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const p=S.jobs.find(x=>x.id===(b.dataset.pvshow||b.dataset.pvcp));if(!p)return;
+  prevPreview(p,woHasData(p.wo)?()=>copyFormFrom(p):null,'העתק לטופס של העבודה הנוכחית')},true);
+
+function similarQuotes(j){const pr=p=>(p.quote&&p.quote.items||[]).some(i=>String(i.price||'').trim()&&num(i.price)>0);
+  const t1=S.jobs.filter(p=>p.id!==j.id&&pr(p)&&nEq(j.model)&&nEq(p.model)===nEq(j.model)&&(!nEq(j.maker)||nEq(p.maker)===nEq(j.maker)));
+  const t2=S.jobs.filter(p=>p.id!==j.id&&pr(p)&&!t1.includes(p)&&nEq(j.equipType)&&nEq(p.equipType)===nEq(j.equipType)&&(!nEq(j.equipSub)||nEq(p.equipSub)===nEq(j.equipSub))&&(!nEq(j.kw)||nEq(p.kw)===nEq(j.kw)));
+  const by=(a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''));return [...t1.sort(by).map(p=>[p,'אותו דגם']),...t2.sort(by).map(p=>[p,'ציוד דומה'])].slice(0,20)}
+function openSimilarQuotes(){const j=S.draft;if(!j)return;const L=similarQuotes(j);
+  const h=document.createElement('div');h.className='modal';h.style.zIndex=40;
+  h.innerHTML=`<div class="box wide" role="dialog" aria-modal="true"><h2 style="margin-top:0">מחירים מעבודות דומות</h2>
+    ${L.length?`<p class="note">סמן את השורות שתרצה להוסיף להצעה. "צפה" מציג את כל העבודה הקודמת.</p>${L.map(([p,why],k)=>`<div class="prevq"><div><b>${esc(p.no)}</b> ${esc(p.customer||'')} <span class="note">${esc(fmtD(p.received||String(p.createdAt||'').slice(0,10)))} | ${esc(eqLine(p))} | ${why}${p.quote.extNo?' | הצעה '+esc(p.quote.extNo):''}</span> <button class="btn small" type="button" data-sqshow="${esc(p.id)}">צפה</button></div>
+      ${(p.quote.items||[]).filter(i=>String(i.desc||'').trim()&&num(i.price)>0).map((i,n)=>`<label class="pchk" style="display:flex;gap:8px;margin:4px 0"><input type="checkbox" data-sq="${k}|${n}"><span>${esc(i.desc)} × ${esc(i.qty||1)} — <b>₪${esc(i.price)}</b></span></label>`).join('')}</div>`).join('')}`:'<p>לא נמצאו עבודות קודמות עם מחירים לאותו דגם או לציוד דומה.</p>'}
+    <div class="foot">${L.length?'<button class="btn primary" data-sqadd>הוסף שורות מסומנות להצעה</button>':''}<button class="btn" data-sqclose>סגור</button></div></div>`;
+  document.body.appendChild(h);
+  h.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target===h||ev.target.closest('[data-sqclose]')){h.remove();return}
+    const sh=ev.target.closest('[data-sqshow]');if(sh){const p=S.jobs.find(x=>x.id===sh.dataset.sqshow);if(p)prevPreview(p,null);return}
+    if(ev.target.closest('[data-sqadd]')){const picks=[...h.querySelectorAll('[data-sq]:checked')].map(x=>x.dataset.sq.split('|').map(Number));if(!picks.length){toast('לא סומנו שורות');return}
+      j.quote=j.quote||{items:[]};j.quote.items=j.quote.items||[];
+      picks.forEach(([k,n])=>{const p=L[k][0];const it=(p.quote.items||[]).filter(i=>String(i.desc||'').trim()&&num(i.price)>0)[n];if(it)j.quote.items.push({desc:it.desc,qty:it.qty||1,price:it.price,sec:defSec(j)})});
+      addHist(j,'נוספו להצעה '+picks.length+' שורות מעבודות קודמות');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));h.remove();renderDrawer(true);toast(picks.length+' שורות נוספו להצעה')}});
+}
+function quoteHistBtn(){const j=S.draft;if(!j||S.tab!=='quote'||S.me.role==='worker')return;const host=$('#drawerHost .dbody');if(!host||host.querySelector('.sqbar'))return;
+  const el=document.createElement('div');el.className='sqbar';el.innerHTML='<button class="btn" type="button" data-sqopen>💡 מחירים מעבודות דומות</button>';host.prepend(el)}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-sqopen]')){e.preventDefault();e.stopPropagation();openSimilarQuotes()}},true);
+
 /* ---------- health check (manager/office) ---------- */
 function healthIssues(){
   const out=[];const now=Date.now();const days=t=>t?Math.floor((now-new Date(t).getTime())/864e5):0;
@@ -5994,6 +6075,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1797666769"></script>
+<script type="module" src="fb.js?v=1797669767"></script>
 </body>
 </html>

@@ -218,13 +218,28 @@ $g('#gBootForm').addEventListener('submit', async e => {
 $g('#gLogout').addEventListener('click', () => signOut(auth).then(() => location.reload()));
 
 let started = false;
-onAuthStateChanged(auth, async user => {
-  if (!user) { await checkBoot(); showGate('login'); return; }
-  showGate('wait', 'טוען פרטי משתמש…');
-  let prof = null;
-  try { const s = await getDoc(doc(fs, 'users/' + user.uid)); prof = s.exists() ? s.data() : null; } catch (e) { prof = null; }
-  if (!prof || prof.active === false) { showGate('wait', 'המשתמש הזה עדיין לא הוגדר במערכת או שהושבת. פנה למנהל.'); return; }
+const PKEY = 'mmm_prof_';
+function startWith(user, prof) {
   window.__ME = { uid: user.uid, username: prof.username, name: prof.name || '', role: prof.role || 'worker' };
   gate.classList.add('hidden');
   if (!started && typeof window.__startApp === 'function') { started = true; window.__startApp(); }
+}
+onAuthStateChanged(auth, async user => {
+  if (!user) { await checkBoot(); showGate('login'); return; }
+  // Fast start: use the profile saved on this device, then check it in the background.
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(PKEY + user.uid) || 'null'); } catch (e) {}
+  if (cached && cached.active !== false) startWith(user, cached);
+  else showGate('wait', 'טוען פרטי משתמש…');
+  let prof = null;
+  try { const s = await getDoc(doc(fs, 'users/' + user.uid)); prof = s.exists() ? s.data() : null; } catch (e) { prof = cached; }
+  if (!prof || prof.active === false) {
+    try { localStorage.removeItem(PKEY + user.uid); } catch (e) {}
+    if (started) { location.reload(); return; }
+    showGate('wait', 'המשתמש הזה עדיין לא הוגדר במערכת או שהושבת. פנה למנהל.'); return;
+  }
+  try { localStorage.setItem(PKEY + user.uid, JSON.stringify(prof)); } catch (e) {}
+  if (started && cached && (cached.role !== prof.role || cached.name !== prof.name)) { location.reload(); return; }
+  if (!started) startWith(user, prof);
 });
+

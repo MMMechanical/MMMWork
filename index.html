@@ -721,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 20.12 19:39</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 20.12 19:44</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1469,7 +1469,7 @@ function techCard(j){const eu=effUrg(j);const c=ctaFor(j)||'פתח';const loc=[j
 function eqSpecLine(j){
   if(j.kind==='supply'){const KP=kitPairs(j);const S0=j.supplied||[];const L=S0.map((r,i)=>({r,i})).filter(({r,i})=>String(r.desc||'').trim()&&!(i in KP)).map(({r,i})=>{const m=Object.entries(KP).find(([mi,pi])=>num(pi)===i);return (num(r.qty)>1?r.qty+' × ':'')+r.desc+(m?' + '+S0[num(m[0])].desc:'')});
     return L.length?L.slice(0,4).join(' • ')+(L.length>4?` • ועוד ${L.length-4}`:''):''}
-  const U=[j].concat(j.units||[]);return U.map(u=>[u.maker&&!eqLine(j).includes(u.maker)?u.maker:'',u.model&&!eqLine(j).includes(u.model)?u.model:'',u.kw?(/^[\d.]+$/.test(String(u.kw).trim())?u.kw+'kW':u.kw):'',u.rpm?u.rpm+' סל״ד':'',u.serial?'מס״ד '+u.serial:''].filter(Boolean).join(' | ')).filter(Boolean).join(' • ')}
+  const U=[j].concat(j.units||[]);return U.map(u=>[u.maker&&!eqLine(j).includes(u.maker)?u.maker:'',u.model&&!eqLine(j).includes(u.model)?u.model:'',u.kw?(/^[\d.]+$/.test(String(u.kw).trim())?u.kw+'kW':u.kw):'',u.rpm?u.rpm+' סל״ד':'',u.serial?'מס״ד '+u.serial:''].filter(Boolean).map(x=>'\u2068'+x+'\u2069').join(' | ')).filter(Boolean).join(' • ')}
 function taskRow(j){
   const c=ctaFor(j)||'פתח';const eu=effUrg(j);const u=eu!=='normal'?`<span class="pill ${eu}">${URG[eu].label}</span> `:'';
   const tags=[!j.assignee&&['inspect','in_work','field'].includes(j.stage)&&S.me.role!=='worker'?'<span class="pill late">⚠ חסר טכנאי</span>':'',j.delivered&&['quote_prep','quote_sent'].includes(j.stage)?'<span class="pill ok">כבר סופק ללקוח</span>':'',S.me.role!=='worker'?checksLine(j):'',j.extraWork&&String(j.extraWork).trim()&&S.me.role!=='worker'?'<span class="pill late">עבודה נוספת</span>':''].join('');
@@ -6129,6 +6129,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1797788385"></script>
+<script type="module" src="fb.js?v=1797788691"></script>
 </body>
 </html>

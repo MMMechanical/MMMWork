@@ -721,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 20.12 19:22</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 20.12 19:39</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2626,7 +2626,7 @@ function renderDrawer(keepScroll){if(S.tab==='repair')S.tab='inspect';
   {const ac=document.querySelector('.drawer .actions');if(ac){const kids=[...ac.children];const prim=kids.find(x=>x.classList&&x.classList.contains('primary'))||kids.find(x=>x.tagName==='BUTTON'&&!x.dataset.act?.startsWith('undo'));
     const rest=kids.filter(x=>x!==prim&&!(x.classList&&x.classList.contains('waiting')));
     if(rest.length){const det=document.createElement('details');det.className='moreacts';det.innerHTML='<summary class="btn">⋯ עוד</summary><div class="amenu"></div>';const mn=det.querySelector('.amenu');rest.forEach(x=>mn.appendChild(x));ac.appendChild(det)}}}
-  const cur=document.querySelector('.stagebar .cur');const sbar=cur&&cur.parentElement;if(cur&&sbar&&sbar.scrollWidth>sbar.clientWidth+2&&cur.scrollIntoView)try{cur.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}
+  const cur=document.querySelector('.stagebar .cur');const sbar=cur&&cur.parentElement;if(cur&&sbar&&sbar.scrollWidth>sbar.clientWidth+2)try{const cr=cur.getBoundingClientRect(),br=sbar.getBoundingClientRect();sbar.scrollLeft+=(cr.left+cr.width/2)-(br.left+br.width/2)}catch(e){}
 }
 function supQ(r){const c=expCur(r);const o={cur:c};if(c!=='ILS'){stampRate(r,c,true);o.rate=r.rate;o.rateDate=r.rateDate;o.rateCur=c}return o}
 function isOurs(s){return /^(מאצלנו|מלאי|פנימי|אצלנו)$/.test(String(s||'').trim())}
@@ -6129,6 +6129,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1797787366"></script>
+<script type="module" src="fb.js?v=1797788385"></script>
 </body>
 </html>

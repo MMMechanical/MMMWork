@@ -721,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 19.12 10:50</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 20.12 07:53</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5940,20 +5940,20 @@ function manualLinksBox(){const j=S.draft;if(!j||!['details','inspect'].includes
 
 /* ---------- nameplate photo → fields (Claude) ---------- */
 async function aiKey(){try{const s=await db.doc('settings/ai').get();return s.exists?String((s.data()||{}).key||'').trim():''}catch(e){return ''}}
-function imgToJpeg(file,max=1600){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+function imgToJpeg(file,max=2200){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.92).split(',')[1])};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
 async function readNameplate(file){
   const key=await aiKey();if(!key){toast('צריך להכניס מפתח Claude ב"צוות והגדרות" (מנהל)');return null}
   const b64=await imgToJpeg(file);
   const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:600,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},
-      {type:'text',text:'This is a photo of an equipment nameplate (pump, electric motor, gearbox, blower, decanter etc.). Read it and answer ONLY with JSON, no other text: {"maker":"","model":"","serial":"","power":"","rpm":"","volt":"","flow":"","head":"","year":"","type":""}. power: include the unit as printed (e.g. "7.5 kW" or "10 HP"; if both, "7.5 kW / 10 HP"). type: one Hebrew word for the equipment type if clear (משאבה, מנוע חשמלי, גיר, מפוח, דיקנטר) else "". Use "" for anything not legible. Do not guess.'}]}]})});
+    body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:1200,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},
+      {type:'text',text:'This photo shows an industrial equipment nameplate (pump, electric motor, gearbox, blower, decanter…). The photo may be rotated, at an angle, dirty, worn or partly reflective – read it carefully, zoom into every area. Step 1: transcribe every piece of text and number you can read on the plate into "raw" (lines separated by \\n). Step 2: fill the fields from that text. Typical labels: Type/Typ/Model → model; No./Nr./S/N/Serial/Fabr.-Nr. → serial; kW/HP/PS/P2 → power; rpm/min-1/1/min/n → rpm; V/Volt → volt (e.g. "400 V" or "230/400 V"); Q/m3/h/l/s/gpm → flow; H/m (head) → head; year/Baujahr → year. The manufacturer is usually the logo or company name (e.g. Grundfos, KSB, Lowara, Sulzer, Flygt, Siemens, WEG, ABB, Nord, SEW, Mono, Netzsch, Seepex, Alfa Laval). power: keep the unit ("7.5 kW", "10 HP", or "7.5 kW / 10 HP"). type: one Hebrew word if clear (משאבה, מנוע חשמלי, גיר, מפוח, דיקנטר) else "". Leave a field "" only if it really is not on the plate. Answer ONLY with JSON: {"raw":"","maker":"","model":"","serial":"","power":"","rpm":"","volt":"","flow":"","head":"","year":"","type":""}'}]}]})});
   if(!r.ok){const t=await r.text().catch(()=>'');toast(r.status===401?'מפתח Claude לא תקין':r.status===429||/credit/i.test(t)?'אין יתרה בחשבון Claude או שנחסם זמנית':'קריאת הלוחית נכשלה ('+r.status+')');return null}
   const d=await r.json();const txt=(d.content||[]).map(c=>c.text||'').join('');const m=txt.match(/\{[\s\S]*\}/);if(!m){toast('לא הצלחתי לקרוא את הלוחית');return null}
   try{return JSON.parse(m[0])}catch(e){toast('לא הצלחתי לקרוא את הלוחית');return null}}
 function npSummary(v){return [['יצרן',v.maker],['דגם',v.model],['מס׳ סידורי',v.serial],['הספק',v.power],['סל״ד',v.rpm],['מתח',v.volt],['ספיקה',v.flow],['עומד',v.head],['שנה',v.year]].filter(x=>String(x[1]||'').trim()).map(x=>x[0]+': '+x[1]).join('\n')}
 document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset||el.dataset.npscan==null||!el.files||!el.files[0])return;const f=el.files[0];const pf=el.dataset.npscan;el.value='';
   toast('קורא את הלוחית…');let v=null;try{v=await readNameplate(f)}catch(err){toast('קריאת הלוחית נכשלה: '+(err.message||err))}if(!v)return;
-  const sum=npSummary(v);if(!sum){toast('לא זוהו נתונים בלוחית. נסה צילום קרוב וחד יותר.');return}
+  const sum=npSummary(v);if(!sum){toast(String(v.raw||'').trim()?'זוהה טקסט אבל לא שדות: '+String(v.raw).slice(0,120):'לא זוהו נתונים בלוחית. נסה צילום קרוב וחד יותר, בלי השתקפות.');return}
   if(!(await ask('זה מה שזוהה בלוחית:\n\n'+sum+'\n\nלמלא את השדות? (אפשר לתקן אחר כך)','מלא','ביטול')))return;
   const set=(sel,val)=>{const x=document.querySelector(sel);if(x&&String(val||'').trim()){x.value=val;x.dispatchEvent(new Event('input',{bubbles:true}));x.dispatchEvent(new Event('change',{bubbles:true}))}};
   if(pf==='new'){set('#n_m',v.maker);set('#n_md',v.model);['serial','kw','rpm','volt'].forEach(k=>{const x=document.querySelector('#np_'+k);if(x)x.value=k==='kw'?(v.power||''):(v[k]||'')});toast('הנתונים מולאו. מספר סידורי, הספק, סל״ד ומתח יישמרו בעבודה.')}
@@ -6129,6 +6129,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1797670223"></script>
+<script type="module" src="fb.js?v=1797745989"></script>
 </body>
 </html>

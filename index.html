@@ -721,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 20.12 19:44</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 20.12 22:41</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5952,6 +5952,9 @@ async function readNameplate(file){
   try{return JSON.parse(m[0])}catch(e){toast('לא הצלחתי לקרוא את הלוחית');return null}}
 function npSummary(v){return [['יצרן',v.maker],['דגם',v.model],['מס׳ סידורי',v.serial],['הספק',v.power],['סל״ד',v.rpm],['מתח',v.volt],['ספיקה',v.flow],['עומד',v.head],['שנה',v.year]].filter(x=>String(x[1]||'').trim()).map(x=>x[0]+': '+x[1]).join('\n')}
 document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset||el.dataset.npscan==null||!el.files||!el.files[0])return;const f=el.files[0];const pf=el.dataset.npscan;el.value='';
+  const _kj=pf!=='new'&&S.draft&&canUpload()?S.draft.id:null;
+  if(pf==='new'&&S._nf&&canUpload()){S._nf.equip.push(f);const fl=document.getElementById('n_fl');if(fl)fl.textContent=`נבחרו ${S._nf.equip.length}: `+S._nf.equip.map(x=>x.name).join(', ')}
+  try{
   toast('קורא את הלוחית…');let v=null;try{v=await readNameplate(f)}catch(err){toast('קריאת הלוחית נכשלה: '+(err.message||err))}if(!v)return;
   const sum=npSummary(v);if(!sum){toast(String(v.raw||'').trim()?'זוהה טקסט אבל לא שדות: '+String(v.raw).slice(0,120):'לא זוהו נתונים בלוחית. נסה צילום קרוב וחד יותר, בלי השתקפות.');return}
   if(!(await ask('זה מה שזוהה בלוחית:\n\n'+sum+'\n\nלמלא את השדות? (אפשר לתקן אחר כך)','מלא','ביטול')))return;
@@ -5959,6 +5962,7 @@ document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset||e
   if(pf==='new'){set('#n_m',v.maker);set('#n_md',v.model);['serial','kw','rpm','volt'].forEach(k=>{const x=document.querySelector('#np_'+k);if(x)x.value=k==='kw'?(v.power||''):(v[k]||'')});toast('הנתונים מולאו. מספר סידורי, הספק, סל״ד ומתח יישמרו בעבודה.')}
   else if(S.draft){const P=(k,val)=>{if(String(val||'').trim())setP(S.draft,pf+k,val)};P('maker',v.maker);P('model',v.model);P('serial',v.serial);P('kw',v.power);P('rpm',v.rpm);P('volt',v.volt);
     addHist(S.draft,'נקראה לוחית יצרן מצילום');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(S.draft));renderDrawer(true);toast('הנתונים מהלוחית נכנסו לעבודה')}
+  }finally{if(_kj){await new Promise(r=>setTimeout(r,600));attachFiles([f],'equip',_kj)}}
 },true);
 new MutationObserver(()=>{const st=document.getElementById('aiKeySt');if(st&&st.textContent==='…'){st.textContent='בודק…';aiKey().then(k=>{st.textContent=k?'מוגדר ✓':'לא מוגדר'})}}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-aikeysave]');if(!b)return;e.preventDefault();e.stopPropagation();
@@ -6129,6 +6133,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1797788691"></script>
+<script type="module" src="fb.js?v=1797799278"></script>
 </body>
 </html>

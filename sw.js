@@ -1,5 +1,7 @@
-// MMMWork service worker: open instantly from cache, refresh in the background.
-const CACHE = 'mmm-shell-v1';
+// MMMWork service worker.
+// Page (HTML): network first, so a new version always shows; falls back to the cached copy when offline or the network is very slow.
+// Other app files: open instantly from cache and refresh in the background.
+const CACHE = 'mmm-shell-v2';
 const SHELL = ['./index.html', './firebase-config.js', './logo.png', './icon-192.png', './manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -14,16 +16,19 @@ self.addEventListener('fetch', e => {
   }
   if (!isShell(u)) return;
   const key = (u.pathname.endsWith('/') ? u.pathname + 'index.html' : u.pathname) + (u.pathname.endsWith('.js') ? u.search : '');
-  e.respondWith(caches.open(CACHE).then(async c => {
-    const hit = await c.match(key);
-    const net = fetch(u.href, { cache: 'no-cache', credentials: 'same-origin' }).then(async r => {
-      if (r.ok) {
-        const isHtml = key.endsWith('.html');
-        if (isHtml && hit) { const [a, b] = await Promise.all([hit.clone().text(), r.clone().text()]); if (a !== b) { await c.put(key, r.clone()); const cl = await self.clients.matchAll(); cl.forEach(x => x.postMessage({ type: 'updated' })); return r; } }
-        await c.put(key, r.clone());
-      }
-      return r;
-    }).catch(() => hit);
-    return hit || net;
-  }));
+  const net = caches.open(CACHE).then(c => fetch(u.href, { cache: 'no-cache', credentials: 'same-origin' }).then(async r => { if (r.ok) await c.put(key, r.clone()); return r; }));
+  e.waitUntil(net.catch(() => {}));
+  if (key.endsWith('.html')) {
+    e.respondWith(caches.open(CACHE).then(async c => {
+      const hit = await c.match(key);
+      if (!hit) return net;
+      const slow = new Promise(res => setTimeout(() => res(null), 4000));
+      const r = await Promise.race([net.catch(() => null), slow]);
+      if (r && r.ok) return r;
+      net.then(() => self.clients.matchAll().then(cl => cl.forEach(x => x.postMessage({ type: 'updated' })))).catch(() => {});
+      return hit;
+    }));
+    return;
+  }
+  e.respondWith(caches.open(CACHE).then(async c => (await c.match(key)) || net));
 });

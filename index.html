@@ -721,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 22.12 18:01</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 22.12 20:16</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1423,6 +1423,7 @@ function inspected(j){return unitsOf(j).some(U=>{const w=U.wo||{};return Object.
 function nextLbl(j){const c=closeChecks(j);return !c.price?', שלח למשרד להצעת מחיר':!c.order?', ממתין להזמנת לקוח':', העבר לסגירה'}
 async function needDn(j){if(dnList(j).length)return true;const r=await ask(j.kind==='field'?'לא נרשם דוח שירות או תעודת משלוח לעבודה. להפיק דוח שירות עכשיו (עם חתימת הלקוח), או לרשום תעודה קיימת?':'לא נרשמה תעודת משלוח. לרשום או להפיק תעודה עכשיו?',j.kind==='field'?'הפק דוח שירות':'רשום תעודה','המשך בלי');if(r){j.kind==='field'?openSign(null):openExtDn();return false}return true}
 function delivTarget(j){j.delivered=j.delivered||today();setTimeout(()=>closeSupplyPurch(j),50);const c=closeChecks(j);return quotedOk(j)?(c.order?'invoice':'quote_sent'):'quote_prep'}
+function fieldTarget(j){const c=closeChecks(j);if(j.urgency==='critical'||logiOn(j,'noQuote'))return String(j.assignee||'').trim()?'field':'intake';if(c.order)return String(j.assignee||'').trim()?'field':'quote_sent';if(quotedOk(j))return 'quote_sent';return inspected(j)?'quote_prep':'intake'}
 function quotedOk(j){const q=j.quote||{};return closeChecks(j).price||!!(q.sentAt||q.approvedAt)}
 function closeChecks(j){const q=j.quote||{};return {price:!!String(q.extNo||'').trim(),order:!!(j.hasOrder||String(j.custRef||'').trim()||String(q.po||'').trim()),dn:dnList(j).length>0,inv:!!String(j.invoiceNo||'').trim()}}
 function checksLine(j){const c=closeChecks(j);const it=(ok,l)=>`<span class="ck ${ok?'ok':'no'}">${ok?'✓':'✗'} ${l}</span>`;const qf=['field','shop'].includes(j.kind)&&!j.noQuoteFirst&&!logiOn(j,'noQuote');const insp=qf&&(inspected(j)||['quote_prep','quote_sent','approval','in_work','ready','post_quote','invoice','closed'].includes(j.stage)||c.price);return (qf?it(insp,'בדיקה'):'')+it(c.price,'הצעת מחיר')+it(c.order,'הזמנה')+it(c.dn,'תעודה')+it(c.inv,'חשבונית')}
@@ -2526,7 +2527,7 @@ function actionsFor0(j){
       if(j.kind==='shop')return b('toInspect','שלח לפירוק ובדיקה','primary')+b('toQuotePrep','שלח ישר למשרד להצעת מחיר')+b('toWork','אשר לעבודה בלי הצעה');
       return b('toQuotePrep','שלח למשרד להצעת מחיר','primary')+b('toWork','אשר לעבודה בלי הצעה');
     case 'inspect':return b('inspectDone',logiOn(j,'noQuote')?'הבדיקה הסתיימה, התחל שיפוץ':'הבדיקה הסתיימה, שלח למשרד להצעת מחיר','primary');
-    case 'field':if(!j.noQuoteFirst&&!logiOn(j,'noQuote')&&!quotedOk(j)&&!closeChecks(j).order&&!dnList(j).length)return b('fieldDone','הבדיקה הסתיימה, שלח למשרד להצעת מחיר','primary');return b('fieldDone','העבודה בשטח הסתיימה'+nextLbl(j),'primary')+b('extDn','רשום תעודה קיימת')+b('signDn','הפק דוח שירות');
+    case 'field':if(!j.noQuoteFirst&&!logiOn(j,'noQuote')&&!quotedOk(j)&&!closeChecks(j).order&&!dnList(j).length)return b('fieldDone','הבדיקה הסתיימה, שלח למשרד להצעת מחיר','primary');if(!j.noQuoteFirst&&j.urgency!=='critical'&&!logiOn(j,'noQuote')&&quotedOk(j)&&!closeChecks(j).order&&!dnList(j).length)return `<p class="note" style="color:#b71c1c;margin:0 0 6px;width:100%">⚠ יש הצעת מחיר, אבל עדיין אין הזמנה מהלקוח. לא מבצעים לפני הזמנה.</p>`+b('toQuoteSent','העבר לממתין להזמנת לקוח','primary')+b('fieldDone','העבודה בשטח כבר בוצעה'+nextLbl(j))+b('extDn','רשום תעודה קיימת');return b('fieldDone','העבודה בשטח הסתיימה'+nextLbl(j),'primary')+b('extDn','רשום תעודה קיימת')+b('signDn','הפק דוח שירות');
     case 'quote_prep':if(logiOn(j,'noQuote')&&!j.delivered&&j.kind!=='supply')return b('toWork','התחל שיפוץ (ללא הצעת מחיר)','primary')+b('quoteSent','שלח הצעה ללקוח')+b('inspDoc','טופס בדיקה');return (j.delivered&&closeChecks(j).price?b('toClose',closeChecks(j).order?'הצעה נרשמה, העבר לסגירה':'הצעה נרשמה, ממתין להזמנה','primary'):'')+b('quoteSent','שלח הצעה ללקוח',j.delivered&&closeChecks(j).price?'':'primary')+(j.kind!=='supply'?b('inspDoc','טופס בדיקה'):'')+(j.kind==='supply'&&!j.delivered?b('supplyNoQuote','סופק ללא הזמנה'):'');
     case 'quote_sent':return b('custApproved',j.delivered?'התקבלה הזמנה, העבר לסגירה':j.kind==='supply'?'הלקוח אישר, עבור לאספקה':'התקבלה הזמנה, העבר לטכנאי','primary')+b('custRejected','הלקוח דחה','danger')+b('backQuote','החזר לתיקון ההצעה');
     case 'approval':return b('mgrApprove','אשר לעבודה','primary')+b('backQuote','החזר למשרד');
@@ -2965,6 +2966,7 @@ async function doAct(a){
     case 'custApproved':{if(!closeChecks(j).order){const po=await askOrder(j);if(po===null)return;if(po){j.hasOrder=true;j.custRef=po;addHist(j,'התקבלה הזמנת לקוח '+po)}}}
       j.quote.approvedAt=j.quote.approvedAt||today();if(j.delivered){if(!closeChecks(j).order){toast('בלי הזמנת לקוח העבודה נשארת בהמתנה להזמנה');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);return}go('invoice','התקבלה הזמנה '+(j.custRef||'')+' (הציוד כבר נמסר)','bill');break}if(j.kind==='supply'){go('supply','הלקוח אישר את ההצעה'+(j.quote.po?' (PO '+j.quote.po+')':''),'purch');break}{const tn=await pickTech(j,'התקבלה הזמנה. לאיזה טכנאי להעביר לביצוע?');if(!tn){clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);toast('ההזמנה נשמרה. העבודה תעבור לביצוע אחרי שתבחר טכנאי.');return}if(j.assignee!==tn)addHist(j,'שויך ל'+tn);j.assignee=tn;}go(j.kind==='field'?'field':'in_work','התקבלה הזמנה'+(j.custRef?' '+j.custRef:'')+', עבר לביצוע אצל '+j.assignee,j.kind==='field'?'ship':'repair');openMsg('tech',true);break;
     case 'custRejected':go('rejected','הלקוח דחה את ההצעה');break;
+    case 'toQuoteSent':go('quote_sent','הועבר להמתנה להזמנת לקוח (אין עדיין הזמנה)');break;
     case 'backQuote':go('quote_prep','הוחזר לתיקון ההצעה');break;
     case 'mgrApprove':if(needAssignee())return;go('in_work','המנהל אישר לעבודה ושיבץ ל'+j.assignee+(j.plan&&j.plan.start?' מ-'+fmtD(j.plan.start)+(j.plan.end?' עד '+fmtD(j.plan.end):''):''),'repair');openMsg('tech',true);break;
     case 'workDone':go('ready','העבודה הסתיימה, מוכן למשלוח','ship');openMsg('ready',true);break;
@@ -5254,7 +5256,7 @@ if(el.dataset.pcur&&S.draft){const p0=S.purchases.find(x=>x.id===el.dataset.pcur
   if(el.dataset.f==='extraWork'&&S.draft&&el.value.trim()){addHist(S.draft,'דווחה עבודה נוספת: '+el.value.trim());flushSave()}
   if(el.dataset.f==='assignee'){addHist(S.draft,el.value?'שויך ל'+el.value:'השיוך הוסר');if(el.value&&S.draft.stage==='intake'&&['field','shop'].includes(S.draft.kind)&&!dnList(S.draft).length){moveStage(S.draft.kind==='field'?'field':'inspect',S.draft.kind==='field'?'נשלח לעבודת שטח':'נשלח לפירוק ובדיקה');toast('העבודה נשלחה ל'+el.value);return}flushSave()}
   if(el.dataset.f==='urgency'){const J=S.draft;const early=!['in_work','ready','invoice','closed','post_quote'].includes(J.stage)&&!dnList(J).length;J.logi=J.logi||{};if(el.value==='critical'){J.logi.noQuote=true;if(early)J.noQuoteFirst=true}else if(J.kind!=='field'){delete J.logi.noQuote;if(early)delete J.noQuoteFirst}addHist(J,'דחיפות שונתה ל'+URG[el.value].label+(J.kind==='field'?'':el.value==='critical'?' | ביצוע לפני הצעת מחיר':' | עם הצעת מחיר לפני ביצוע'));flushSave();renderDrawer(true)}
-  if(el.dataset.f==='kind'){addHist(S.draft,'סוג העבודה שונה ל'+KIND[el.value]);const J=S.draft;if(el.value==='field'&&['inspect','in_work'].includes(J.stage)){moveStage('field','עבר לעבודת שטח');return}if(el.value==='shop'&&J.stage==='field'&&!dnList(J).length&&!inspVisit(J)){moveStage('in_work','עבר לשיפוץ בסדנה');return}if(el.value==='shop'&&J.stage==='field'&&!dnList(J).length){moveStage('inspect','עבר לפירוק ובדיקה בסדנה');return}flushSave();renderDrawer(true)}
+  if(el.dataset.f==='kind'){addHist(S.draft,'סוג העבודה שונה ל'+KIND[el.value]);const J=S.draft;if(el.value==='field'&&['inspect','in_work'].includes(J.stage)){const t=fieldTarget(J);moveStage(t,'עבר לעבודת שטח – '+ST[t].label);return}if(el.value==='shop'&&J.stage==='field'&&!dnList(J).length&&!inspVisit(J)){moveStage('in_work','עבר לשיפוץ בסדנה');return}if(el.value==='shop'&&J.stage==='field'&&!dnList(J).length){moveStage('inspect','עבר לפירוק ובדיקה בסדנה');return}flushSave();renderDrawer(true)}
 });
 document.addEventListener('submit',e=>{
   if(e.target.id==='noteForm'){e.preventDefault();const v=$('#noteIn').value.trim();if(!v)return;
@@ -5989,7 +5991,7 @@ function healthFix(id,kind){
   if(kind==='close'){to='closed';txt='נסגרה (בדיקת תקינות): חשבונית '+j.invoiceNo}
   else if(kind==='deliv'){to=delivTarget(j);txt='תוקן שלב (בדיקת תקינות): נמסר ללקוח, תעודה '+dnList(j).slice(-1)[0].no}
   else if(kind==='undeliv'){delete j.delivered;addHist(j,'בוטל סימון "סופק ללקוח" (בדיקת תקינות) – אין תעודת משלוח');saveJob(j);return}
-  else if(kind==='tofield'){to='field';txt='תוקן שלב (בדיקת תקינות): עבודת שטח'}
+  else if(kind==='tofield'){to=fieldTarget(j);txt='תוקן שלב (בדיקת תקינות): עבודת שטח – '+ST[to].label}
   else if(kind==='dispatch'){to=j.kind==='field'?'field':'inspect';txt='תוקן שלב (בדיקת תקינות): נשלח ל'+j.assignee}
   if(!to||to===j.stage)return;
   j.stage=to;j.stageLog=j.stageLog||[];j.stageLog.push({stage:to,t:new Date().toISOString(),by:who()});addHist(j,txt);saveJob(j);
@@ -6134,6 +6136,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1797955294"></script>
+<script type="module" src="fb.js?v=1797963378"></script>
 </body>
 </html>

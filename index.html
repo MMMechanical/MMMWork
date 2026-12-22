@@ -721,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 22.12 16:25</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 22.12 16:36</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5514,7 +5514,7 @@ function bplFind(item,o){o=o||{};const L=bplList().filter(e=>normT(e.item)===nor
   if(item==='אטם מכני'){const b=L.find(e=>String(e.shaft||'').trim()&&num(e.shaft)===num(o.shaft))||L.find(e=>!String(e.shaft||'').trim());return b?num(b.price):null}
   return num(L[0].price)}
 function bcQuoteLines(c){const out=[];let F='';const add=(desc,qty,lp,pk)=>{if(!desc)return;const e=out.find(x=>x.fid===F&&normT(x.desc)===normT(desc));if(e){e.qty=String(num(e.qty)+num(qty));return}out.push({desc,qty:String(qty),lp,fid:F,pk:pk||''})};
-  if(bcTypes(c).includes('מז״ח (טיפול תקופתי)'))add('בדיקת מז״ח',1,bplFind('בדיקת מז״ח'));
+  if(bcTypes(c).includes('מז״ח (טיפול תקופתי)')){const mf=(c.faults||[]).find(x=>/מז["״'׳]?ח/.test(String(x.text||'')+' '+String(x.note||'')));F=mf?mf.id:'';add('בדיקת מז״ח',1,bplFind('בדיקת מז״ח'));F=''}
   (c.faults||[]).forEach(x=>{bfNorm(x);F=x.id;const tg=x.tags||[];
     if(tg.includes('ניקוי מאגר'))bcTanks(x).forEach(t=>add(tankOne(t),1,bplFind('ניקוי מאגר')));
     tg.forEach(g=>{if(g==='ניקוי מאגר')return;
@@ -5553,7 +5553,7 @@ function bcSyncQuote(c,L0,L1){if(!Array.isArray(c.items)||!c.items.length)return
   neu.forEach(n=>{if(!c.items.some(i=>(i.fid||'')===(n.fid||'')&&normT(i.desc)===normT(n.desc)))c.items.push({desc:n.desc,qty:n.qty,price:n.price||'',fid:n.fid,pk:n.pk})})}
 function bcReconcile(c,LL){c.items=c.items||[];const fids=new Set((c.faults||[]).map(f=>f.id));const skip=new Set(c.qSkip||[]);
   c.items=c.items.filter(i=>{if(!i.fid||!fids.has(i.fid)||String(i.price||'').trim()||i.pid||i.man||!String(i.desc||'').trim())return true;return LL.some(l=>l.fid===i.fid&&normT(l.desc)===normT(i.desc))});
-  LL.forEach(l=>{const k=(l.fid||'')+'|'+normT(l.desc);if(skip.has(k))return;const ex=c.items.find(i=>(i.fid||'')===(l.fid||'')&&normT(i.desc)===normT(l.desc))||c.items.find(i=>!i.fid&&normT(i.desc)===normT(l.desc));
+  LL.forEach(l=>{const k=(l.fid||'')+'|'+normT(l.desc);if(skip.has(k)||skip.has('|'+normT(l.desc)))return;const ex=c.items.find(i=>(i.fid||'')===(l.fid||'')&&normT(i.desc)===normT(l.desc))||c.items.find(i=>!i.fid&&normT(i.desc)===normT(l.desc));
     if(ex){if(!ex.fid&&l.fid)ex.fid=l.fid;if(!String(ex.price||'').trim()&&l.price)ex.price=l.price;return}c.items.push({desc:l.desc,qty:l.qty,price:l.price||'',fid:l.fid,pk:l.pk,fromCost:l.src==='עלות + רווח'})})}
 function bcRender(){const c=S.bc;(c.faults||[]).forEach(bfNorm);if(!c.isNew)bcMigrate(c);(c.items||[]).forEach(x=>{if(!String(x.supplier||'').trim()&&String(x.cost||'').trim()){if(!String(x.price||'').trim())x.price=x.cost;x.cost=''}});
   if(Array.isArray(c.tanks)&&(c.faults||[]).length){if(!c.faults.some(f=>(f.tags||[]).includes('ניקוי מאגר')))c.faults.unshift({text:'',photos:[],tags:['ניקוי מאגר'],tanks:c.tanks});delete c.tanks;delete c.tankCount;delete c.tankSize;delete c.tankKind}
@@ -6133,6 +6133,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1797949539"></script>
+<script type="module" src="fb.js?v=1797950214"></script>
 </body>
 </html>

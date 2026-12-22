@@ -721,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 22.12 17:53</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 22.12 17:57</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5699,7 +5699,7 @@ ${sig()}`,
   if(d.bcpnew!=null){bcFlush();S._bcBack=c.id;S.bc=null;openPurchase(null,'',{bcId:c.id,notes:'קריאת שירות ק-'+c.no+' | '+bcLine(c)});return}
   if(d.bcpopen){bcFlush();S._bcBack=c.id;S.bc=null;openPurchase(d.bcpopen);return}
   if(d.bcclose!=null){bcFlush();S.bc=null;closeModal();renderMain();return}
-  if(d.bctype){const a=bcTypes(c);const i=a.indexOf(d.bctype);if(i>=0)a.splice(i,1);else a.push(d.bctype);c.types=BT.filter(x=>a.includes(x));c.type=c.types.join(' + ');if(d.bctype==='מז״ח (טיפול תקופתי)'&&i<0){if(!c.isNew)bcMzFill(c);bcRender();bcAuto();return}if(/ניקוי מאגר/.test(d.bctype)){bcRender();bcAuto();return}document.querySelectorAll('.bctype').forEach(b=>{const on=c.types.includes(b.dataset.bctype);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.textContent=(on?'✓ ':'')+b.dataset.bctype});bcAuto();return}
+  if(d.bctype){const a=bcTypes(c);const i=a.indexOf(d.bctype);if(i>=0)a.splice(i,1);else a.push(d.bctype);c.types=BT.filter(x=>a.includes(x));c.type=c.types.join(' + ');if(d.bctype==='מז״ח (טיפול תקופתי)'&&i<0){if(!c.isNew)bcMzFill(c);bcRender();bcAuto();return}if(/ניקוי מאגר/.test(d.bctype)){bcRender();bcAuto();return}document.querySelectorAll('.bctype[data-bctype]').forEach(b=>{const on=c.types.includes(b.dataset.bctype);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.textContent=(on?'✓ ':'')+b.dataset.bctype});bcAuto();return}
   if(d.bccreate!=null){if(!String(c.building||'').trim()){toast('רשום את הבניין');$('#bc_building').focus();return}c.building=c.building.trim();c.customer=c.building;if(!bcTypes(c).length){toast('בחר סוג קריאה');return}
     delete c.isNew;c.no=bcNextNo();const _tk=c._tanks;delete c._tanks;c.createdAt=new Date().toISOString();c.faults=bcTypes(c).some(t=>/ניקוי מאגר/.test(t))?[{text:'',photos:[],tags:['ניקוי מאגר'],tanks:_tk||[{size:'',kind:''}]},{text:'',photos:[],tags:[]}]:[{text:'',photos:[],tags:[]}];bcMzFill(c);bcHist(c,'נפתחה קריאת שירות');
     bcSave(clone(c),true);bcRender();renderMain();toast('נפתחה קריאת שירות ק-'+c.no);return}
@@ -6134,6 +6134,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1797954821"></script>
+<script type="module" src="fb.js?v=1797955030"></script>
 </body>
 </html>

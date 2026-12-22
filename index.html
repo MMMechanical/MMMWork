@@ -721,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 22.12 16:38</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 22.12 16:58</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5514,15 +5514,15 @@ function bplFind(item,o){o=o||{};const L=bplList().filter(e=>normT(e.item)===nor
   if(item==='אטם מכני'){const b=L.find(e=>String(e.shaft||'').trim()&&num(e.shaft)===num(o.shaft))||L.find(e=>!String(e.shaft||'').trim());return b?num(b.price):null}
   return num(L[0].price)}
 function bcQuoteLines(c){const out=[];let F='';const add=(desc,qty,lp,pk)=>{if(!desc)return;const e=out.find(x=>x.fid===F&&normT(x.desc)===normT(desc));if(e){e.qty=String(num(e.qty)+num(qty));return}out.push({desc,qty:String(qty),lp,fid:F,pk:pk||''})};
-  if(bcTypes(c).includes('מז״ח (טיפול תקופתי)')){const mf=(c.faults||[]).find(x=>/מז["״'׳]?ח/.test(String(x.text||'')+' '+String(x.note||'')));F=mf?mf.id:'';add('בדיקת מז״ח',1,bplFind('בדיקת מז״ח'));F=''}
+  if(bcTypes(c).includes('מז״ח (טיפול תקופתי)')){const mf=(c.faults||[]).find(x=>/מז["״'׳]?ח/.test(String(x.text||'')+' '+String(x.note||'')));F=mf?mf.id:'';add('פתיחת המז״ח, פירוק וניקוי כל המכלולים',1,bplFind('בדיקת מז״ח'),'בדיקת מז״ח');F=''}
   (c.faults||[]).forEach(x=>{bfNorm(x);F=x.id;const tg=x.tags||[];
     if(tg.includes('ניקוי מאגר'))bcTanks(x).forEach(t=>add(tankOne(t),1,bplFind('ניקוי מאגר')));
     tg.forEach(g=>{if(g==='ניקוי מאגר')return;
       if(g==='משאבה'){(x.pumpOps||[]).forEach(o=>o==='אטם מכני'?add(sealQuoteTxt(x),1,bplFind('אטם מכני',{shaft:x.shaft}),pumpOpTxt(x,o)):add(pumpOpTxt(x,o),1,bplFind(o)));if(!(x.pumpOps||[]).length)add('משאבה',1,null);return}
       if(g==='אל חוזר'){add(cvDesc(x),1,bplFind('אל חוזר',{size:x.cvSize,type:x.cvType}));return}
       const d=bfTag(x,g);add(d,1,bplFind(d)??bplFind(g))});
-    if(!tg.length&&String(x.text||'').trim())add(x.text.trim(),1,null)});F='';
-  (c.faults||[]).forEach(x=>{if(bfLabel(x)&&!((x.tags||[]).length===1&&x.tags[0]==='ניקוי מאגר')){F=x.id;add('עבודה',1,bplFind('עבודה'))}});F='';
+    if(!tg.length&&!x.mz&&String(x.text||'').trim())add(x.text.trim(),1,null)});F='';
+  (c.faults||[]).forEach(x=>{if(bfLabel(x)&&!(x.mz&&!(x.tags||[]).length)&&!((x.tags||[]).length===1&&x.tags[0]==='ניקוי מאגר')){F=x.id;add('עבודה',1,bplFind('עבודה'))}});F='';
   if(!(c.faults||[]).some(x=>bfLabel(x))&&!out.some(l=>/^עבודה/.test(l.desc))&&!bcItemsV(c).some(({x})=>/^עבודה/.test(String(x.desc||''))))add('עבודה',1,bplFind('עבודה'));
   const mk=bcMk(c)/100;const rc=new Map();
   out.forEach(l=>{const ck=normT(l.pk||l.desc);l.price=l.lp!=null?String(l.lp):rc.has(ck)?String(Math.round(rc.get(ck)*(1+mk))):'';l.src=l.lp!=null?'מחירון':rc.has(ck)?'עלות + רווח':''});return out}
@@ -5698,7 +5698,7 @@ ${sig()}`,
   if(d.bcpnew!=null){bcFlush();S._bcBack=c.id;S.bc=null;openPurchase(null,'',{bcId:c.id,notes:'קריאת שירות ק-'+c.no+' | '+bcLine(c)});return}
   if(d.bcpopen){bcFlush();S._bcBack=c.id;S.bc=null;openPurchase(d.bcpopen);return}
   if(d.bcclose!=null){bcFlush();S.bc=null;closeModal();renderMain();return}
-  if(d.bctype){const a=bcTypes(c);const i=a.indexOf(d.bctype);if(i>=0)a.splice(i,1);else a.push(d.bctype);c.types=BT.filter(x=>a.includes(x));c.type=c.types.join(' + ');if(/ניקוי מאגר/.test(d.bctype)){bcRender();bcAuto();return}document.querySelectorAll('.bctype').forEach(b=>{const on=c.types.includes(b.dataset.bctype);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.textContent=(on?'✓ ':'')+b.dataset.bctype});bcAuto();return}
+  if(d.bctype){const a=bcTypes(c);const i=a.indexOf(d.bctype);if(i>=0)a.splice(i,1);else a.push(d.bctype);c.types=BT.filter(x=>a.includes(x));c.type=c.types.join(' + ');if(d.bctype==='מז״ח (טיפול תקופתי)'&&i<0){const MZ=/מז["״'׳]?ח/;c.faults=c.faults||[];if(!c.faults.some(f=>MZ.test(String(f.text||'')+' '+String(f.note||'')))){const blank=f=>!String(f.text||'').trim()&&!String(f.note||'').trim()&&!(f.tags||[]).length&&!(f.photos||[]).length;let f=c.faults.find(blank);if(!f){f={text:'',photos:[],tags:[]};c.faults.push(f)}bfNorm(f);f.text='מז״ח';f.mz=1;f.note='לאחר פתיחת המז״ח, במידת הצורך תינתן הצעה נוספת'}bcRender();bcAuto();return}if(/ניקוי מאגר/.test(d.bctype)){bcRender();bcAuto();return}document.querySelectorAll('.bctype').forEach(b=>{const on=c.types.includes(b.dataset.bctype);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.textContent=(on?'✓ ':'')+b.dataset.bctype});bcAuto();return}
   if(d.bccreate!=null){if(!String(c.building||'').trim()){toast('רשום את הבניין');$('#bc_building').focus();return}c.building=c.building.trim();c.customer=c.building;if(!bcTypes(c).length){toast('בחר סוג קריאה');return}
     delete c.isNew;c.no=bcNextNo();const _tk=c._tanks;delete c._tanks;c.createdAt=new Date().toISOString();c.faults=bcTypes(c).some(t=>/ניקוי מאגר/.test(t))?[{text:'',photos:[],tags:['ניקוי מאגר'],tanks:_tk||[{size:'',kind:''}]},{text:'',photos:[],tags:[]}]:[{text:'',photos:[],tags:[]}];bcHist(c,'נפתחה קריאת שירות');
     bcSave(clone(c),true);bcRender();renderMain();toast('נפתחה קריאת שירות ק-'+c.no);return}
@@ -6133,6 +6133,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1797950296"></script>
+<script type="module" src="fb.js?v=1797951499"></script>
 </body>
 </html>

@@ -721,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 22.12 17:57</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 22.12 18:01</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5544,7 +5544,7 @@ function maintMine(){if(!canMaint())return '';const a=bcMine().sort((x,y)=>num(x
   return (kd.length?`<section class="group"><h2>ביקורי חוזי שירות בבניינים<span class="num">${kd.length}</span></h2>${bkDueTable(kd)}</section>`:'')+(pd.length?`<section class="group"><h2>טיפולים תקופתיים בבניינים – להתראה<span class="num">${pd.length}</span></h2>${bcPerTable(pd)}</section>`:'')+(a.length?`<section class="group"><h2>קריאות שירות – בניינים<span class="num">${a.length}</span></h2><div class="formlist">${a.map(bcRow).join('')}</div></section>`:'')}
 
 /* editor */
-function bcMzFill(c){if(!bcTypes(c).includes('מז״ח (טיפול תקופתי)'))return;const MZ=/מז["״'׳]?ח/;c.faults=c.faults||[];if(c.faults.some(f=>MZ.test(String(f.text||'')+' '+String(f.note||''))))return;const blank=f=>!String(f.text||'').trim()&&!String(f.note||'').trim()&&!(f.tags||[]).length&&!(f.photos||[]).length;let f=c.faults.find(blank);if(!f){f={text:'',photos:[],tags:[]};c.faults.push(f)}bfNorm(f);f.text='פתיחת המז״ח, פירוק וניקוי כל המכלולים וסגירה';f.mz=1;f.note='לאחר פתיחת המז״ח, במידת הצורך תינתן הצעה נוספת'}
+function bcMzFill(c){if(!bcTypes(c).includes('מז״ח (טיפול תקופתי)'))return;const MZ=/מז["״'׳]?ח/;c.faults=c.faults||[];if(c.faults.some(f=>MZ.test(String(f.text||'')+' '+String(f.note||''))))return;const blank=f=>!String(f.text||'').trim()&&!String(f.note||'').trim()&&!(f.tags||[]).length&&!(f.photos||[]).length;let f=c.faults.find(blank);if(!f){f={text:'',photos:[],tags:[]};c.faults.push(f)}bfNorm(f);f.text='טיפול תקופתי למז״ח';f.mz=1;f.note='לאחר פתיחת המז״ח, במידת הצורך תינתן הצעה נוספת'}
 function bcNew(){S._bcLast=null;const t=bcTechs();S.bc={id:uid(),isNew:true,no:'',stage:'diag',date:today(),customer:'',building:'',address:'',contact:'',phone:'',type:'',desc:'',tech:t.length===1?t[0]:'',faults:[],items:[],history:[]};bcRender()}
 function bcEdit(id){const c=S.bcalls.find(x=>x.id===id);if(!c)return;S.bc=clone(c);if(S._bcql)delete S._bcql[id];bcRender()}
 function bcSyncQuote(c,L0,L1){if(!Array.isArray(c.items)||!c.items.length)return;const key=l=>(l.fid||'')+'|'+normT(l.desc);const s0=new Set(L0.map(key)),s1=new Set(L1.map(key));
@@ -6134,6 +6134,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1797955030"></script>
+<script type="module" src="fb.js?v=1797955294"></script>
 </body>
 </html>

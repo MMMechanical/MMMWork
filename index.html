@@ -721,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 22.12 20:16</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 23.12 16:39</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1463,7 +1463,7 @@ function mgrGrid(mine){S.mgrF=S.mgrF||'';const st=[...new Set(mine.map(j=>j.stag
   <div class="mside"><section class="dcard"><h3>איפה העבודות עכשיו</h3>${gc.map(([l,ss,n])=>`<button class="hbar hbtn" data-kpi="${ss.length===1?'st:'+ss[0]:ss.includes('in_work')?'st:exec':'st:'+ss[0]}"><span>${l}</span><span class="tr"><span class="fl" style="display:block;width:${Math.round(n/gm*100)}%"></span></span><span class="vl num">${n}</span></button>`).join('')}<p style="margin:8px 0 0"><button class="linkbtn" data-view="board">ללוח העבודה המלא</button></p></section>
   ${techs.length?`<section class="dcard"><h3>עומס טכנאים</h3>${load.map(([n,c])=>`<div class="tload"><span class="avatar sm" aria-hidden="true">${esc(String(n).charAt(0))}</span><span>${esc(n)}</span><span class="dots" aria-label="${c} עבודות פתוחות">${[...Array(Math.max(4,Math.min(8,c)))].map((_,i)=>`<i class="${i<c?(c>=5?'hi':'on'):''}"></i>`).join('')}</span><b class="num">${c}</b></div>`).join('')}<p class="note" style="margin:6px 0 0">עבודות פתוחות בפירוק, בעבודה ובשטח</p></section>`:''}</div></div>`}
 function workerSoon(){return S.jobs.filter(j=>(['intake','approval','supply'].includes(j.stage)||(['quote_prep','quote_sent'].includes(j.stage)&&(closeChecks(j).order||logiOn(j,'noQuote'))))&&j.assignee&&(!S.me.name||isMe(j.assignee))&&!j.delivered&&!dnList(j).length&&!(j.stageLog||[]).some(l=>['in_work','ready','field'].includes(l.stage))).sort(sortJobs)}
-function techCard(j){const eu=effUrg(j);const c=ctaFor(j)||'פתח';const loc=[j.kind==='field'&&j.siteAddress?j.siteAddress:'',tagLine(j)?'מיקום: '+tagLine(j):'',j.plan&&j.plan.start?'לביצוע: '+fmtD(j.plan.start):'',j.plan&&j.plan.end?'יעד: '+fmtD(j.plan.end):''].filter(Boolean).join(' | ');
+function techCard(j){const eu=effUrg(j);const c=ctaFor(j)||'פתח';const loc=[j.kind==='field'&&j.siteAddress?j.siteAddress:'',tagLine(j)?'מיקום: '+tagLine(j):'',j.plan&&j.plan.start?'לביצוע: '+fmtD(j.plan.start):'',j.plan&&j.plan.end?'יעד: '+fmtD(j.plan.end):'',j.received?'התקבלה: '+fmtD(j.received):''].filter(Boolean).join(' | ');
   return `<article class="tcard ${eu==='critical'?'hot':''}"><div class="tch"><span class="pill st">${esc(ST[j.stage].label)}</span>${eu!=='normal'?`<span class="pill ${eu}">${esc(URG[eu].label)}</span>`:''}<span class="tno num">${esc(j.no)}</span></div>${j.assignee?`<span class="note">${isMe(j.assignee)?'<b>משויך אליך</b>':'אצל '+esc(j.assignee)}</span>`:'<span class="note">לא משויך</span>'}
     <div class="tcb"><b>${esc(custLine(j))}</b><span>${esc(eqLine(j)||KIND[j.kind]||'')}${j.serial?' | מס״ד '+esc(j.serial):''}</span>${loc?`<span class="note">${esc(loc)}</span>`:''}</div>
     <div class="tca">${bigCam(j,'')}<button class="btn primary big" data-open="${esc(j.id)}" data-opentab="${stageTab(j)}">${esc(c)}</button></div></article>`}
@@ -1474,7 +1474,7 @@ function eqSpecLine(j){
 function taskRow(j){
   const c=ctaFor(j)||'פתח';const eu=effUrg(j);const u=eu!=='normal'?`<span class="pill ${eu}">${URG[eu].label}</span> `:'';
   const tags=[!j.assignee&&['inspect','in_work','field'].includes(j.stage)&&S.me.role!=='worker'?'<span class="pill late">⚠ חסר טכנאי</span>':'',j.delivered&&['quote_prep','quote_sent'].includes(j.stage)?'<span class="pill ok">כבר סופק ללקוח</span>':'',S.me.role!=='worker'?checksLine(j):'',j.extraWork&&String(j.extraWork).trim()&&S.me.role!=='worker'?'<span class="pill late">עבודה נוספת</span>':''].join('');
-  return `<div class="formrow trow u-${esc(effUrg(j))}"><div>${u}<b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(eqLine(j)||KIND[j.kind]||'')}${tagLine(j)?` | <b>מיקום: ${bd(tagLine(j))}</b>`:''} | ${esc(ST[j.stage].label)}${j.assignee?' | '+esc(j.assignee):''}</div>${['quote_prep','quote_sent'].includes(j.stage)&&eqSpecLine(j)?`<div class="eqspec">${esc(eqSpecLine(j))}</div>`:''}${tags?`<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">${tags}</div>`:''}</div>
+  return `<div class="formrow trow u-${esc(effUrg(j))}"><div>${u}<b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(eqLine(j)||KIND[j.kind]||'')}${tagLine(j)?` | <b>מיקום: ${bd(tagLine(j))}</b>`:''} | ${esc(ST[j.stage].label)}${j.assignee?' | '+esc(j.assignee):''}${j.received?' | התקבלה '+esc(fmtD(j.received)):''}</div>${['quote_prep','quote_sent'].includes(j.stage)&&eqSpecLine(j)?`<div class="eqspec">${esc(eqSpecLine(j))}</div>`:''}${tags?`<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">${tags}</div>`:''}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small primary" data-open="${esc(j.id)}" data-opentab="${stageTab(j)}">${esc(c)}</button>${j.stage==='quote_sent'&&S.me.role!=='worker'?`<button class="btn small" data-jcancel="${esc(j.id)}">העבודה בוטלה</button>`:''}</div></div>`;
 }
 async function cancelJob(id){const j0=S.jobs.find(x=>x.id===id);if(!j0)return;
@@ -6136,6 +6136,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1797963378"></script>
+<script type="module" src="fb.js?v=1798036781"></script>
 </body>
 </html>

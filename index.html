@@ -722,7 +722,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 12:20</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 16:53</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -4440,7 +4440,7 @@ function calUrl(j){const d=planD(j);if(!d)return '';const e=j.plan&&j.plan.end&&
 function calBtn(j){const u=calUrl(j);return u?`<a class="btn small" href="${esc(u)}" target="_blank" rel="noopener" title="פותח את Google Calendar עם אירוע מוכן. ביומן, אירוע של יום שלם מקבל בדרך כלל תזכורת יום לפני.">📅 הוסף ליומן</a>`:''}
 function planRow(j){const w=planWarn(j);return `<div class="formrow trow u-${esc(effUrg(j))}"><div><b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(eqLine(j)||KIND[j.kind]||'')} | ${esc(ST[j.stage].label)} | לביצוע ${esc(fmtD(planD(j)))}${j.assignee?' | '+esc(j.assignee):''}</div>${w.length?`<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">${w.map(x=>`<span class="pill late">⚠ ${esc(x)}</span>`).join('')}</div>`:'<div style="margin-top:4px"><span class="pill ok">✓ מוכנה לביצוע</span></div>'}</div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small primary" data-open="${esc(j.id)}" data-opentab="${stageTab(j)}">פתח</button></div></div>`}
-function planSection(){const t=locISO(),tm=addDaysISO(t,1),wk=addDaysISO(t,7);const old=addDaysISO(t,-3),WS=['approval','inspect','in_work','field'];const P=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&planD(j)&&planD(j)<=wk&&(planD(j)>=old||WS.includes(j.stage))).sort((a,b)=>planD(a).localeCompare(planD(b))||sortJobs(a,b));if(!P.length)return '';
+function planSection(){const t=locISO(),tm=addDaysISO(t,1),wk=addDaysISO(t,7);const old=addDaysISO(t,-3),WS=['approval','inspect','in_work','field'];const P=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&planD(j)&&planD(j)<=wk&&(WS.includes(j.stage)||(j.stage==='intake'&&planD(j)>=old)||(j.stage==='quote_sent'&&planD(j)>=t))).sort((a,b)=>planD(a).localeCompare(planD(b))||sortJobs(a,b));if(!P.length)return '';
   const late=P.filter(j=>planD(j)<=t),tom=P.filter(j=>planD(j)===tm),week=P.filter(j=>planD(j)>tm);
   const sec=(cls,title,note,arr)=>arr.length?`<div class="plansub ${cls}"><h3>${title}<span class="num">${arr.length}</span></h3>${note?`<p class="note">${note}</p>`:''}<div class="formlist">${arr.map(planRow).join('')}</div></div>`:'';
   return `<section class="group plansec"><h2>עבודות מתוכננות<span class="num">${P.length}</span></h2>${sec('p-late','היום / באיחור','',late)}${sec('p-tom','מחר','בדוק שכל עבודה מסומנת "מוכנה לביצוע". אם יש ⚠ – זה הזמן לסדר.',tom)}${sec('p-week','השבוע הקרוב','',week)}<p><button class="btn small" data-view="sched" data-schedweek="1">📅 לתצוגה השבועית ›</button></p></section>`}
@@ -6175,6 +6175,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798107633"></script>
+<script type="module" src="fb.js?v=1798123994"></script>
 </body>
 </html>

@@ -4467,7 +4467,7 @@ function renderWeek(){const off=S.schedOff||0;const t=locISO();const d0=new Date
   <div class="wcal">${days.map((d,i)=>{const js=J.filter(j=>on(j,d)).sort(sortJobs);return `<div class="wday ${d===t?'today':''}"><h3>${DN[i]} <span class="note">${fmtD(d)}</span></h3>${js.map(j=>{const w=planWarn(j);return `<button class="sitem u-${esc(j.urgency||'normal')}" data-open="${esc(j.id)}"><span class="rhead"><b class="num">${esc(j.no)}</b>${w.length?`<span class="pill late" title="${esc(w.join(' | '))}">⚠ ${w.length}</span>`:''}</span><span>${esc(j.customer||'')}</span><span class="note">${esc(eqLine(j))}</span><span class="row">${j.assignee?`<span class="pill">${esc(j.assignee)}</span>`:'<span class="pill none">בלי טכנאי</span>'}</span></button>`}).join('')||'<p class="note">—</p>'}</div>`}).join('')}</div>${un?`<p class="note">${un} עבודות אצל טכנאים בלי תאריך לביצוע – הן לא מופיעות ביומן.</p>`:''}`}
 
 /* ---------- rate price list (מחירון שיפוצים) by equipment type & kind ---------- */
-const RP_ADDL={rewind:'ליפוף מנוע',mseal1:'החלפת אטם מכני',balance:'איזון דינמי',newMotor:'החלפת מנוע חדש',laserAlign:'שיוור בלייזר',bear1:'החלפת מיסבים',impreg:'אימפרגנציה בלכה'};
+const RP_ADDL={rewind:'ליפוף מנוע',mseal1:'החלפת אטם מכני',balance:'איזון דינמי',newMotor:'החלפת מנוע חדש',laserAlign:'שיוור בלייזר',bear1:'החלפת מיסבים',impreg:'ייבוש סטטור כולל אימפרגנציה בלכה'};
 const RP_PROF={
  sub_shop:{label:'משאבה טבולה – סדנה',work:'שיפוץ משאבה טבולה',items:['strip','transport','rewind','impreg','cable','bear1','bear2','shaft','mseal1','mseal2','oring1','oilseal1','oil','assembly'],add:['rewind','mseal1']},
  cen_shop:{label:'משאבה צנטריפוגלית – סדנה',work:'שיפוץ משאבה',items:['strip','transport','rewind','impreg','shaft','balance','bear1','bear2','housing','mseal1','mseal2','sealhouse','oring1','oilseal1','bush','weld','assembly'],add:['rewind','mseal1','balance']},
@@ -4551,7 +4551,7 @@ function stageTimeline(j){
 }
 
 /* ---------- work order form (paper form) ---------- */
-const WO_R=[['strip','פירוק לגורמים וניקיון'],['transport','הובלות','למפעל / לבית הלקוח, משאית מנוף'],['rewind','ליפוף מנוע'],['impreg','אימפרגנציה בלכה'],['shaft','בדיקת יושר ציר + ליטוש'],['balance','איזון דינמי למאיץ/עוגן'],
+const WO_R=[['strip','פירוק לגורמים וניקיון'],['transport','הובלות','למפעל / לבית הלקוח, משאית מנוף'],['rewind','ליפוף מנוע'],['impreg','ייבוש סטטור כולל אימפרגנציה בלכה'],['shaft','בדיקת יושר ציר + ליטוש'],['balance','איזון דינמי למאיץ/עוגן'],
   ['cable','החלפת כבל','גידים X ממ״ר, מטר'],['shaftfill','מילוי וחריטת ציר המקום'],['bear1','החלפת מיסבים','דגם, למשל 6310-2Z/C3'],['bear2','החלפת מיסבים','דגם, למשל 6310-2Z/C3'],['housing','שיפוץ בית מיסב'],
   ['bush','חריטות לפי צורך (תותבים/טבעות)'],['weld','שיחזור חלקים בריתוך/התזה']];
 const WO_L=[['ceramic','ציפוי חלקים בחומרים קרמיים'],['assembly','הרכבה מושלמת כולל בדיקות מכאניות וצבע'],['oring1','החלפת אורינג','קוטר x עובי, למשל 50x3'],['oring2','החלפת אורינג','קוטר x עובי, למשל 50x3'],['klinger','ייצור אטם קלינגרית'],
@@ -4755,6 +4755,15 @@ async function logoData(){
 function bd(t){const s=String(t??''),re=/([A-Za-z0-9Ø][A-Za-z0-9Ø\-.\/×x ]*[A-Za-z0-9])/g;let o='',i=0,m;while((m=re.exec(s))){o+=esc(s.slice(i,m.index))+'<bdi>'+esc(m[1])+'</bdi>';i=m.index+m[1].length}return o+esc(s.slice(i))}
 
 function cqClean(t){return String(t||'').replace(/\s*\+\s*מושב[^,|]*/g,'').replace(/\s*\(כולל חלקים רגילים\)/g,'').replace(/^\d+\.\s*/,'').trim()}
+
+const CQ_T={strip:'פירוק לגורמים, ניקוי ושטיפת כל החלקים',shaft:'בדיקת יושר הציר וליטוש אזורי המיסבים והאטמים',shaftfill:'מילוי וחריטת הציר באזורי הבלאי',balance:'איזון דינמי לרוטור / מאיץ',housing:'שיפוץ בית מיסב',bush:'חריטות לפי הצורך (תותבים / טבעות)',weld:'שחזור חלקים בריתוך / התזה',ceramic:'ציפוי קרמי לחלקים שחוקים',rewind:'ליפוף מחדש של המנוע',impreg:'ייבוש סטטור כולל אימפרגנציה בלכה',sealhouse:'שיפוץ בית האטם',klinger:'ייצור והתקנת אטם קלינגרית',assembly:'הרכבה, בדיקות חשמליות ומכאניות וצביעה',transport:'הובלה',pro:'שירותי איש מקצוע',laserAlign:'שיוור מנוע–משאבה בלייזר'};
+const CQ_G={bear:'החלפת מיסבים',mseal:'החלפת אטמים מכניים',oilseal:'החלפת מחזירי שמן',oring:'החלפת אורינגים'};
+function cqItem(j,i){const m=String(i.pid||'').match(/^(?:w|wd|rp):(\d+):(.+)$/);if(!m||i.manual)return {t:cqClean(i.desc)};const U=unitsOf(j)[num(m[1])]||j,k=m[2],w=U.wo||{};let d=cqClean(String((w.d&&w.d[k])||'').trim());
+  const sub=U.equipType==='טבולה'||/טבול/.test(String(U.equipSub||''));
+  if(/^oring\d$/.test(k)&&sub)return {t:'החלפת סט גומיות אטימה'};
+  const g=k.match(/^(bear|mseal|oilseal|oring)\d$/);if(g)return {g:g[1],d:d,t:(g[1]==='bear'?'החלפת מיסב':g[1]==='mseal'?'החלפת אטם מכני':g[1]==='oilseal'?'החלפת מחזיר שמן':'החלפת אורינג')+(d?' '+d:'')};
+  if(k==='cable')return {t:'החלפת כבל חשמלי'+(d?' '+d:'')};if(k==='oil')return {t:'החלפת שמן'+(d?' ('+d+')':'')};
+  if(CQ_T[k])return {t:CQ_T[k]};return {t:cqClean(i.desc)}}
 function custQuoteDoc(j,logo){const c=S.settings||{},q=j.quote||{};const items=(q.items||[]).filter(i=>i.pid!=='disc'&&String(i.desc||'').trim());
   const P=i=>String(i.pid||''),amt=a=>a.reduce((s,i)=>s+(num(i.qty)||1)*num(i.price),0);
   const isRem=i=>/^(lg|wd:f):fieldRemove$/.test(P(i))||P(i)==='lg:fieldRemove',isIns=i=>['lg:fieldInstall','wd:f:fieldInstall','wd:f:test'].includes(P(i)),isCab=i=>/^w:\d+:cable$/.test(P(i));
@@ -4765,9 +4774,10 @@ function custQuoteDoc(j,logo){const c=S.settings||{},q=j.quote||{};const items=(
   const row=(t,v,sub)=>`<tr><td class="d">${t}${sub||''}</td><td class="p">${v!=null?money(Math.round(v)):''}</td></tr>`;
   let n=0;const R=[];
   if(rem.length)R.push(row(esc(cqClean(rem[0].desc)),amt(rem)));
-  if(ref.length||cab.length){R.push(row(`<b>${esc(base?cqClean(base.desc):(j.kind==='field'?'טיפול בשטח':'שיפוץ')+' – '+subj)}</b>, הכולל:`,amt(ref)));
+  if(ref.length||cab.length){R.push(row(`<b>${esc(base?cqClean(base.desc).replace(/^שיפוץ /,'שיפוץ כללי ל'):(j.kind==='field'?'טיפול בשטח':'שיפוץ כללי')+' – '+subj)}</b>, הכולל:`,amt(ref)));
     const subs=[...inc];cab.forEach(c0=>{const ix=subs.findIndex(i=>/assembly$/.test(P(i)));if(ix>=0)subs.splice(ix,0,c0);else subs.push(c0)});
-    subs.forEach(i=>R.push(`<tr class="sub"><td class="d">• ${esc(cqClean(i.desc))}</td><td class="p">${isCab(i)?money(Math.round(amt([i]))):''}</td></tr>`))}
+    const out=[];subs.forEach(i=>{const x=cqItem(j,i);const last=out[out.length-1];if(x.g&&last&&last.g===x.g&&!isCab(i)){last.ds.push(x.d);last.n++;return}out.push({g:x.g,t:x.t,ds:[x.d],n:1,price:isCab(i)?amt([i]):null})});
+    out.forEach(o=>{const t=o.n>1?CQ_G[o.g]+(o.ds.filter(Boolean).length?' '+o.ds.filter(Boolean).map(x=>'\u2068'+x+'\u2069').join(', '):''):o.t;R.push(`<tr class="sub"><td class="d">• ${esc(t)}</td><td class="p">${o.price!=null?money(Math.round(o.price)):''}</td></tr>`)})}
   if(ins.length)R.push(row(esc(ins.map(i=>cqClean(i.desc)).join(', ')),amt(ins)));
   if(da>0)R.push(row('הנחה',-da));
   return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>הצעת מחיר ${esc(no)} – ${esc(j.customer||'')}</title>
@@ -4781,10 +4791,10 @@ function custQuoteDoc(j,logo){const c=S.settings||{},q=j.quote||{};const items=(
   <div class="hd"><div class="co"><b>${esc(c.company||'')}</b><br>${[c.address,c.phone&&'טל׳ '+c.phone].filter(Boolean).map(esc).join(' | ')}<br>${[c.email,c.taxId&&'ח.פ '+c.taxId].filter(Boolean).map(esc).join(' | ')}</div>${logo?`<img src="${logo}" alt="">`:''}</div>
   <div class="meta"><div><div class="ttl">הצעת מחיר מס׳ ${esc(no)}</div>תאריך: ${dt}</div><div style="text-align:left">לכבוד: <b>${esc(j.customer||'')}</b>${j.site?'<br>'+esc(j.site):''}${j.contact?'<br>לידי: '+esc(j.contact):''}</div></div>
   <div class="subj">הנדון: <b>${j.kind==='field'?'טיפול בשטח':'שיפוץ'} – ${esc(subj)}</b>${j.serial?` | מס״ד ${esc(j.serial)}`:''}${j.tag?` | מס׳ ציוד ${esc(j.tag)}`:''}</div>
-  <p style="margin:8px 0 2px">אנו מתכבדים להגיש הצעת מחיר לביצוע העבודות הבאות:</p>
+  <p style="margin:8px 0 2px">${j.kind==='field'?'בהמשך לבדיקת הציוד באתר,':'בהמשך לפירוק ובדיקת הציוד במעבדתנו,'} הרינו להגיש את הצעתנו לביצוע העבודות הבאות:</p>
   <table>${R.join('')}</table>
   <div class="tot"><span>סה״כ:</span><span><b>${money(total)}</b> + מע״מ</span></div>
-  <div class="terms">${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):'30 יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
+  <div class="terms">חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):'30 יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
   <div class="sig"><div>אישור הלקוח – שם</div><div>חתימה וחותמת</div><div>תאריך</div></div>
   <div class="ft">${esc(c.company||'')}${c.phone?' · '+esc(c.phone):''}${c.email?' · '+esc(c.email):''}</div></body></html>`}
 function quoteDoc(j,logo){

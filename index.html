@@ -605,6 +605,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
 .bcq tr.bcsubh td{font-size:12px;color:var(--muted);padding-top:2px!important;padding-bottom:0!important;border:0!important}@media (max-width:760px){.bcq tr.bcsubh{display:none!important}}
 .approof{background:var(--paper2);border-radius:10px;padding:8px 12px;margin:8px 0}.apq{margin:0 0 6px;padding:6px 10px;border-inline-start:3px solid var(--green);background:var(--paper);border-radius:6px;white-space:normal}
 .urgsec>h2{color:var(--red)}.urgsec{border:2px solid var(--red);border-radius:16px;padding:12px 14px;background:var(--red-soft)}
+.wcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.wday{background:var(--card,#fff);border:1px solid var(--line,#e5e0dc);border-radius:10px;padding:8px;min-height:120px;display:flex;flex-direction:column;gap:6px}.wday h3{margin:0;font-size:14px}.wday.today{border:2px solid var(--accent,#771514)}.wday .sitem{width:100%}@media(max-width:900px){.wcal{grid-template-columns:1fr}.wday{min-height:0}}.plansec .plansub{margin:6px 0 12px}.plansec .plansub h3{margin:4px 0}.plansec .p-late h3{color:#b71c1c}.plansec .p-tom h3{color:#c75000}
 .todaysec{border-inline-start:4px solid var(--accent,#771514);padding-inline-start:10px}.todaysec h2{color:var(--accent,#771514)}
 </style>
 <style>.bcsteps{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
@@ -721,7 +722,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 11:02</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 11:33</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2098,6 +2099,7 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
     if(S.me.role==='worker')h+=`<div style="display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap"><input id="mineCust" type="search" dir="auto" autocomplete="off" value="${esc(S.mineCust||'')}" placeholder="🔍 חיפוש: מספר עבודה, לקוח, ציוד או דגם" aria-label="חיפוש" style="flex:1 1 240px">${cq?'<button class="btn small" data-mineclear>נקה</button>':''}</div>`;
     if(S.me.role!=='worker'){const AJ=S.jobs.filter(j=>ACTIVE.includes(j.stage));const cn=[...new Set([...AJ.map(j=>String(j.customer||'').trim()),...AJ.flatMap(j=>[j.model,...(j.units||[]).map(u=>u.model)]).map(x=>String(x||'').trim())].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
       h+=`<div style="display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap"><input id="mineCust" type="search" dir="auto" autocomplete="off" value="${esc(S.mineCust||'')}" placeholder="🔍 חיפוש לקוח, דגם או מספר עבודה" aria-label="חיפוש לקוח או דגם" style="max-width:360px;flex:1 1 240px">${cq?'<button class="btn small" data-mineclear>נקה</button>':''}</div>`}
+    if(S.me.role!=='worker'&&!cq)h+=planSection();
     if(S.me.role!=='worker'){const act=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&cm(j));
       const cnt=st=>act.filter(j=>st.includes(j.stage)).length;const EXEC=['in_work','ready','supply','field'];
       const K_IN=['התקבלו (לשיוך)',cnt(['intake']),'st:intake','r-manager'],K_INS=['בבדיקה',act.filter(j=>j.stage==='inspect'||inspVisit(j)).length,'st:inspect','r-worker'],K_Q=['להצעת מחיר',cnt(['quote_prep']),'st:quote_prep','r-office'],K_W=['ממתינות להזמנת לקוח',cnt(['quote_sent']),'st:quote_sent','r-office'],
@@ -2765,7 +2767,7 @@ function tabBodyOld(j){
     return `${stageTimeline(j)}${partsState(j)?`<p><span class="pill ${partsState(j).lvl}">${esc(partsState(j).label)}</span></p>`:''}<h3>תעדוף ושיוך</h3>
     <div class="grid">
       ${fld('דחיפות','urgency',{options:[['normal','רגיל – פירוק ובדיקה, ואז הצעת מחיר'],['high','דחוף – עם הצעת מחיר'],['critical','עבודה דחופה – ביצוע לפני הצעת מחיר']]})}
-      ${fld('אחראי / טכנאי','assignee',{options:teamO})}${S.me.role!=='worker'?fld('תאריך לביצוע (יופיע לטכנאי ב"להיום")','plan.start',{type:'date'}):(S.draft.plan&&S.draft.plan.start?`<div class="field"><label>תאריך לביצוע</label><div><b>${fmtD(S.draft.plan.start)}</b></div></div>`:'')}
+      ${fld('אחראי / טכנאי','assignee',{options:teamO})}${S.me.role!=='worker'?fld('תאריך לביצוע (יופיע לטכנאי ב"להיום")','plan.start',{type:'date'}):(S.draft.plan&&S.draft.plan.start?`<div class="field"><label>תאריך לביצוע</label><div><b>${fmtD(S.draft.plan.start)}</b> ${calBtn(S.draft)}</div></div>`:'')}${S.me.role!=='worker'&&planD(S.draft)?`<div class="field"><label>&nbsp;</label><div>${calBtn(S.draft)}</div></div>`:''}
       
       ${fld('סוג עבודה','kind',{options:Object.entries(KIND).filter(([k])=>k!=='rfq'||j.kind==='rfq')})}
       ${fld('תאריך קבלת עבודה','received',{type:'date'})}
@@ -4420,6 +4422,31 @@ function closeJobs(){return S.jobs.filter(j=>(j.stage==='invoice'||j.stage==='po
 function formJobs(){return S.jobs.filter(j=>j.stage==='quote_prep'||((j.stage==='invoice'||(j.kind==='supply'&&j.stage==='supply'))&&!quotedOk(j))).sort(sortJobs)}
 function withPrices(j){const x=clone(j);x.quote=x.quote||{items:[]};try{syncPriceItems(x)}catch(e){}return x}
 function formDoc(j0){const j=withPrices(j0);return j.kind==='supply'?supplyDoc(j):quoteDoc(j,_logo||'')}
+
+/* ---------- planned work: readiness, calendar link, week view ---------- */
+function locISO(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function addDaysISO(iso,n){const d=new Date(iso+'T12:00');d.setDate(d.getDate()+n);return locISO(d)}
+function planD(j){return (j.plan&&j.plan.start)||''}
+function planWarn(j){const w=[];if(!String(j.assignee||'').trim())w.push('אין טכנאי משויך');
+  if(!['inspect','in_work','field'].includes(j.stage))w.push('עוד לא נשלחה לטכנאי (שלב: '+ST[j.stage].label+')');
+  if(!(j.urgency==='critical'||logiOn(j,'noQuote')||j.noQuoteFirst)&&quotedOk(j)&&!closeChecks(j).order)w.push('אין הזמנה מהלקוח');
+  const op=(S.purchases||[]).filter(p=>p.jobId===j.id&&['requested','quoted','ordered'].includes(p.status));if(op.length)w.push(op.length===1?'פריט רכש אחד עוד לא הגיע':op.length+' פריטי רכש עוד לא הגיעו');return w}
+function calUrl(j){const d=planD(j);if(!d)return '';const e=j.plan&&j.plan.end&&j.plan.end>=d?j.plan.end:d;const f=x=>x.replace(/-/g,'');
+  const det=['עבודה '+j.no,custLine(j),eqLine(j),j.assignee?'טכנאי: '+j.assignee:'',location.origin+location.pathname].filter(Boolean).join('\n');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('עבודה '+j.no+' – '+(j.customer||''))+'&dates='+f(d)+'/'+f(addDaysISO(e,1))+'&details='+encodeURIComponent(det)+(j.siteAddress?'&location='+encodeURIComponent(j.siteAddress):'')}
+function calBtn(j){const u=calUrl(j);return u?`<a class="btn small" href="${esc(u)}" target="_blank" rel="noopener" title="פותח את Google Calendar עם אירוע מוכן. ביומן, אירוע של יום שלם מקבל בדרך כלל תזכורת יום לפני.">📅 הוסף ליומן</a>`:''}
+function planRow(j){const w=planWarn(j);return `<div class="formrow trow u-${esc(effUrg(j))}"><div><b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(eqLine(j)||KIND[j.kind]||'')} | ${esc(ST[j.stage].label)} | לביצוע ${esc(fmtD(planD(j)))}${j.assignee?' | '+esc(j.assignee):''}</div>${w.length?`<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">${w.map(x=>`<span class="pill late">⚠ ${esc(x)}</span>`).join('')}</div>`:'<div style="margin-top:4px"><span class="pill ok">✓ מוכנה לביצוע</span></div>'}</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small primary" data-open="${esc(j.id)}" data-opentab="${stageTab(j)}">פתח</button>${calBtn(j)}</div></div>`}
+function planSection(){const t=locISO(),tm=addDaysISO(t,1),wk=addDaysISO(t,7);const P=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&planD(j)&&planD(j)<=wk).sort((a,b)=>planD(a).localeCompare(planD(b))||sortJobs(a,b));if(!P.length)return '';
+  const late=P.filter(j=>planD(j)<=t),tom=P.filter(j=>planD(j)===tm),week=P.filter(j=>planD(j)>tm);
+  const sec=(cls,title,note,arr)=>arr.length?`<div class="plansub ${cls}"><h3>${title}<span class="num">${arr.length}</span></h3>${note?`<p class="note">${note}</p>`:''}<div class="formlist">${arr.map(planRow).join('')}</div></div>`:'';
+  return `<section class="group plansec"><h2>עבודות מתוכננות<span class="num">${P.length}</span></h2>${sec('p-late','היום / באיחור','',late)}${sec('p-tom','מחר','בדוק שכל עבודה מסומנת "מוכנה לביצוע". אם יש ⚠ – זה הזמן לסדר.',tom)}${sec('p-week','השבוע הקרוב','',week)}<p><button class="btn small" data-view="sched" data-schedweek="1">📅 לתצוגה השבועית ›</button></p></section>`}
+function renderWeek(){const off=S.schedOff||0;const t=locISO();const d0=new Date(t+'T12:00');d0.setDate(d0.getDate()-d0.getDay()+off*7);const days=[...Array(7)].map((_,i)=>{const d=new Date(d0);d.setDate(d0.getDate()+i);return locISO(d)});
+  const DN=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];const J=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&planD(j));
+  const on=(j,d)=>{const a=planD(j),e=j.plan&&j.plan.end&&j.plan.end>=a?j.plan.end:a;return d>=a&&d<=e};
+  const un=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&!planD(j)&&['approval','inspect','in_work','field'].includes(j.stage)).length;
+  return `<div class="toolbar flush" style="margin-bottom:10px"><button class="btn small" data-schedoff="-1">‹ שבוע קודם</button><button class="btn small" data-schedoff="0">השבוע</button><button class="btn small" data-schedoff="1">שבוע הבא ›</button><b style="margin-inline-start:8px">${fmtD(days[0])} – ${fmtD(days[6])}</b></div>
+  <div class="wcal">${days.map((d,i)=>{const js=J.filter(j=>on(j,d)).sort(sortJobs);return `<div class="wday ${d===t?'today':''}"><h3>${DN[i]} <span class="note">${fmtD(d)}</span></h3>${js.map(j=>{const w=planWarn(j);return `<button class="sitem u-${esc(j.urgency||'normal')}" data-open="${esc(j.id)}"><span class="rhead"><b class="num">${esc(j.no)}</b>${w.length?`<span class="pill late" title="${esc(w.join(' | '))}">⚠ ${w.length}</span>`:''}</span><span>${esc(j.customer||'')}</span><span class="note">${esc(eqLine(j))}</span><span class="row">${j.assignee?`<span class="pill">${esc(j.assignee)}</span>`:'<span class="pill none">בלי טכנאי</span>'}</span></button>`}).join('')||'<p class="note">—</p>'}</div>`}).join('')}</div>${un?`<p class="note">${un} עבודות אצל טכנאים בלי תאריך לביצוע – הן לא מופיעות ביומן.</p>`:''}`}
 function renderSched(main){
   const techs=(S.settings.team||[]).filter(t=>t.role==='worker'||t.role==='manager').map(t=>t.name);
   const jobs=filtered().filter(j=>['approval','in_work','inspect','field'].includes(j.stage));
@@ -4430,7 +4457,9 @@ function renderSched(main){
     <span>${esc(j.customer||'')}</span><span class="note">${esc(eqLine(j))}</span>
     <span class="row">${logiPills(j)}${j.stage==='approval'?(j.assignee?`<span class="pill">${esc(j.assignee)}</span>`:'<span class="pill none">בלי טכנאי</span>'):''}${p.start?`<span class="pill">${fmtD(p.start)}${p.end?' עד '+fmtD(p.end):''}</span>`:'<span class="pill none">לא תוזמן</span>'}${partsPill(j)}${j.urgency&&j.urgency!=='normal'?`<span class="pill ${j.urgency}">${URG[j.urgency].label}</span>`:''}</span></button>`};
   const waiting=jobs.filter(j=>j.stage==='approval'||!j.assignee).sort(sortP);
-  main.innerHTML=`<div class="pad">
+  const modeBar=`<div class="toolbar flush" style="margin-bottom:12px"><button class="btn small ${S.schedMode==='week'?'':'primary'}" data-schedmode="tech">לפי טכנאי</button><button class="btn small ${S.schedMode==='week'?'primary':''}" data-schedmode="week">📅 יומן שבועי</button></div>`;
+  if(S.schedMode==='week'){main.innerHTML=`<div class="pad">${modeBar}${renderWeek()}</div>`;return}
+  main.innerHTML=`<div class="pad">${modeBar}
     ${waiting.length?`<section class="group"><h2>ממתינות לשיפוץ<span class="num">${waiting.length}</span></h2><p class="note">אושרו על ידי הלקוח, או בלי טכנאי. פתח עבודה, בחר טכנאי ותאריכים ולחץ "אשר לעבודה".</p><div class="cards">${waiting.map(item).join('')}</div></section>`:''}
     <section class="group"><h2>סידור עבודה לפי טכנאי</h2>
     ${cols.length?`<div class="sched">${cols.map(t=>{const js=jobs.filter(j=>j.assignee===t&&j.stage!=='approval').sort(sortP);
@@ -5095,10 +5124,13 @@ if(d.perremind){S.tab='repair';openDrawer(d.perremind);openMsg('periodic');retur
   if(d.pnew!==undefined){openPurchase(null,d.pnew);return}
   if(t.hasAttribute('data-closedrawer')){closeDrawer();return}
   if(t.hasAttribute('data-close')){closeModal();return}
+  if(d.view&&d.schedweek){S.schedMode='week';S.schedOff=0}
   if(d.view){if($('#modalHost').innerHTML)closeModal();resetFilters();S.view=d.view;renderMain();window.scrollTo(0,0);return}
   if(t.id==='moreBtn'||t.id==='sideMore'){openMore();return}
   if(t.hasAttribute('data-clearstage')){S.fStage=null;renderMain();return}
   if(t.hasAttribute('data-mineclear')){S.mineCust='';renderMain();return}
+  if(d.schedmode){S.schedMode=d.schedmode;renderMain();return}
+  if(d.schedoff!=null){S.schedOff=d.schedoff==='0'?0:(S.schedOff||0)+num(d.schedoff);renderMain();return}
   if(t.dataset&&t.dataset.wtake){const j0=S.jobs.find(x=>x.id===t.dataset.wtake);if(!j0||j0.stage!=='intake'||String(j0.assignee||'').trim()){toast('העבודה כבר נלקחה');renderMain();return}const j=clone(j0);const tm=(S.settings.team||[]).find(x=>x.role==='worker'&&isMe(x.name));j.assignee=tm?tm.name:S.me.name;j.stage='inspect';j.stageLog=j.stageLog||[];j.stageLog.push({stage:'inspect',t:new Date().toISOString(),by:who()});addHist(j,'הטכנאי '+j.assignee+' לקח את העבודה לפירוק ובדיקה');saveJob(j);toast('העבודה שויכה אליך');setTimeout(()=>{openDrawer(j.id);S.tab='inspect';renderDrawer()},150);return}
   if(d.kpi){resetFilters();S.q=String(S.mineCust||'').trim();const qi=$('#q');if(qi)qi.value=S.q}
   if(d.kpi&&d.kpi.startsWith('st:')){const v=d.kpi.slice(3);if(v==='unassigned'){S.fStage={stages:['inspect','in_work','field'],label:'עבודות ללא טכנאי'};S.fAs='__none';S.view='list';renderMain();return}S.fStage=v==='inspect'?{stages:['inspect','field'],insp:true,label:'בבדיקה (בסדנה ובשטח, לפני הצעת מחיר)'}:v==='exec'?{stages:['in_work','ready','supply','field'],exec:true,label:'בביצוע (שיפוץ, שטח ואספקה)'}:v==='wbefore'?{stages:['quote_sent'],dlv:false,label:'ממתין להזמנת לקוח (לפני ביצוע עבודה)'}:v==='wafter'?{stages:['quote_sent'],dlv:true,label:'ממתין להזמנת לקוח – אחרי ביצוע עבודה'}:v==='obefore'?{stages:['quote_prep','in_work','ready','supply','field','inspect','intake'],dlv:false,ord:true,label:'הזמנת לקוח (לפני ביצוע)'}:v==='oafter'?{stages:['quote_prep'],dlv:true,ord:true,label:'הזמנת לקוח (אחרי ביצוע)'}:v==='qbefore'?{stages:['quote_prep'],dlv:false,label:'הצעות מחיר – לפני ביצוע'}:v==='qafter'?{stages:['quote_prep'],dlv:true,label:'הצעות מחיר – אחרי ביצוע/אספקה'}:{stage:v};S.view='list';renderMain();return}
@@ -6140,6 +6172,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798102979"></script>
+<script type="module" src="fb.js?v=1798104784"></script>
 </body>
 </html>

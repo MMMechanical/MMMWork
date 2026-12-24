@@ -722,7 +722,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 16:55</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 17:03</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2541,7 +2541,7 @@ function actionsFor0(j){
     case 'quote_prep':if(logiOn(j,'noQuote')&&!j.delivered&&j.kind!=='supply')return b('toWork','התחל שיפוץ (ללא הצעת מחיר)','primary')+b('quoteSent','שלח הצעה ללקוח')+b('inspDoc','טופס בדיקה');return (j.delivered&&closeChecks(j).price?b('toClose',closeChecks(j).order?'הצעה נרשמה, העבר לסגירה':'הצעה נרשמה, ממתין להזמנה','primary'):'')+b('quoteSent','שלח הצעה ללקוח',j.delivered&&closeChecks(j).price?'':'primary')+(j.kind!=='supply'?b('inspDoc','טופס בדיקה'):'')+(j.kind==='supply'&&!j.delivered?b('supplyNoQuote','סופק ללא הזמנה'):'');
     case 'quote_sent':return b('custApproved',j.delivered?'התקבלה הזמנה, העבר לסגירה':j.kind==='supply'?'הלקוח אישר, עבור לאספקה':'התקבלה הזמנה, העבר לטכנאי','primary')+b('custRejected','הלקוח דחה','danger')+b('backQuote','החזר לתיקון ההצעה');
     case 'approval':return b('mgrApprove','אשר לעבודה','primary')+b('backQuote','החזר למשרד');
-    case 'in_work':return b('workDone','העבודה הסתיימה','primary');
+    case 'in_work':return (dnList(j).length?b('shipped','העבודה הסתיימה ונמסרה ללקוח'+nextLbl(j),'primary'):b('signDn','העבודה הסתיימה – הפק תעודת משלוח','primary')+b('extDn','רשום תעודה קיימת'))+b('workDone','הסתיימה, עוד לא נמסרה (ממתין לאיסוף/משלוח)');
     case 'ready':return b('shipped',(logiOn(j,'fieldInstall')?'הותקן אצל הלקוח':logiOn(j,'custPickup')?'נאסף ע״י הלקוח':'נשלח ללקוח')+nextLbl(j),'primary')+b('extDn','רשום תעודת משלוח')+b('signDn','הפק תעודה מהתוכנה');
     case 'supply':return dnList(j).length?b('supplied',closeChecks(j).price?'יש תעודה, העבר לסגירה':'יש תעודה, העבר להצעת מחיר','primary')+b('extDn','רשום עוד תעודה'):b('supplied','סמן כסופק ללקוח','primary')+b('extDn','רשום תעודת משלוח')+b('signDn','הפק תעודה מהתוכנה');
     case 'post_quote':case 'invoice':return b('invoiced','סגור עבודה','primary')+(closeChecks(j).price?'':b('sendQuote','שלח הצעת מחיר ללקוח'));
@@ -6177,6 +6177,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798124146"></script>
+<script type="module" src="fb.js?v=1798124592"></script>
 </body>
 </html>

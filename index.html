@@ -4759,22 +4759,23 @@ function custQuoteDoc(j,logo){const c=S.settings||{},q=j.quote||{};const items=(
   const P=i=>String(i.pid||''),amt=a=>a.reduce((s,i)=>s+(num(i.qty)||1)*num(i.price),0);
   const isRem=i=>/^(lg|wd:f):fieldRemove$/.test(P(i))||P(i)==='lg:fieldRemove',isIns=i=>['lg:fieldInstall','wd:f:fieldInstall','wd:f:test'].includes(P(i)),isCab=i=>/^w:\d+:cable$/.test(P(i));
   const rem=items.filter(isRem),ins=items.filter(isIns),cab=items.filter(isCab),ref=items.filter(i=>!isRem(i)&&!isIns(i)&&!isCab(i));
-  const base=ref.find(i=>/^rp:\d+:base$/.test(P(i)));const inc=ref.filter(i=>i!==base&&P(i)!=='labor').map(i=>cqClean(i.desc)).filter(Boolean);
+  const base=ref.find(i=>/^rp:\d+:base$/.test(P(i)));const inc=ref.filter(i=>i!==base&&P(i)!=='labor'&&cqClean(i.desc));
   const subj=unitsOf(j).map(U=>[U.equipType==='טבולה'?'משאבה טבולה':(eqName(U)||'ציוד'),U.maker,U.model,U.kw?String(U.kw).replace(/\s*kw/i,'kW'):''].filter(Boolean).join(' ')).join(' ; ');
   const no=q.extNo||j.no;const dt=fmtD(q.date||today());const da=Math.round(discAmt(j));const total=Math.round(sumQuote(j));
   const row=(t,v,sub)=>`<tr><td class="d">${t}${sub||''}</td><td class="p">${v!=null?money(Math.round(v)):''}</td></tr>`;
   let n=0;const R=[];
-  if(rem.length)R.push(row(`${++n}. ${esc(cqClean(rem[0].desc))}`,amt(rem)));
-  if(ref.length)R.push(row(`${++n}. <b>${esc(base?cqClean(base.desc):(j.kind==='field'?'טיפול בשטח':'שיפוץ')+' – '+subj)}</b>, הכולל:`,amt(ref),inc.length?`<ul>${inc.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:''));
-  cab.forEach(i=>R.push(row(`${++n}. ${esc(cqClean(i.desc))}`,amt([i]))));
-  if(ins.length)R.push(row(`${++n}. ${esc(ins.map(i=>cqClean(i.desc)).join(', '))}`,amt(ins)));
+  if(rem.length)R.push(row(esc(cqClean(rem[0].desc)),amt(rem)));
+  if(ref.length||cab.length){R.push(row(`<b>${esc(base?cqClean(base.desc):(j.kind==='field'?'טיפול בשטח':'שיפוץ')+' – '+subj)}</b>, הכולל:`,amt(ref)));
+    const subs=[...inc];cab.forEach(c0=>{const ix=subs.findIndex(i=>/assembly$/.test(P(i)));if(ix>=0)subs.splice(ix,0,c0);else subs.push(c0)});
+    subs.forEach(i=>R.push(`<tr class="sub"><td class="d">• ${esc(cqClean(i.desc))}</td><td class="p">${isCab(i)?money(Math.round(amt([i]))):''}</td></tr>`))}
+  if(ins.length)R.push(row(esc(ins.map(i=>cqClean(i.desc)).join(', ')),amt(ins)));
   if(da>0)R.push(row('הנחה',-da));
   return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>הצעת מחיר ${esc(no)} – ${esc(j.customer||'')}</title>
   <style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:14px;margin:0 auto;max-width:182mm;line-height:1.55}
   .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #771514;padding-bottom:10px;margin-bottom:14px}.hd img{height:78px}.hd .co{font-size:12px;color:#333;line-height:1.6}.hd .co b{font-size:16px;color:#771514}
   .meta{display:flex;justify-content:space-between;gap:16px;margin-bottom:12px}.meta div{line-height:1.7}.ttl{font-size:22px;font-weight:bold;color:#771514;margin:6px 0 2px}
   .subj{font-size:15px;margin:10px 0 4px}.subj b{text-decoration:underline}
-  table{width:100%;border-collapse:collapse;margin-top:8px}td{vertical-align:top;padding:6px 0}td.p{width:130px;text-align:left;font-weight:bold;white-space:nowrap}ul{margin:4px 0 0;padding-inline-start:26px;font-weight:normal}ul li{padding:1px 0}
+  table{width:100%;border-collapse:collapse;margin-top:8px}td{vertical-align:top;padding:6px 0}td.p{width:130px;text-align:left;font-weight:bold;white-space:nowrap}tr.sub td{padding:1px 0}tr.sub td.d{padding-inline-start:22px}tr.sub td.p{font-weight:normal}ul{margin:4px 0 0;padding-inline-start:26px;font-weight:normal}ul li{padding:1px 0}
   .tot{margin-top:12px;border-top:2px solid #771514;padding-top:10px;display:flex;justify-content:space-between;font-size:17px}.tot b{font-size:20px;color:#771514}
   .terms{margin-top:14px;font-size:13px;color:#333}.sig{display:flex;gap:30px;margin-top:46px}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;font-size:12px}.ft{margin-top:26px;font-size:11px;color:#777;text-align:center}</style></head><body>
   <div class="hd"><div class="co"><b>${esc(c.company||'')}</b><br>${[c.address,c.phone&&'טל׳ '+c.phone].filter(Boolean).map(esc).join(' | ')}<br>${[c.email,c.taxId&&'ח.פ '+c.taxId].filter(Boolean).map(esc).join(' | ')}</div>${logo?`<img src="${logo}" alt="">`:''}</div>

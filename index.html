@@ -605,6 +605,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
 .bcq tr.bcsubh td{font-size:12px;color:var(--muted);padding-top:2px!important;padding-bottom:0!important;border:0!important}@media (max-width:760px){.bcq tr.bcsubh{display:none!important}}
 .approof{background:var(--paper2);border-radius:10px;padding:8px 12px;margin:8px 0}.apq{margin:0 0 6px;padding:6px 10px;border-inline-start:3px solid var(--green);background:var(--paper);border-radius:6px;white-space:normal}
 .urgsec>h2{color:var(--red)}.urgsec{border:2px solid var(--red);border-radius:16px;padding:12px 14px;background:var(--red-soft)}
+.drawer.wk .wbar{position:sticky;bottom:0;z-index:6;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--card,#fff);border-top:1px solid var(--line,#e5e0dc);padding:10px 12px;margin-top:8px}.drawer.wk .wbar .btn.primary{flex:1 1 200px;min-height:48px;font-size:16px}@media(min-width:761px){.drawer.wk .wbar{display:none}}@media(max-width:760px){.drawer.wk .nextbox .actions{display:none}.drawer.wk .dhead .camhead{display:none}}.tcmini .tcb{display:flex;flex-direction:column;gap:2px}.tcmini .tcb b{font-size:16px}
 .oacts{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.oact{display:flex;gap:10px;align-items:center}.oact>.num{margin-inline-start:auto;font-size:26px}
 .wcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.wday{background:var(--card,#fff);border:1px solid var(--line,#e5e0dc);border-radius:10px;padding:8px;min-height:120px;display:flex;flex-direction:column;gap:6px}.wday h3{margin:0;font-size:14px}.wday.today{border:2px solid var(--accent,#771514)}.wday .sitem{width:100%}@media(max-width:900px){.wcal{grid-template-columns:1fr}.wday{min-height:0}}.plansec .plansub{margin:6px 0 12px}.plansec .plansub h3{margin:4px 0}.plansec .p-late h3{color:#b71c1c}.plansec .p-tom h3{color:#c75000}
 .todaysec{border-inline-start:4px solid var(--accent,#771514);padding-inline-start:10px}.todaysec h2{color:var(--accent,#771514)}
@@ -723,7 +724,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 17:06</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 17:16</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1465,10 +1466,12 @@ function mgrGrid(mine){S.mgrF=S.mgrF||'';const st=[...new Set(mine.map(j=>j.stag
   <div class="mside"><section class="dcard"><h3>איפה העבודות עכשיו</h3>${gc.map(([l,ss,n])=>`<button class="hbar hbtn" data-kpi="${ss.length===1?'st:'+ss[0]:ss.includes('in_work')?'st:exec':'st:'+ss[0]}"><span>${l}</span><span class="tr"><span class="fl" style="display:block;width:${Math.round(n/gm*100)}%"></span></span><span class="vl num">${n}</span></button>`).join('')}<p style="margin:8px 0 0"><button class="linkbtn" data-view="board">ללוח העבודה המלא</button></p></section>
   ${techs.length?`<section class="dcard"><h3>עומס טכנאים</h3>${load.map(([n,c])=>`<div class="tload"><span class="avatar sm" aria-hidden="true">${esc(String(n).charAt(0))}</span><span>${esc(n)}</span><span class="dots" aria-label="${c} עבודות פתוחות">${[...Array(Math.max(4,Math.min(8,c)))].map((_,i)=>`<i class="${i<c?(c>=5?'hi':'on'):''}"></i>`).join('')}</span><b class="num">${c}</b></div>`).join('')}<p class="note" style="margin:6px 0 0">עבודות פתוחות בפירוק, בעבודה ובשטח</p></section>`:''}</div></div>`}
 function workerSoon(){return S.jobs.filter(j=>(['intake','approval','supply'].includes(j.stage)||(['quote_prep','quote_sent'].includes(j.stage)&&(closeChecks(j).order||logiOn(j,'noQuote'))))&&j.assignee&&(!S.me.name||isMe(j.assignee))&&!j.delivered&&!dnList(j).length&&!(j.stageLog||[]).some(l=>['in_work','ready','field'].includes(l.stage))).sort(sortJobs)}
-function techCard(j){const eu=effUrg(j);const c=ctaFor(j)||'פתח';const loc=[j.kind==='field'&&j.siteAddress?j.siteAddress:'',tagLine(j)?'מיקום: '+tagLine(j):'',j.plan&&j.plan.start?'לביצוע: '+fmtD(j.plan.start):'',j.plan&&j.plan.end?'יעד: '+fmtD(j.plan.end):'',j.received?'התקבלה: '+fmtD(j.received):''].filter(Boolean).join(' | ');
-  return `<article class="tcard ${eu==='critical'?'hot':''}"><div class="tch"><span class="pill st">${esc(ST[j.stage].label)}</span>${eu!=='normal'?`<span class="pill ${eu}">${esc(URG[eu].label)}</span>`:''}<span class="tno num">${esc(j.no)}</span></div>${j.assignee?`<span class="note">${isMe(j.assignee)?'<b>משויך אליך</b>':'אצל '+esc(j.assignee)}</span>`:'<span class="note">לא משויך</span>'}
-    <div class="tcb"><b>${esc(custLine(j))}</b><span>${esc(eqLine(j)||KIND[j.kind]||'')}${j.serial?' | מס״ד '+esc(j.serial):''}</span>${loc?`<span class="note">${esc(loc)}</span>`:''}</div>
-    <div class="tca">${bigCam(j,'')}<button class="btn primary big" data-open="${esc(j.id)}" data-opentab="${stageTab(j)}">${esc(c)}</button></div></article>`}
+function fieldLinks(j){if(j.kind!=='field'&&!j.siteAddress)return '';const ad=String(j.siteAddress||(custOf(j)||{}).address||'').trim();const ph=String(j.siteMgrPhone||j.phone||'').replace(/[^\d+]/g,'');if(!ad&&!ph)return '';
+  return `<div class="flinks" style="display:flex;gap:8px;margin:6px 0">${ad?`<a class="btn small" href="https://waze.com/ul?q=${encodeURIComponent(ad)}&navigate=yes" target="_blank" rel="noopener">🧭 ניווט</a>`:''}${ph?`<a class="btn small" href="tel:${esc(ph)}">📞 חייג${j.siteMgr||j.contact?' ל'+esc(j.siteMgr||j.contact):''}</a>`:''}</div>`}
+function techCard(j){const eu=effUrg(j);const c=ctaFor(j)||'פתח';const td=todoNow(j);const pd=(j.plan&&j.plan.start)||'';
+  const sub=[j.kind==='field'&&j.siteAddress?'📍 '+j.siteAddress:'',pd&&pd>locISO()?'לביצוע '+fmtD(pd):''].filter(Boolean).join(' | ');
+  return `<article class="tcard tcmini ${eu==='critical'?'hot':''}"><div class="tcb"><b><span class="num">${esc(j.no)}</span> ${esc(custLine(j))}${eu!=='normal'?` <span class="pill ${eu}">${esc(URG[eu].label)}</span>`:''}</b><span>${esc(eqLine(j)||KIND[j.kind]||'')}</span>${td?`<span style="color:var(--accent2,#185FA5)">${esc(td)}</span>`:''}${sub?`<span class="note">${esc(sub)}</span>`:''}</div>
+    <div class="tca"><button class="btn primary big" data-open="${esc(j.id)}" data-opentab="${stageTab(j)}">${esc(c)}</button></div></article>`}
 function eqSpecLine(j){
   if(j.kind==='supply'){const KP=kitPairs(j);const S0=j.supplied||[];const L=S0.map((r,i)=>({r,i})).filter(({r,i})=>String(r.desc||'').trim()&&!(i in KP)).map(({r,i})=>{const m=Object.entries(KP).find(([mi,pi])=>num(pi)===i);return (num(r.qty)>1?r.qty+' × ':'')+r.desc+(m?' + '+S0[num(m[0])].desc:'')});
     return L.length?L.slice(0,4).join(' • ')+(L.length>4?` • ועוד ${L.length-4}`:''):''}
@@ -2619,12 +2622,12 @@ function renderDrawer(keepScroll){if(S.tab==='repair')S.tab='inspect';
   const own=ST[j.stage].role?`<div class="now"><span class="nowst">שלב: <b>${esc(ST[j.stage].label)}</b> | אצל: <b>${ROLES[ST[j.stage].role]}</b>${ST[j.stage].role==='worker'&&j.assignee?' ('+esc(j.assignee)+')':''}</span>${todoNow(j)?`<div class="todonow">מה צריך עכשיו: <b>${esc(todoNow(j))}</b></div>`:''}${officeQuick(j)}</div>`:'';
   {const nt=mapTab(j,S.tab);if(nt!==S.tab){if(['purch','log','supitems'].includes(S.tab))S._scrollTo=S.tab;S.tab=nt}}const tabs=tabsFor();if(!tabs.some(t=>t[0]===S.tab))S.tab='details';
   const _dh=`<div class="scrim" data-closedrawer></div>
-  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dno">
+  <aside class="drawer ${S.me.role==='worker'?'wk':''}" role="dialog" aria-modal="true" aria-labelledby="dno">
     <div class="dhead">
       <div class="dtop"><div class="no num" id="dno">${esc(j.no)}</div>
         <div class="title"><div>${esc(custLine(j))}${effUrg(j)!=='normal'?` <span class="pill ${effUrg(j)}">${esc(URG[effUrg(j)].label)}</span>`:''}${closeChecks(j).order&&String(j.custRef||'').trim()?` <span class="pill okp">יש הזמנה ${esc(j.custRef)}</span>`:''}</div><small>${esc(eqLine(j))}${j.tag?' | מס׳ ציוד '+esc(ISO(j.tag)):''}${j.serial?' | מס״ד '+esc(ISO(j.serial)):''} | ${KIND[j.kind]}${(()=>{const k=unitKey(j);const n=k?unitJobs(k).length:0;return n>1?` | <button class="linkbtn" data-unit="${esc(k)}">היסטוריית הציוד (${n} עבודות)</button>`:''})()}${S.me.role!=='worker'&&custOf(j)?` | <button class="linkbtn" data-custopen="${esc(custOf(j).id)}">כרטיס לקוח</button>`:''}</small></div>
         ${bigCam(j)}${S.me.role!=='worker'?'<button class="btn small" data-act="fullDoc">טופס תיקון</button>':''}${S.me.role!=='worker'?'<button class="btn small danger" data-act="delete" aria-label="מחק עבודה" title="מחק עבודה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></button>':''}<button class="btn small" data-closedrawer>סגור</button></div>
-      <div class="stagebar steps">${bar}</div><div class="nextbox">${own}
+      ${fieldLinks(j)}<div class="stagebar steps">${bar}</div><div class="nextbox">${own}
       <div class="actions">${actionsFor(j)}
         ${S.me.role!=='worker'&&(j.stageLog||[]).length>1&&ST[j.stage].role?`<button class="btn small" data-act="undoStage" title="החזר לשלב הקודם">↶ חזור ל${esc(ST[(j.stageLog[j.stageLog.length-2]||{}).stage]?ST[j.stageLog[j.stageLog.length-2].stage].label:'שלב קודם')}</button>`:''}
         ${S.me.role==='manager'?`<select id="stageSel" aria-label="העבר לשלב" class="btn small">${Object.entries(ST).filter(([k])=>k===j.stage||!["approval","post_quote"].includes(k)).map(([k,v])=>`<option value="${k}" ${k===j.stage?'selected':''}>${k===j.stage?'שלב: ':'העבר ל: '}${v.label}</option>`).join('')}</select>`:''}
@@ -2632,6 +2635,7 @@ function renderDrawer(keepScroll){if(S.tab==='repair')S.tab='inspect';
       <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${S.tab===k}" data-tab="${k}">${l}</button>`).join('')}</div>
     </div>
     <div class="dbody">${tabBody(j)}</div>
+    ${S.me.role==='worker'&&ST[j.stage].role?`<div class="wbar">${actionsFor(j)}${bigCam(j)}</div>`:''}
   </aside>`;
   const host=$('#drawerHost');if(keepScroll&&host._lastH===_dh&&host.firstChild)return;
   host.innerHTML=_dh;host._lastH=_dh;
@@ -6181,6 +6185,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798124802"></script>
+<script type="module" src="fb.js?v=1798125369"></script>
 </body>
 </html>

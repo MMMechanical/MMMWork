@@ -3004,6 +3004,7 @@ async function doAct(a){
       if(!(await ask(`להחזיר את עבודה ${j.no} מ"${ST[cur].label}" ל"${ST[prev].label}"?`+(autoP.length?` ${autoP.length} בקשות רכש שנפתחו אוטומטית יבוטלו.`:''),'החזר')))return;
       autoP.forEach(p0=>{const p=clone(p0);p.status='cancelled';p.notes=[p.notes,'בוטל בהחזרת שלב'].filter(Boolean).join(' | ');savePurchase(p)});
       j.stageLog=log.slice(0,-1);j.stage=prev;addHist(j,`הוחזר מ"${ST[cur].label}" ל"${ST[prev].label}"`);clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));S.tab=stageTab(j);renderDrawer();toast('העבודה הוחזרה לשלב הקודם');break;}
+    case 'custQuote':flushSave();try{syncPriceItems(j)}catch(e){}logoData().then(lg=>openDocView('הצעת מחיר ללקוח – עבודה '+j.no,custQuoteDoc(j,lg),'הצעת-מחיר-'+(j.quote&&j.quote.extNo||j.no)+'.html'));break;
     case 'fullDoc':flushSave();openDocView('טופס תיקון – עבודה '+j.no,fullDoc(j),'טופס-תיקון-'+j.no+'.html');break;
     case 'inspDoc':flushSave();openDocView('טופס בדיקה – עבודה '+j.no,inspDoc(withPrices(j)),'טופס-בדיקה-'+j.no+'.html');break;
     case 'extDn':openExtDn();break;
@@ -4476,11 +4477,11 @@ const RP_PROF={
 function rpKey(j,U){U=U||j;const t=String(U.equipType||j.equipType||''),sub=String(U.equipSub||'');const k=j.kind==='field'?'field':j.kind==='shop'?'shop':'';if(!k)return '';
   const ty=t==='טבולה'||/טבול/.test(sub)?'sub':t==='משאבה'?'cen':t==='מנוע חשמלי'?'mot':'';const key=ty&&ty+'_'+k;return RP_PROF[key]?key:''}
 function rpCfg(key){if(!key)return null;const d=RP_PROF[key];const s=((S.settings||{}).rprice||{})[key]||{};return {key,label:d.label,work:s.work||d.work,items:s.items||d.items,add:s.add||d.add,incl:!!s.incl,tiers:(s.tiers||[]).filter(t=>num(t.kw)>0).sort((a,b)=>num(a.kw)-num(b.kw))}}
-function kwNum(v){const m=String(v||'').replace(',','.').match(/[\d.]+/);if(!m)return 0;const n=parseFloat(m[0]);return /hp|כ״ס|כ"ס/i.test(String(v))&&!/kw/i.test(String(v))?Math.round(n*0.746*100)/100:n}
+function kwNum(v){const m=String(v||'').replace(',','.').match(/[\d.]+/);if(!m)return 0;const n=parseFloat(m[0]);return /hp|כ״ס|כ"ס|כס/i.test(String(v))&&!/kw/i.test(String(v))?Math.round(n*0.746*100)/100:n}
 function rpTier(cfg,kw){if(!cfg||!cfg.tiers.length||!(kw>0))return null;return cfg.tiers.find(t=>kw<=num(t.kw))||null}
 function rpNewMotor(U){return ((U.wo||{}).xp||[]).some(r=>r.t==='מנוע חשמלי'&&String(r.d||'').trim())}
 function rpLines(j){const out=[];unitsOf(j).forEach((U,ui)=>{const cfg=rpCfg(rpKey(j,U));if(!cfg)return;const kw=kwNum(U.kw);const t=rpTier(cfg,kw);if(!t||!(num(t.base)>0))return;const w=U.wo||{};const px=unitsOf(j).length>1?(ui+1)+'. ':'';
-  out.push({pid:'rp:'+ui+':base',desc:px+cfg.work+' '+kw+'kW'+(cfg.incl?' (כולל חלקים רגילים)':''),price:num(t.base),incl:cfg.incl,ui});
+  const kwT=/hp|כ״ס|כ"ס|כס/i.test(String(U.kw))&&!/kw/i.test(String(U.kw))?String(U.kw).replace(',','.').match(/[\d.]+/)[0]+' כ״ס':kw+'kW';out.push({pid:'rp:'+ui+':base',desc:px+cfg.work+' '+kwT+(cfg.incl?' (כולל חלקים רגילים)':''),price:num(t.base),incl:cfg.incl,ui});
   cfg.add.forEach(k=>{const on=k==='newMotor'?rpNewMotor(U):!!(w.c&&w.c[k]);const v=num((t.add||{})[k]);if(on&&v>0)out.push({pid:'rp:'+ui+':'+k,desc:px+((WO_ALL.some(x=>x[0]===k)&&qWoDesc(U,k))||RP_ADDL[k]||k),price:v,ui})})});return out}
 function rpSync(j){j.quote=j.quote||{};let items=j.quote.items=j.quote.items||[];const L=rpLines(j);
   j.quote.items=items=items.filter(i=>!String(i.pid||'').startsWith('rp:')||i.manual||L.some(l=>l.pid===i.pid));
@@ -4499,7 +4500,7 @@ function qBuild(j){let items=j.quote.items;const multi=unitsOf(j).length>1;const
   j.quote.items=items=items.filter(i=>!String(i.pid||'').startsWith('wd:')||i.manual||want.some(x=>x.pid===i.pid));
   want.forEach(x=>{let it=items.find(i=>i.pid===x.pid);if(!it){it={pid:x.pid,sec:x.sec,desc:x.desc,qty:1,price:''};items.push(it)}if(!it.manual){it.desc=x.desc;it.price=''}});
   items.forEach(i=>{const m=String(i.pid||'').match(/^w:(\d+):(.+)$/);if(m&&!i.manual){const U=unitsOf(j)[num(m[1])];if(U){const d=qWoDesc(U,m[2]);if(d)i.desc=(multi?(num(m[1])+1)+'. ':'')+d}}});
-  const ord=k=>{const i=Q_ORD.indexOf(k);return i>=0?i+1:k.startsWith('p:')?500:k.startsWith('x:')?600:700};
+  const ord=k=>{const i=Q_ORD.indexOf(k);return i>=0?i+1:k.startsWith('p:')?Q_ORD.indexOf('oil')+1.5:k.startsWith('x:')?Q_ORD.indexOf('oil')+1.6:700};
   const key=i=>{const p=String(i.pid||'');let m;if(p==='lg:fieldRemove'||p==='wd:f:fieldRemove')return [-1,0,0];if(p==='lg:fieldInstall'||p==='wd:f:fieldInstall')return [990,0,0];if(p==='wd:f:test')return [991,0,0];if(p==='lg:laserAlign')return [0,1,ord('laserAlign')];if(p==='lg:urgentShip')return [0,1,ord('transport')];if(m=p.match(/^rp:(\d+):base$/))return [num(m[1]),0,0];if(m=p.match(/^(?:w|wd|rp):(\d+):(.+)$/))return [num(m[1]),1,ord(m[2])];if(p==='labor')return [900,0,0];if(p.startsWith('lg:'))return [901,0,0];if(p==='disc')return [999,0,0];return [950,0,0]};
   const idx=new Map(items.map((i,n)=>[i,n]));items.sort((a,b)=>{const A=key(a),B=key(b);for(let n=0;n<3;n++)if(A[n]!==B[n])return A[n]-B[n];return idx.get(a)-idx.get(b)})}
 function rpHasBase(j){return rpLines(j).some(l=>/:base$/.test(l.pid))}
@@ -4752,6 +4753,28 @@ async function logoData(){
   return _logo;
 }
 function bd(t){const s=String(t??''),re=/([A-Za-z0-9Ø][A-Za-z0-9Ø\-.\/×x ]*[A-Za-z0-9])/g;let o='',i=0,m;while((m=re.exec(s))){o+=esc(s.slice(i,m.index))+'<bdi>'+esc(m[1])+'</bdi>';i=m.index+m[1].length}return o+esc(s.slice(i))}
+
+function cqClean(t){return String(t||'').replace(/\s*\+\s*מושב[^,|]*/g,'').replace(/\s*\(כולל חלקים רגילים\)/g,'').replace(/^\d+\.\s*/,'').trim()}
+function custQuoteDoc(j,logo){const c=S.settings||{},q=j.quote||{};const items=(q.items||[]).filter(i=>i.pid!=='disc'&&String(i.desc||'').trim()&&i.pid!=='labor');
+  const total=Math.round(sumQuote(j));const multi=unitsOf(j).length>1;const U0=j;const kw=kwNum(U0.kw);
+  const subj=unitsOf(j).map(U=>[U.equipType==='טבולה'?'משאבה טבולה':(eqName(U)||'ציוד'),U.maker,U.model,U.kw?String(U.kw).replace(/\s*kw/i,'kW'):''].filter(Boolean).join(' ')).join(' ; ');
+  const lines=items.filter(i=>!/^rp:\d+:base$/.test(String(i.pid||''))).map(i=>cqClean(i.desc)).filter(Boolean);const no=q.extNo||j.no;const dt=fmtD(q.date||today());
+  return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>הצעת מחיר ${esc(no)} – ${esc(j.customer||'')}</title>
+  <style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:14px;margin:0 auto;max-width:182mm;line-height:1.55}
+  .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #771514;padding-bottom:10px;margin-bottom:14px}.hd img{height:78px}.hd .co{font-size:12px;color:#333;line-height:1.6}.hd .co b{font-size:16px;color:#771514}
+  .meta{display:flex;justify-content:space-between;gap:16px;margin-bottom:12px}.meta div{line-height:1.7}.ttl{font-size:22px;font-weight:bold;color:#771514;margin:6px 0 2px}
+  .subj{font-size:15px;margin:10px 0 4px}.subj b{text-decoration:underline}ol{margin:6px 0 0;padding-inline-start:22px}ol li{padding:2px 0}
+  .tot{margin-top:16px;border-top:2px solid #771514;padding-top:10px;display:flex;justify-content:space-between;font-size:17px}.tot b{font-size:20px;color:#771514}
+  .terms{margin-top:14px;font-size:13px;color:#333}.sig{display:flex;gap:30px;margin-top:46px}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;font-size:12px}.ft{margin-top:26px;font-size:11px;color:#777;text-align:center}</style></head><body>
+  <div class="hd"><div class="co"><b>${esc(c.company||'')}</b><br>${[c.address,c.phone&&'טל׳ '+c.phone].filter(Boolean).map(esc).join(' | ')}<br>${[c.email,c.taxId&&'ח.פ '+c.taxId].filter(Boolean).map(esc).join(' | ')}</div>${logo?`<img src="${logo}" alt="">`:''}</div>
+  <div class="meta"><div><div class="ttl">הצעת מחיר מס׳ ${esc(no)}</div>תאריך: ${dt}</div><div style="text-align:left">לכבוד: <b>${esc(j.customer||'')}</b>${j.site?'<br>'+esc(j.site):''}${j.contact?'<br>לידי: '+esc(j.contact):''}</div></div>
+  <div class="subj">הנדון: <b>${j.kind==='field'?'טיפול בשטח':'שיפוץ'} – ${esc(subj)}</b>${j.serial?` | מס״ד ${esc(j.serial)}`:''}${j.tag?` | מס׳ ציוד ${esc(j.tag)}`:''}</div>
+  <p style="margin:8px 0 2px">אנו מתכבדים להגיש הצעת מחיר לביצוע העבודות הבאות:</p>
+  <ol>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ol>
+  <div class="tot"><span>מחיר לכל העבודה:</span><span><b>${money(total)}</b> + מע״מ</span></div>
+  <div class="terms">${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):'30 יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
+  <div class="sig"><div>אישור הלקוח – שם</div><div>חתימה וחותמת</div><div>תאריך</div></div>
+  <div class="ft">${esc(c.company||'')}${c.phone?' · '+esc(c.phone):''}${c.email?' · '+esc(c.email):''}</div></body></html>`}
 function quoteDoc(j,logo){
   const c=S.settings,q=j.quote||{};const ck=v=>v?'☑':'☐';
   const eqTypes=['משאבה','טבולה','גיר','מפוח','צנטריפוגה','דיקנטר','מערבל','מנוע חשמלי'];
@@ -6038,7 +6061,7 @@ function openSimilarQuotes(){const j=S.draft;if(!j)return;const L=similarQuotes(
       addHist(j,'נוספו להצעה '+picks.length+' שורות מעבודות קודמות');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));h.remove();renderDrawer(true);toast(picks.length+' שורות נוספו להצעה')}});
 }
 function quoteHistBtn(){const j=S.draft;if(!j||S.tab!=='quote'||S.me.role==='worker')return;const host=$('#drawerHost .dbody');if(!host||host.querySelector('.sqbar'))return;
-  const el=document.createElement('div');el.className='sqbar';el.innerHTML='<button class="btn" type="button" data-sqopen>💡 מחירים מעבודות דומות</button>';host.prepend(el)}
+  const el=document.createElement('div');el.className='sqbar';el.innerHTML=(j.kind!=='supply'?'<button class="btn primary" type="button" data-act="custQuote">📄 הצעת מחיר ללקוח</button> ':'')+'<button class="btn" type="button" data-sqopen>💡 מחירים מעבודות דומות</button>';host.prepend(el)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-sqopen]')){e.preventDefault();e.stopPropagation();openSimilarQuotes()}},true);
 
 /* ---------- manual search (manager) + manual links for everyone ---------- */

@@ -722,7 +722,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 11:46</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 12:20</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2479,6 +2479,9 @@ function flushSave(){if(saveTimer){clearTimeout(saveTimer);saveTimer=null;saveJo
 function getP(o,p){return p.split('.').reduce((a,k)=>a==null?undefined:a[k],o)}
 function setP(o,p,v){const ks=p.split('.');let a=o;ks.slice(0,-1).forEach(k=>{if(a[k]==null||typeof a[k]!=='object')a[k]={};a=a[k]});a[ks[ks.length-1]]=v}
 
+function officeQuick(j){if(S.me.role!=='office')return '';const q=(k,l,path)=>{const v=getP(j,path)??'';return `<div class="field" style="margin:0;min-width:120px;flex:1 1 130px"><label for="qb_${k}" style="font-size:12px">${l}</label><input id="qb_${k}" data-f="${path}" value="${esc(v)}" dir="ltr" inputmode="numeric" style="padding:6px 8px"></div>`};
+  const dns=dnList(j).map(d=>d.no).filter(Boolean);
+  return `<div class="oquick" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.15)">${q('qno','מס׳ הצעה (משרדית)','quote.extNo')}${q('po','מס׳ הזמנת לקוח','custRef')}<div class="field" style="margin:0;min-width:120px;flex:1 1 130px"><label style="font-size:12px">תעודות משלוח</label><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${dns.length?dns.map(n=>`<span class="pill ok">${esc(n)}</span>`).join(''):'<span class="note">אין</span>'}<button type="button" class="btn small" data-act="extDn">+ תעודה</button></div></div>${q('inv','מס׳ חשבונית','invoiceNo')}</div>`}
 function fld(label,path,opt={}){
   const v=getP(S.draft,path)??'';const id='f_'+path.replace(/\./g,'_');
   let input;
@@ -2607,7 +2610,7 @@ function renderDrawer(keepScroll){if(S.tab==='repair')S.tab='inspect';
     const lg=(j.stageLog||[]).find(x=>st.includes(x.stage));const dd=l===DNL?((dnList(j)[0]||{}).date||''):lg?lg.t:'';const ds=i===gi?'עכשיו':cls==='done'&&dd?new Date(dd).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'}):'';
     return `<span class="${cls}"><i>${cls==='done'?'✓':i+1}</i><b>${l}</b><small>${ds}</small></span>`}).join(''):`<span class="cur"><i>•</i><b>${ST[j.stage].label}</b><small></small></span>`;
   const bar=bar2;const _unused=ST[j.stage].role?path.map((s,i)=>{const cls=i===idx?'cur':i<idx?((hasLog&&!seen.has(s))||(j.noQuoteFirst&&(s==='quote_prep'||s==='quote_sent'))?'skip':'done'):'';return `<span class="${cls}" title="${cls==='skip'?'השלב דולג':cls==='done'?'הושלם':cls==='cur'?'השלב הנוכחי':'שלב עתידי'}">${ST[s].label}${cls==='done'?' ✓':''}</span>`}).join(''):`<span class="cur">${ST[j.stage].label}</span>`;
-  const own=ST[j.stage].role?`<div class="now"><span class="nowst">שלב: <b>${esc(ST[j.stage].label)}</b> | אצל: <b>${ROLES[ST[j.stage].role]}</b>${ST[j.stage].role==='worker'&&j.assignee?' ('+esc(j.assignee)+')':''}</span>${todoNow(j)?`<div class="todonow">מה צריך עכשיו: <b>${esc(todoNow(j))}</b></div>`:''}</div>`:'';
+  const own=ST[j.stage].role?`<div class="now"><span class="nowst">שלב: <b>${esc(ST[j.stage].label)}</b> | אצל: <b>${ROLES[ST[j.stage].role]}</b>${ST[j.stage].role==='worker'&&j.assignee?' ('+esc(j.assignee)+')':''}</span>${todoNow(j)?`<div class="todonow">מה צריך עכשיו: <b>${esc(todoNow(j))}</b></div>`:''}${officeQuick(j)}</div>`:'';
   {const nt=mapTab(j,S.tab);if(nt!==S.tab){if(['purch','log','supitems'].includes(S.tab))S._scrollTo=S.tab;S.tab=nt}}const tabs=tabsFor();if(!tabs.some(t=>t[0]===S.tab))S.tab='details';
   const _dh=`<div class="scrim" data-closedrawer></div>
   <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dno">
@@ -6172,6 +6175,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798105607"></script>
+<script type="module" src="fb.js?v=1798107633"></script>
 </body>
 </html>

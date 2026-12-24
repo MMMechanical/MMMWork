@@ -605,6 +605,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
 .bcq tr.bcsubh td{font-size:12px;color:var(--muted);padding-top:2px!important;padding-bottom:0!important;border:0!important}@media (max-width:760px){.bcq tr.bcsubh{display:none!important}}
 .approof{background:var(--paper2);border-radius:10px;padding:8px 12px;margin:8px 0}.apq{margin:0 0 6px;padding:6px 10px;border-inline-start:3px solid var(--green);background:var(--paper);border-radius:6px;white-space:normal}
 .urgsec>h2{color:var(--red)}.urgsec{border:2px solid var(--red);border-radius:16px;padding:12px 14px;background:var(--red-soft)}
+.oacts{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.oact{display:flex;gap:10px;align-items:center}.oact>.num{margin-inline-start:auto;font-size:26px}
 .wcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.wday{background:var(--card,#fff);border:1px solid var(--line,#e5e0dc);border-radius:10px;padding:8px;min-height:120px;display:flex;flex-direction:column;gap:6px}.wday h3{margin:0;font-size:14px}.wday.today{border:2px solid var(--accent,#771514)}.wday .sitem{width:100%}@media(max-width:900px){.wcal{grid-template-columns:1fr}.wday{min-height:0}}.plansec .plansub{margin:6px 0 12px}.plansec .plansub h3{margin:4px 0}.plansec .p-late h3{color:#b71c1c}.plansec .p-tom h3{color:#c75000}
 .todaysec{border-inline-start:4px solid var(--accent,#771514);padding-inline-start:10px}.todaysec h2{color:var(--accent,#771514)}
 </style>
@@ -722,7 +723,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 17:04</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 17:06</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2109,7 +2110,10 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
       const card=([t,n,go,c])=>`<button class="ocard ${n&&go==='crit'?'crit':c}" data-kpi="${go}" style="cursor:pointer;text-align:start;font:inherit;color:inherit"><span>${t}</span><b class="num">${n}</b></button>`;
       if(S.me.role==='office'){K_QA[0]='הצעות מחיר – לפני ביצוע עבודה';K_QB[0]='הצעות מחיר – אחרי ביצוע עבודה';K_EX[0]='בביצוע';
         const W1=['ממתין להזמנת לקוח',act.filter(j=>j.stage==='quote_sent'&&!dlv(j)).length,'st:wbefore','r-office'],W2=['ממתין להזמנת לקוח – אחרי ביצוע עבודה',act.filter(j=>j.stage==='quote_sent'&&dlv(j)).length,'st:wafter','r-office'];
-        h+=`<div class="owners">${[K_QA,W1,K_EX,K_CL].map(card).join('')}</div><div class="owners" style="margin-top:10px">${[K_QB,W2,PER,...(K_IN[1]?[K_IN]:[])].map(card).join('')}${bldCard()}</div>`}
+        const OA=(ic,t,sub,n,go)=>`<button class="ocard oact ${n?'r-office':''}" data-kpi="${go}" style="cursor:pointer;text-align:start;font:inherit;color:inherit;${n?'':'opacity:.55'}"><span style="font-size:22px;line-height:1">${ic}</span><span><b style="font-size:16px">${t}</b><br><span class="note">${sub}</span></span><b class="num">${n}</b></button>`;
+        const nSup=act.filter(j=>j.stage==='supply').length,nInv=cnt(['invoice','post_quote']);
+        h+=`<h2 style="margin:6px 0 8px">מה צריך לעשות</h2><div class="owners oacts">${OA('✏️','להכין הצעת מחיר','עבודות שחזרו מבדיקה – לפני ביצוע',K_QA[1],'st:qbefore')}${OA('✏️','הצעת מחיר לעבודה שכבר בוצעה','עבודות דחופות שכבר נמסרו ללקוח',K_QB[1],'st:qafter')}${OA('📨','ממתינות להזמנת לקוח','ההצעה נשלחה – לבדוק או להזכיר ללקוח',W1[1]+W2[1],'st:quote_sent')}${OA('🧾','להוציא חשבונית','יש הצעה, הזמנה ותעודה – לסגור',nInv,'st:invoice')}${nSup?OA('📦','אספקה ללקוח','להזמין מהספק ולמסור ללקוח',nSup,'st:supply'):''}</div>
+        <div class="owners" style="margin-top:10px;opacity:.9">${[PER,...(K_IN[1]?[K_IN]:[])].map(card).join('')}${bldCard()}</div>`}
       else h+=mgrKpis(act)}
     if(cq&&S.me.role!=='worker'){const all=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&cm(j));const order=Object.keys(ST);
       const by=[...new Set(all.map(j=>j.stage))].sort((a,b)=>order.indexOf(a)-order.indexOf(b));
@@ -6177,6 +6181,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798124695"></script>
+<script type="module" src="fb.js?v=1798124802"></script>
 </body>
 </html>

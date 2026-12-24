@@ -721,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 23.12 16:39</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 08:53</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2095,6 +2095,7 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
     const mine=myJobs().filter(j=>list0.includes(j)&&cm(j));
     const groups=[...new Set(mine.map(j=>j.stage))];
     let h=`<div class="pad">${homeHead(mine.length)}`;
+    if(S.me.role==='worker')h+=`<div style="display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap"><input id="mineCust" type="search" dir="auto" autocomplete="off" value="${esc(S.mineCust||'')}" placeholder="🔍 חיפוש: מספר עבודה, לקוח, ציוד או דגם" aria-label="חיפוש" style="flex:1 1 240px">${cq?'<button class="btn small" data-mineclear>נקה</button>':''}</div>`;
     if(S.me.role!=='worker'){const AJ=S.jobs.filter(j=>ACTIVE.includes(j.stage));const cn=[...new Set([...AJ.map(j=>String(j.customer||'').trim()),...AJ.flatMap(j=>[j.model,...(j.units||[]).map(u=>u.model)]).map(x=>String(x||'').trim())].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
       h+=`<div style="display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap"><input id="mineCust" type="search" dir="auto" autocomplete="off" value="${esc(S.mineCust||'')}" placeholder="🔍 חיפוש לקוח, דגם או מספר עבודה" aria-label="חיפוש לקוח או דגם" style="max-width:360px;flex:1 1 240px">${cq?'<button class="btn small" data-mineclear>נקה</button>':''}</div>`}
     if(S.me.role!=='worker'){const act=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&cm(j));
@@ -2123,7 +2124,9 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
       if(rT.length)h+=`<section class="group todaysec"><h2>להיום<span class="num">${rT.length}</span></h2><p class="note">עבודות שהמנהל קבע לביצוע היום${rT.some(j=>pd(j)<tdy)?' (או שהתאריך שלהן כבר עבר)':''}.</p><div class="tcards">${rT.map(techCard).join('')}</div></section>`;
       if(rN.length)h+=`<section class="group"><h2>העבודות שלי<span class="num">${rN.length}</span></h2><div class="tcards">${rN.map(techCard).join('')}</div></section>`;
       if(rF.length)h+=`<section class="group"><h2>מתוכננות לימים הבאים<span class="num">${rF.length}</span></h2><div class="tcards">${rF.map(techCard).join('')}</div></section>`;
-      if(!rest.length&&!hot.length&&!hotS.length)h+='<div class="callout"><h2>אין עבודות שממתינות לך כרגע</h2></div>'}}
+      const pool=S.jobs.filter(j=>j.stage==='intake'&&j.kind==='shop'&&!String(j.assignee||'').trim()&&cm(j)).sort(sortJobs);
+      if(pool.length)h+=`<section class="group"><h2>ממתינות לפירוק ובדיקה<span class="num">${pool.length}</span></h2><p class="note">עבודות שהגיעו לסדנה ועדיין אין להן טכנאי. לחיצה על "התחל פירוק ובדיקה" משייכת את העבודה אליך.</p><div class="formlist">${pool.map(j=>`<div class="formrow trow"><div><b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(eqLine(j)||KIND[j.kind]||'')}${j.received?' | התקבלה '+esc(fmtD(j.received)):''}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small primary" data-wtake="${esc(j.id)}">התחל פירוק ובדיקה</button><button class="btn small" data-open="${esc(j.id)}">פתח</button></div></div>`).join('')}</div></section>`;
+      if(!rest.length&&!hot.length&&!hotS.length&&!pool.length)h+='<div class="callout"><h2>אין עבודות שממתינות לך כרגע</h2></div>'}}
     else h+=mine.length?`<section class="group"><h2>מה צריך לעשות עכשיו<span class="num">${mine.length}</span></h2><div class="formlist">${mine.map(taskRow).join('')}</div></section>`:'';
     if(S.me.role==='worker'){const soon=workerSoon().filter(j=>effUrg(j)!=='critical');
       if(soon.length)h+=`<section class="group"><h2>בקרוב אצלך<span class="num">${soon.length}</span></h2><p class="note">עבודות שמשויכות אליך ושיש להן אישור, או ציוד לאספקה שבדרך. הן יעברו אליך לביצוע כשהמנהל ישלח אותן. עבודות שמחכות לאישור הלקוח לא מופיעות כאן.</p><div class="cards">${soon.map(j=>card(j,true,false)).join('')}</div></section>`}
@@ -5096,6 +5099,7 @@ if(d.perremind){S.tab='repair';openDrawer(d.perremind);openMsg('periodic');retur
   if(t.id==='moreBtn'||t.id==='sideMore'){openMore();return}
   if(t.hasAttribute('data-clearstage')){S.fStage=null;renderMain();return}
   if(t.hasAttribute('data-mineclear')){S.mineCust='';renderMain();return}
+  if(t.dataset&&t.dataset.wtake){const j0=S.jobs.find(x=>x.id===t.dataset.wtake);if(!j0||j0.stage!=='intake'||String(j0.assignee||'').trim()){toast('העבודה כבר נלקחה');renderMain();return}const j=clone(j0);const tm=(S.settings.team||[]).find(x=>x.role==='worker'&&isMe(x.name));j.assignee=tm?tm.name:S.me.name;j.stage='inspect';j.stageLog=j.stageLog||[];j.stageLog.push({stage:'inspect',t:new Date().toISOString(),by:who()});addHist(j,'הטכנאי '+j.assignee+' לקח את העבודה לפירוק ובדיקה');saveJob(j);toast('העבודה שויכה אליך');setTimeout(()=>{openDrawer(j.id);S.tab='inspect';renderDrawer()},150);return}
   if(d.kpi){resetFilters();S.q=String(S.mineCust||'').trim();const qi=$('#q');if(qi)qi.value=S.q}
   if(d.kpi&&d.kpi.startsWith('st:')){const v=d.kpi.slice(3);if(v==='unassigned'){S.fStage={stages:['inspect','in_work','field'],label:'עבודות ללא טכנאי'};S.fAs='__none';S.view='list';renderMain();return}S.fStage=v==='inspect'?{stages:['inspect','field'],insp:true,label:'בבדיקה (בסדנה ובשטח, לפני הצעת מחיר)'}:v==='exec'?{stages:['in_work','ready','supply','field'],exec:true,label:'בביצוע (שיפוץ, שטח ואספקה)'}:v==='wbefore'?{stages:['quote_sent'],dlv:false,label:'ממתין להזמנת לקוח (לפני ביצוע עבודה)'}:v==='wafter'?{stages:['quote_sent'],dlv:true,label:'ממתין להזמנת לקוח – אחרי ביצוע עבודה'}:v==='obefore'?{stages:['quote_prep','in_work','ready','supply','field','inspect','intake'],dlv:false,ord:true,label:'הזמנת לקוח (לפני ביצוע)'}:v==='oafter'?{stages:['quote_prep'],dlv:true,ord:true,label:'הזמנת לקוח (אחרי ביצוע)'}:v==='qbefore'?{stages:['quote_prep'],dlv:false,label:'הצעות מחיר – לפני ביצוע'}:v==='qafter'?{stages:['quote_prep'],dlv:true,label:'הצעות מחיר – אחרי ביצוע/אספקה'}:{stage:v};S.view='list';renderMain();return}
   if(d.kpi){if(d.kpi==='crit'){S.view='board';S.fUrg='critical';$('#fUrg').value='critical'}else S.view=d.kpi;renderMain();return}
@@ -6136,6 +6140,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798036781"></script>
+<script type="module" src="fb.js?v=1798095195"></script>
 </body>
 </html>

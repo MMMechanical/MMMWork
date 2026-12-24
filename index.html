@@ -724,7 +724,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 17:16</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 21:06</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2115,7 +2115,7 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
         const W1=['ממתין להזמנת לקוח',act.filter(j=>j.stage==='quote_sent'&&!dlv(j)).length,'st:wbefore','r-office'],W2=['ממתין להזמנת לקוח – אחרי ביצוע עבודה',act.filter(j=>j.stage==='quote_sent'&&dlv(j)).length,'st:wafter','r-office'];
         const OA=(ic,t,sub,n,go)=>`<button class="ocard oact ${n?'r-office':''}" data-kpi="${go}" style="cursor:pointer;text-align:start;font:inherit;color:inherit;${n?'':'opacity:.55'}"><span style="font-size:22px;line-height:1">${ic}</span><span><b style="font-size:16px">${t}</b><br><span class="note">${sub}</span></span><b class="num">${n}</b></button>`;
         const nSup=act.filter(j=>j.stage==='supply').length,nInv=cnt(['invoice','post_quote']);
-        h+=`<h2 style="margin:6px 0 8px">מה צריך לעשות</h2><div class="owners oacts">${OA('✏️','להכין הצעת מחיר','עבודות שחזרו מבדיקה – לפני ביצוע',K_QA[1],'st:qbefore')}${OA('✏️','הצעת מחיר לעבודה שכבר בוצעה','עבודות דחופות שכבר נמסרו ללקוח',K_QB[1],'st:qafter')}${OA('📨','ממתינות להזמנת לקוח','ההצעה נשלחה – לבדוק או להזכיר ללקוח',W1[1]+W2[1],'st:quote_sent')}${OA('🧾','להוציא חשבונית','יש הצעה, הזמנה ותעודה – לסגור',nInv,'st:invoice')}${nSup?OA('📦','אספקה ללקוח','להזמין מהספק ולמסור ללקוח',nSup,'st:supply'):''}</div>
+        h+=`<h2 style="margin:6px 0 8px">מה צריך לעשות</h2><div class="owners oacts">${OA('✏️','להכין הצעת מחיר','עבודות שחזרו מבדיקה – לפני ביצוע',K_QA[1],'st:qbefore')}${OA('✏️','להכין הצעת מחיר לעבודה שכבר בוצעה','עבודות דחופות שכבר נמסרו ללקוח',K_QB[1],'st:qafter')}${OA('📨','ממתינות להזמנת לקוח','ההצעה נשלחה – לבדוק או להזכיר ללקוח',W1[1]+W2[1],'st:quote_sent')}${OA('🧾','להוציא חשבונית','יש הצעה, הזמנה ותעודה – לסגור',nInv,'st:invoice')}${nSup?OA('📦','אספקה ללקוח','להזמין מהספק ולמסור ללקוח',nSup,'st:supply'):''}</div>
         <div class="owners" style="margin-top:10px;opacity:.9">${[PER,...(K_IN[1]?[K_IN]:[])].map(card).join('')}${bldCard()}</div>`}
       else h+=mgrKpis(act)}
     if(cq&&S.me.role!=='worker'){const all=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&cm(j));const order=Object.keys(ST);
@@ -6185,6 +6185,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798125369"></script>
+<script type="module" src="fb.js?v=1798139168"></script>
 </body>
 </html>

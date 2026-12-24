@@ -722,7 +722,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 16:53</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 16:55</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2122,10 +2122,12 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
     else if(S.me.role==='manager')h+=mgrGrid(mine);
     else if(S.me.role==='worker'){const hot=mine.filter(j=>effUrg(j)==='critical'),hotS=workerSoon().filter(j=>effUrg(j)==='critical'),rest=mine.filter(j=>effUrg(j)!=='critical');
       if(hot.length||hotS.length)h+=`<section class="group urgsec"><h2>עבודה דחופה<span class="num">${hot.length+hotS.length}</span></h2>${hot.length?`<div class="tcards">${hot.map(techCard).join('')}</div>`:''}${hotS.length?`${hot.length?'':''}<div class="cards">${hotS.map(j=>card(j,true,false)).join('')}</div><p class="note">${hotS.length===1?'העבודה עוד לא נשלחה לביצוע (ממתינה לציוד או לשיבוץ).':'חלק מהעבודות עוד לא נשלחו לביצוע.'}</p>`:''}</section>`;
-      {const pd=j=>(j.plan&&j.plan.start)||'',tdy=today(),rT=rest.filter(j=>pd(j)&&pd(j)<=tdy).sort((a,b)=>pd(a).localeCompare(pd(b))),rF=rest.filter(j=>pd(j)>tdy).sort((a,b)=>pd(a).localeCompare(pd(b))),rN=rest.filter(j=>!pd(j));
+      {const pd=j=>(j.plan&&j.plan.start)||'',tdy=locISO(),free=rest.filter(j=>!String(j.assignee||'').trim()),own=rest.filter(j=>String(j.assignee||'').trim()),rT=own.filter(j=>pd(j)&&pd(j)<=tdy).sort((a,b)=>pd(a).localeCompare(pd(b))),rF=own.filter(j=>pd(j)>tdy).sort((a,b)=>pd(a).localeCompare(pd(b))),rN=own.filter(j=>!pd(j));
+      if(!rT.length)h+=`<section class="group todaysec"><h2>להיום</h2><p class="note">לא נקבעו לך עבודות להיום.${rN.length?' אפשר להמשיך בעבודות שלך למטה.':''}</p></section>`;
       if(rT.length)h+=`<section class="group todaysec"><h2>להיום<span class="num">${rT.length}</span></h2><p class="note">עבודות שהמנהל קבע לביצוע היום${rT.some(j=>pd(j)<tdy)?' (או שהתאריך שלהן כבר עבר)':''}.</p><div class="tcards">${rT.map(techCard).join('')}</div></section>`;
       if(rN.length)h+=`<section class="group"><h2>העבודות שלי<span class="num">${rN.length}</span></h2><div class="tcards">${rN.map(techCard).join('')}</div></section>`;
       if(rF.length)h+=`<section class="group"><h2>מתוכננות לימים הבאים<span class="num">${rF.length}</span></h2><div class="tcards">${rF.map(techCard).join('')}</div></section>`;
+      if(free.length)h+=`<section class="group"><h2>עבודות פנויות – לא משויכות לאף טכנאי<span class="num">${free.length}</span></h2><p class="note">כל טכנאי יכול לקחת אותן. מי שפותח עבודה ומתחיל לעבוד – היא משויכת אליו.</p><div class="tcards">${free.sort((a,b)=>(pd(a)||'9').localeCompare(pd(b)||'9')||sortJobs(a,b)).map(techCard).join('')}</div></section>`;
       const pool=S.jobs.filter(j=>j.stage==='intake'&&j.kind==='shop'&&!String(j.assignee||'').trim()&&cm(j)).sort(sortJobs);
       if(pool.length)h+=`<section class="group"><h2>ממתינות לפירוק ובדיקה<span class="num">${pool.length}</span></h2><p class="note">עבודות שהגיעו לסדנה ועדיין אין להן טכנאי. לחיצה על "התחל פירוק ובדיקה" משייכת את העבודה אליך.</p><div class="formlist">${pool.map(j=>`<div class="formrow trow"><div><b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(eqLine(j)||KIND[j.kind]||'')}${j.received?' | התקבלה '+esc(fmtD(j.received)):''}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small primary" data-wtake="${esc(j.id)}">התחל פירוק ובדיקה</button><button class="btn small" data-open="${esc(j.id)}">פתח</button></div></div>`).join('')}</div></section>`;
       if(!rest.length&&!hot.length&&!hotS.length&&!pool.length)h+='<div class="callout"><h2>אין עבודות שממתינות לך כרגע</h2></div>'}}
@@ -6175,6 +6177,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798123994"></script>
+<script type="module" src="fb.js?v=1798124146"></script>
 </body>
 </html>

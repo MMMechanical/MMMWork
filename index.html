@@ -721,7 +721,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 08:53</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 11:02</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1423,7 +1423,7 @@ function inspected(j){return unitsOf(j).some(U=>{const w=U.wo||{};return Object.
 function nextLbl(j){const c=closeChecks(j);return !c.price?', שלח למשרד להצעת מחיר':!c.order?', ממתין להזמנת לקוח':', העבר לסגירה'}
 async function needDn(j){if(dnList(j).length)return true;const r=await ask(j.kind==='field'?'לא נרשם דוח שירות או תעודת משלוח לעבודה. להפיק דוח שירות עכשיו (עם חתימת הלקוח), או לרשום תעודה קיימת?':'לא נרשמה תעודת משלוח. לרשום או להפיק תעודה עכשיו?',j.kind==='field'?'הפק דוח שירות':'רשום תעודה','המשך בלי');if(r){j.kind==='field'?openSign(null):openExtDn();return false}return true}
 function delivTarget(j){j.delivered=j.delivered||today();setTimeout(()=>closeSupplyPurch(j),50);const c=closeChecks(j);return quotedOk(j)?(c.order?'invoice':'quote_sent'):'quote_prep'}
-function fieldTarget(j){const c=closeChecks(j);if(j.urgency==='critical'||logiOn(j,'noQuote'))return String(j.assignee||'').trim()?'field':'intake';if(c.order)return String(j.assignee||'').trim()?'field':'quote_sent';if(quotedOk(j))return 'quote_sent';return inspected(j)?'quote_prep':'intake'}
+function fieldTarget(j){const c=closeChecks(j);if(j.urgency==='critical'||logiOn(j,'noQuote'))return String(j.assignee||'').trim()?'field':'intake';if(c.order)return String(j.assignee||'').trim()?'field':'quote_sent';if(quotedOk(j))return 'quote_sent';return inspected(j)?'quote_prep':(String(j.assignee||'').trim()?'field':'intake')}
 function quotedOk(j){const q=j.quote||{};return closeChecks(j).price||!!(q.sentAt||q.approvedAt)}
 function closeChecks(j){const q=j.quote||{};return {price:!!String(q.extNo||'').trim(),order:!!(j.hasOrder||String(j.custRef||'').trim()||String(q.po||'').trim()),dn:dnList(j).length>0,inv:!!String(j.invoiceNo||'').trim()}}
 function checksLine(j){const c=closeChecks(j);const it=(ok,l)=>`<span class="ck ${ok?'ok':'no'}">${ok?'✓':'✗'} ${l}</span>`;const qf=['field','shop'].includes(j.kind)&&!j.noQuoteFirst&&!logiOn(j,'noQuote');const insp=qf&&(inspected(j)||['quote_prep','quote_sent','approval','in_work','ready','post_quote','invoice','closed'].includes(j.stage)||c.price);return (qf?it(insp,'בדיקה'):'')+it(c.price,'הצעת מחיר')+it(c.order,'הזמנה')+it(c.dn,'תעודה')+it(c.inv,'חשבונית')}
@@ -4441,7 +4441,7 @@ function stageTimeline(j){
   const log=j.stageLog||[];if(!log.length)return '';
   const rcv=j.received&&/^\d{4}-\d{2}-\d{2}$/.test(j.received)&&j.received<String(log[0].t).slice(0,10)?j.received:'';
   return `<h3>מסלול העבודה</h3><ol class="tline">${log.map((l,i)=>{const next=log[i+1];const end=next?next.t:null;const st0=i===0&&rcv?new Date(rcv+'T08:00'):new Date(l.t);const d=Math.max(0,Math.round(((end?new Date(end):new Date())-st0)/864e5*10)/10);
-    const cur=!next&&ST[l.stage].role;return `<li class="${cur?'cur':''}"><b>${esc(ST[l.stage].label)}</b><span class="note">${i===0&&rcv?'התקבל '+fmtD(rcv)+' | נרשם בתוכנה '+fmtDT(l.t):fmtDT(l.t)}${l.by?' | '+esc(l.by):''}</span><span class="dur ${cur?stageAge(j).lvl:''}">${ST[l.stage].role?(cur?'כבר ':'')+(d<1?'פחות מיום':d+' ימים'):''}</span></li>`}).join('')}</ol>`;
+    const cur=!next&&ST[l.stage].role;return `<li class="${cur?'cur':''}"><b>${esc(ST[l.stage].label)}</b><span class="note">${i===0&&rcv?'התקבל '+fmtD(rcv)+' | נרשם בתוכנה '+fmtDT(l.t):fmtDT(l.t)}${l.by?' | '+(i===0?'נרשם ע״י ':'הועבר ע״י ')+esc(l.by):''}${cur&&ST[l.stage].role==='worker'?' | <b>'+(j.assignee?'מבצע: '+esc(j.assignee):'טרם שויך טכנאי')+'</b>':''}</span><span class="dur ${cur?stageAge(j).lvl:''}">${ST[l.stage].role?(cur?'כבר ':'')+(d<1?'פחות מיום':d+' ימים'):''}</span></li>`}).join('')}</ol>`;
 }
 
 /* ---------- work order form (paper form) ---------- */
@@ -6140,6 +6140,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798095195"></script>
+<script type="module" src="fb.js?v=1798102979"></script>
 </body>
 </html>

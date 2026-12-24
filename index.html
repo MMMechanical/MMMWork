@@ -4481,7 +4481,7 @@ function rpTier(cfg,kw){if(!cfg||!cfg.tiers.length||!(kw>0))return null;return c
 function rpNewMotor(U){return ((U.wo||{}).xp||[]).some(r=>r.t==='מנוע חשמלי'&&String(r.d||'').trim())}
 function rpLines(j){const out=[];unitsOf(j).forEach((U,ui)=>{const cfg=rpCfg(rpKey(j,U));if(!cfg)return;const kw=kwNum(U.kw);const t=rpTier(cfg,kw);if(!t||!(num(t.base)>0))return;const w=U.wo||{};const px=unitsOf(j).length>1?(ui+1)+'. ':'';
   out.push({pid:'rp:'+ui+':base',desc:px+cfg.work+' '+kw+'kW'+(cfg.incl?' (כולל חלקים רגילים)':''),price:num(t.base),incl:cfg.incl,ui});
-  cfg.add.forEach(k=>{const on=k==='newMotor'?rpNewMotor(U):!!(w.c&&w.c[k]);const v=num((t.add||{})[k]);if(on&&v>0)out.push({pid:'rp:'+ui+':'+k,desc:px+(RP_ADDL[k]||k),price:v,ui})})});return out}
+  cfg.add.forEach(k=>{const on=k==='newMotor'?rpNewMotor(U):!!(w.c&&w.c[k]);const v=num((t.add||{})[k]);if(on&&v>0)out.push({pid:'rp:'+ui+':'+k,desc:px+((WO_ALL.some(x=>x[0]===k)&&qWoDesc(U,k))||RP_ADDL[k]||k),price:v,ui})})});return out}
 function rpSync(j){j.quote=j.quote||{};let items=j.quote.items=j.quote.items||[];const L=rpLines(j);
   j.quote.items=items=items.filter(i=>!String(i.pid||'').startsWith('rp:')||i.manual||L.some(l=>l.pid===i.pid));
   L.forEach(l=>{let it=items.find(i=>i.pid===l.pid);if(!it){it={pid:l.pid,sec:defSec(j),desc:l.desc,qty:1,price:''};items.push(it)}it.desc=l.desc;if(!it.manual)it.price=String(l.price)});

@@ -722,7 +722,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 17:03</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 17:04</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2483,7 +2483,7 @@ function setP(o,p,v){const ks=p.split('.');let a=o;ks.slice(0,-1).forEach(k=>{if
 
 function officeQuick(j){if(S.me.role!=='office')return '';const q=(k,l,path)=>{const v=getP(j,path)??'';return `<div class="field" style="margin:0;min-width:120px;flex:1 1 130px"><label for="qb_${k}" style="font-size:12px">${l}</label><input id="qb_${k}" data-f="${path}" value="${esc(v)}" dir="ltr" inputmode="numeric" style="padding:6px 8px"></div>`};
   const dns=dnList(j).map(d=>d.no).filter(Boolean);
-  return `<div class="oquick" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.15)">${q('qno','מס׳ הצעה (משרדית)','quote.extNo')}${q('po','מס׳ הזמנת לקוח','custRef')}<div class="field" style="margin:0;min-width:120px;flex:1 1 130px"><label style="font-size:12px">תעודות משלוח</label><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${dns.length?dns.map(n=>`<span class="pill ok">${esc(n)}</span>`).join(''):'<span class="note">אין</span>'}<button type="button" class="btn small" data-act="extDn">+ תעודה</button></div></div>${q('inv','מס׳ חשבונית','invoiceNo')}</div>`}
+  return `<div class="oquick" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.15)">${q('qno','מס׳ הצעה (משרדית)','quote.extNo')}${q('po','מס׳ הזמנת לקוח','custRef')}${q('inv','מס׳ חשבונית','invoiceNo')}</div>`}
 function fld(label,path,opt={}){
   const v=getP(S.draft,path)??'';const id='f_'+path.replace(/\./g,'_');
   let input;
@@ -6177,6 +6177,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798124592"></script>
+<script type="module" src="fb.js?v=1798124695"></script>
 </body>
 </html>

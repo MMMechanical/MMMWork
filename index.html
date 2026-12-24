@@ -4756,7 +4756,7 @@ function bd(t){const s=String(t??''),re=/([A-Za-z0-9Ø][A-Za-z0-9Ø\-.\/×x ]*[A
 
 function cqClean(t){return String(t||'').replace(/\s*\+\s*מושב[^,|]*/g,'').replace(/\s*\(כולל חלקים רגילים\)/g,'').replace(/^\d+\.\s*/,'').trim()}
 
-const CQ_T={strip:'פירוק לגורמים, ניקוי ושטיפת כל החלקים',shaft:'בדיקת יושר הציר וליטוש אזורי המיסבים והאטמים',shaftfill:'מילוי וחריטת הציר באזורי הבלאי',balance:'איזון דינמי לרוטור / מאיץ',housing:'שיפוץ בית מיסב',bush:'חריטות לפי הצורך (תותבים / טבעות)',weld:'שחזור חלקים בריתוך / התזה',ceramic:'ציפוי קרמי לחלקים שחוקים',rewind:'ליפוף מחדש של המנוע',impreg:'ייבוש סטטור כולל אימפרגנציה בלכה',sealhouse:'שיפוץ בית האטם',klinger:'ייצור והתקנת אטם קלינגרית',assembly:'הרכבה, בדיקות חשמליות ומכאניות וצביעה',transport:'הובלה',pro:'שירותי איש מקצוע',laserAlign:'שיוור מנוע–משאבה בלייזר'};
+const CQ_T={strip:'פירוק לגורמים, ניקוי ושטיפת כל החלקים',shaft:'בדיקת יושר הציר וליטוש אזורי המיסבים והאטמים',shaftfill:'מילוי וחריטת הציר באזורי הבלאי',balance:'איזון דינמי לרוטור / מאיץ',housing:'שיפוץ בית מיסב',bush:'חריטות לפי הצורך (תותבים / טבעות)',weld:'שחזור חלקים בריתוך / התזה',ceramic:'ציפוי קרמי לחלקים שחוקים',rewind:'ליפוף מחדש של המנוע',impreg:'ייבוש סטטור כולל אימפרגנציה בלכה',sealhouse:'שיפוץ בית האטם',klinger:'ייצור והתקנת אטם קלינגרית',assembly:['הרכבת היחידה המושלמת','ביצוע בדיקות חשמליות ומכאניות','צביעה'],transport:'הובלה',pro:'שירותי איש מקצוע',laserAlign:'שיוור מנוע–משאבה בלייזר'};
 const CQ_G={bear:'החלפת מיסבים',mseal:'החלפת אטמים מכניים',oilseal:'החלפת מחזירי שמן',oring:'החלפת אורינגים'};
 function cqItem(j,i){const m=String(i.pid||'').match(/^(?:w|wd|rp):(\d+):(.+)$/);if(!m||i.manual)return {t:cqClean(i.desc)};const U=unitsOf(j)[num(m[1])]||j,k=m[2],w=U.wo||{};let d=cqClean(String((w.d&&w.d[k])||'').trim());
   const sub=U.equipType==='טבולה'||/טבול/.test(String(U.equipSub||''));
@@ -4777,7 +4777,7 @@ function custQuoteDoc(j,logo){const c=S.settings||{},q=j.quote||{};const items=(
   if(ref.length||cab.length){R.push(row(`<b>${esc(base?cqClean(base.desc).replace(/^שיפוץ /,'שיפוץ כללי ל'):(j.kind==='field'?'טיפול בשטח':'שיפוץ כללי')+' – '+subj)}</b>, הכולל:`,amt(ref)));
     const subs=[...inc];cab.forEach(c0=>{const ix=subs.findIndex(i=>/assembly$/.test(P(i)));if(ix>=0)subs.splice(ix,0,c0);else subs.push(c0)});
     const out=[];subs.forEach(i=>{const x=cqItem(j,i);const last=out[out.length-1];if(x.g&&last&&last.g===x.g&&!isCab(i)){last.ds.push(x.d);last.n++;return}out.push({g:x.g,t:x.t,ds:[x.d],n:1,price:isCab(i)?amt([i]):null})});
-    out.forEach(o=>{const t=o.n>1?CQ_G[o.g]+(o.ds.filter(Boolean).length?' '+o.ds.filter(Boolean).map(x=>'\u2068'+x+'\u2069').join(', '):''):o.t;R.push(`<tr class="sub"><td class="d">• ${esc(t)}</td><td class="p">${o.price!=null?money(Math.round(o.price)):''}</td></tr>`)})}
+    out.forEach(o=>{if(Array.isArray(o.t)){o.t.forEach(x=>R.push(`<tr class="sub"><td class="d">• ${esc(x)}</td><td class="p"></td></tr>`));return}const t=o.n>1?CQ_G[o.g]+(o.ds.filter(Boolean).length?' '+o.ds.filter(Boolean).map(x=>'\u2068'+x+'\u2069').join(', '):''):o.t;R.push(`<tr class="sub"><td class="d">• ${esc(t)}</td><td class="p">${o.price!=null?money(Math.round(o.price)):''}</td></tr>`)})}
   if(ins.length)R.push(row(esc(ins.map(i=>cqClean(i.desc)).join(', ')),amt(ins)));
   if(da>0)R.push(row('הנחה',-da));
   return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>הצעת מחיר ${esc(no)} – ${esc(j.customer||'')}</title>
@@ -4794,7 +4794,7 @@ function custQuoteDoc(j,logo){const c=S.settings||{},q=j.quote||{};const items=(
   <p style="margin:8px 0 2px">${j.kind==='field'?'בהמשך לבדיקת הציוד באתר,':'בהמשך לפירוק ובדיקת הציוד במעבדתנו,'} הרינו להגיש את הצעתנו לביצוע העבודות הבאות:</p>
   <table>${R.join('')}</table>
   <div class="tot"><span>סה״כ:</span><span><b>${money(total)}</b> + מע״מ</span></div>
-  <div class="terms">חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):'30 יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
+  <div class="terms">חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>אחריות: 6 חודשים על העבודה והחלקים שהוחלפו.<br>${String(q.lead||'').trim()?`זמן אספקה: ${esc(String(q.lead).trim())} ימי עבודה מקבלת הזמנה.<br>`:''}${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):'30 יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
   <div class="sig"><div>אישור הלקוח – שם</div><div>חתימה וחותמת</div><div>תאריך</div></div>
   <div class="ft">${esc(c.company||'')}${c.phone?' · '+esc(c.phone):''}${c.email?' · '+esc(c.email):''}</div></body></html>`}
 function quoteDoc(j,logo){
@@ -6083,7 +6083,7 @@ function openSimilarQuotes(){const j=S.draft;if(!j)return;const L=similarQuotes(
       addHist(j,'נוספו להצעה '+picks.length+' שורות מעבודות קודמות');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));h.remove();renderDrawer(true);toast(picks.length+' שורות נוספו להצעה')}});
 }
 function quoteHistBtn(){const j=S.draft;if(!j||S.tab!=='quote'||S.me.role==='worker')return;const host=$('#drawerHost .dbody');if(!host||host.querySelector('.sqbar'))return;
-  const el=document.createElement('div');el.className='sqbar';el.innerHTML=(j.kind!=='supply'?'<button class="btn primary" type="button" data-act="custQuote">📄 הצעת מחיר ללקוח</button> ':'')+'<button class="btn" type="button" data-sqopen>💡 מחירים מעבודות דומות</button>';host.prepend(el)}
+  const el=document.createElement('div');el.className='sqbar';el.innerHTML=(j.kind!=='supply'?'<button class="btn primary" type="button" data-act="custQuote">📄 הצעת מחיר ללקוח</button> <label style="display:inline-flex;align-items:center;gap:6px;margin-inline:8px">זמן אספקה <input data-f="quote.lead" inputmode="numeric" value="'+esc((j.quote||{}).lead||'')+'" placeholder="—" style="width:60px"> ימי עבודה <span class="note">(יופיע בהצעה רק אם ממולא)</span></label> ':'')+'<button class="btn" type="button" data-sqopen>💡 מחירים מעבודות דומות</button>';host.prepend(el)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-sqopen]')){e.preventDefault();e.stopPropagation();openSimilarQuotes()}},true);
 
 /* ---------- manual search (manager) + manual links for everyone ---------- */

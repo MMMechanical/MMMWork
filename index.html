@@ -724,7 +724,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 21:06</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 24.12 21:10</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1164,6 +1164,7 @@ function normJob(j){
   if(!PATH[j.kind])j.kind='shop';
   j.quote=j.quote||{items:[]};j.quote.items=j.quote.items||[];
   j.parts=j.parts||[];j.labor=j.labor||[];j.history=j.history||[];j.delivery=j.delivery||{};
+  if(j.delivered&&j.kind!=='supply'&&!dnList(j).length)j.delivered='';
   return j;
 }
 function normSettings(s){
@@ -1338,7 +1339,7 @@ function meShop(){return true;if(S.me.role!=='worker')return true;const m=(S.set
 function canMaint(){if(S.me.role==='manager'||S.me.role==='office')return true;if(S.me.role!=='worker'||!S.me.name)return false;const T=S.settings.team||[];const m=T.find(t=>isMe(t.name)&&t.role==='worker');if(T.some(t=>t.maint!=null))return !!(m&&m.maint);return /שרון/.test(S.me.name)}
 function viewsFor(){return vfAdd(S.me.role==='worker'?(canMaint()?['mine','list','maint','inv']:['mine','list','inv']):S.me.role==='manager'?['mine','leads','forms','purch','board','track','sched','periodic','maint','list','dash','cust','amaint','sup','inv','equip']:['mine','leads','forms','purch','close','board','track','sched','periodic','maint','list','cust','amaint','sup','inv'])}
 function vfAdd(a){a=vCanSee()?a.concat('veh'):a;return ['manager','office'].includes(S.me.role)?a.concat('imp'):a}
-function primaryViews(){return vfAdd(S.me.role==='worker'?(canMaint()?['mine','list','maint','inv']:['mine','list','inv']):S.me.role==='office'?['mine','leads','forms','purch','close','maint','list','cust','amaint','sup','inv']:S.me.role==='manager'?['mine','leads','board','purch','sched','maint','list','dash','cust','amaint','sup','inv','equip']:['mine','forms','purch','close','board','sched','list','cust','sup','inv'])}
+function primaryViews(){return vfAdd(S.me.role==='worker'?(canMaint()?['mine','list','maint','inv']:['mine','list','inv']):S.me.role==='office'?['mine','leads','forms','purch','close','sched','maint','list','cust','amaint','sup','inv']:S.me.role==='manager'?['mine','leads','board','purch','sched','maint','list','dash','cust','amaint','sup','inv','equip']:['mine','forms','purch','close','board','sched','list','cust','sup','inv'])}
 function resetFilters(){S.custSel=null;S.fStage=null;S.fAs='';S.fKind='';S.fUrg='';S.fLate=false;['#fAs','#fKind','#fUrg'].forEach(x=>{const e=$(x);if(e)e.value=''})}
 function noOrdJobs(){return S.jobs.filter(j=>!j.perOnly&&!['closed','rejected'].includes(j.stage)&&!String(j.invoiceNo||'').trim()&&!closeChecks(j).order)}
 function noOrdEq(j){const sp=(j.supplied||[]).filter(r=>String(r.desc||'').trim()).map(r=>esc(r.desc)+(num(r.qty)>1?' × '+esc(r.qty):''));const e=String(eqLine(j)||'').trim();return [e?esc(e):'',...sp].filter(Boolean).join('<br>')||(j.tag?esc(j.tag):'')}
@@ -6185,6 +6186,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798139168"></script>
+<script type="module" src="fb.js?v=1798139433"></script>
 </body>
 </html>

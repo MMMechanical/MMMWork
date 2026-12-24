@@ -4490,16 +4490,17 @@ function rpSync(j){j.quote=j.quote||{};let items=j.quote.items=j.quote.items||[]
 
 function qWoDesc(U,k){const w=U.wo||{};if(k.startsWith('p:'))return 'החלפת '+k.slice(2);if(k.startsWith('x:')){const r=(w.xp||[]).find(x=>'x:'+x.id===k);return r?[r.t&&r.t!=='אחר'?'החלפת '+r.t:'',r.d].filter(Boolean).join(' '):''}
   const it=WO_ALL.find(x=>x[0]===k);const d=String((w.d&&w.d[k])||'').trim();return it?it[1]+(d?' – '+d:''):''}
-const Q_ORD=['strip','shaft','shaftfill','balance','housing','bush','weld','ceramic','rewind','impreg','bear1','bear2','mseal1','mseal2','sealhouse','oring1','oring2','oilseal1','oilseal2','klinger','cable','oil','transport','pro','laserAlign','assembly'];
+const Q_ORD=['strip','shaft','shaftfill','balance','housing','bush','weld','ceramic','rewind','impreg','bear1','bear2','mseal1','mseal2','sealhouse','oring1','oring2','oilseal1','oilseal2','klinger','cable','oil','assembly','transport','pro','laserAlign'];
 function qBuild(j){let items=j.quote.items;const multi=unitsOf(j).length>1;const want=[];
   unitsOf(j).forEach((U,ui)=>{const w=U.wo||{};const px=multi?(ui+1)+'. ':'';
     [...WO_ALL].sort((a,b)=>(Q_ORD.indexOf(a[0])+99)%999-(Q_ORD.indexOf(b[0])+99)%999).forEach(([k])=>{if(!(w.c&&w.c[k]))return;if(['transport','pro','laserAlign'].includes(k)&&items.some(i=>i.pid==='lg:'+k))return;const has=items.some(i=>i.pid==='w:'+ui+':'+k||i.pid==='rp:'+ui+':'+k);
       if(!has)want.push({pid:'wd:'+ui+':'+k,desc:px+qWoDesc(U,k),sec:['transport','pro'].includes(k)?'field':defSec(j)})})});
+  if(j.kind!=='supply'){[['fieldRemove','פירוק בשטח'],['fieldInstall','התקנה בשטח']].forEach(([k,l])=>{if(logiOn(j,k)&&!items.some(i=>i.pid==='lg:'+k))want.push({pid:'wd:f:'+k,desc:l,sec:'field'})});if(logiOn(j,'fieldInstall'))want.push({pid:'wd:f:test',desc:'הפעלה ובדיקה בשטח',sec:'field'})}
   j.quote.items=items=items.filter(i=>!String(i.pid||'').startsWith('wd:')||i.manual||want.some(x=>x.pid===i.pid));
   want.forEach(x=>{let it=items.find(i=>i.pid===x.pid);if(!it){it={pid:x.pid,sec:x.sec,desc:x.desc,qty:1,price:''};items.push(it)}if(!it.manual){it.desc=x.desc;it.price=''}});
   items.forEach(i=>{const m=String(i.pid||'').match(/^w:(\d+):(.+)$/);if(m&&!i.manual){const U=unitsOf(j)[num(m[1])];if(U){const d=qWoDesc(U,m[2]);if(d)i.desc=(multi?(num(m[1])+1)+'. ':'')+d}}});
   const ord=k=>{const i=Q_ORD.indexOf(k);return i>=0?i+1:k.startsWith('p:')?500:k.startsWith('x:')?600:700};
-  const key=i=>{const p=String(i.pid||'');let m;if(m=p.match(/^rp:(\d+):base$/))return [num(m[1]),0,0];if(m=p.match(/^(?:w|wd|rp):(\d+):(.+)$/))return [num(m[1]),1,ord(m[2])];if(p==='labor')return [900,0,0];if(p.startsWith('lg:'))return [901,0,0];if(p==='disc')return [999,0,0];return [950,0,0]};
+  const key=i=>{const p=String(i.pid||'');let m;if(p==='lg:fieldRemove'||p==='wd:f:fieldRemove')return [-1,0,0];if(p==='lg:fieldInstall'||p==='wd:f:fieldInstall')return [990,0,0];if(p==='wd:f:test')return [991,0,0];if(p==='lg:laserAlign')return [0,1,ord('laserAlign')];if(p==='lg:urgentShip')return [0,1,ord('transport')];if(m=p.match(/^rp:(\d+):base$/))return [num(m[1]),0,0];if(m=p.match(/^(?:w|wd|rp):(\d+):(.+)$/))return [num(m[1]),1,ord(m[2])];if(p==='labor')return [900,0,0];if(p.startsWith('lg:'))return [901,0,0];if(p==='disc')return [999,0,0];return [950,0,0]};
   const idx=new Map(items.map((i,n)=>[i,n]));items.sort((a,b)=>{const A=key(a),B=key(b);for(let n=0;n<3;n++)if(A[n]!==B[n])return A[n]-B[n];return idx.get(a)-idx.get(b)})}
 function rpHasBase(j){return rpLines(j).some(l=>/:base$/.test(l.pid))}
 function renderRprice(main){const keys=Object.keys(RP_PROF);const sel=S.rpSel&&RP_PROF[S.rpSel]?S.rpSel:keys[0];const c=rpCfg(sel);const allW=WO_ALL;
@@ -4551,7 +4552,7 @@ function stageTimeline(j){
 /* ---------- work order form (paper form) ---------- */
 const WO_R=[['strip','פירוק לגורמים וניקיון'],['transport','הובלות','למפעל / לבית הלקוח, משאית מנוף'],['rewind','ליפוף מנוע'],['impreg','אימפרגנציה בלכה'],['shaft','בדיקת יושר ציר + ליטוש'],['balance','איזון דינמי למאיץ/עוגן'],
   ['cable','החלפת כבל','גידים X ממ״ר, מטר'],['shaftfill','מילוי וחריטת ציר המקום'],['bear1','החלפת מיסבים','דגם, למשל 6310-2Z/C3'],['bear2','החלפת מיסבים','דגם, למשל 6310-2Z/C3'],['housing','שיפוץ בית מיסב'],
-  ['bush','חריטת תותבים/טבעות'],['weld','שיחזור חלקים בריתוך/התזה']];
+  ['bush','חריטות לפי צורך (תותבים/טבעות)'],['weld','שיחזור חלקים בריתוך/התזה']];
 const WO_L=[['ceramic','ציפוי חלקים בחומרים קרמיים'],['assembly','הרכבה מושלמת כולל בדיקות מכאניות וצבע'],['oring1','החלפת אורינג','קוטר x עובי, למשל 50x3'],['oring2','החלפת אורינג','קוטר x עובי, למשל 50x3'],['klinger','ייצור אטם קלינגרית'],
   ['oilseal1','החלפת מחזירי שמן','פנימי x חיצוני x רוחב, למשל 40x62x8'],['oilseal2','החלפת מחזירי שמן','פנימי x חיצוני x רוחב, למשל 40x62x8'],['mseal1','החלפת אטם מכני','דגם-קוטר, למשל MG1-60'],['mseal2','החלפת אטם מכני','דגם-קוטר, למשל MG1-60'],['sealhouse','שיפוץ בית אטם','כמות יח׳, כולל חריטה וכירסום'],['oil','החלפת שמן','סוג וכמות, למשל ISO VG 68 – 2 ליטר'],
   ['pro','הזמנת איש מקצוע','חשמלאי / מהנדס / משאית מנוף']];

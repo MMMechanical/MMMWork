@@ -1,10 +1,12 @@
-// Mail -> office tasks. Reads mail only (Mail.Read); never sends, moves or deletes.
+// Mail -> office tasks: reads mail only, never moves or deletes.
+// The only thing it sends is the monthly payment letter to customers, and only after a manager turned it on (see "monthly letters").
 // Every incoming mail gets a record in meta/mail/seen, so the daily count is a real check.
 // Everything under meta/ is closed to app users by firestore.rules; the sign-in token lives there.
 const { createHash } = require('node:crypto');
 const LOGIN = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/';
 const GRAPH = 'https://graph.microsoft.com/v1.0';
-const SCOPE = 'offline_access User.Read Mail.Read';
+const SCOPE = 'offline_access User.Read Mail.Read', SEND = SCOPE + ' Mail.Send';
+const B = require('./billing');
 const { find, pdfText } = require('./scan');
 const LOCK_MS = 6 * 60 * 1000;
 
@@ -31,7 +33,7 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
     if (!/^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(clientId || '')) throw new UserError('מזהה האפליקציה לא תקין.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from || '') || isNaN(new Date(from))) throw new UserError('בחרו תאריך התחלה.');
     if (now() - dayStart(from) > 31 * 864e5) throw new UserError('אפשר להתחיל עד חודש אחורה.');
-    const { ok, data } = await form(LOGIN + 'devicecode', { client_id: clientId, scope: SCOPE });
+    const { ok, data } = await form(LOGIN + 'devicecode', { client_id: clientId, scope: SEND });
     if (!ok) throw new UserError('מיקרוסופט לא קיבלה את מזהה האפליקציה: ' + String(data.error_description || data.error || '').slice(0, 200));
     await db.doc('meta/mailPending').set({ clientId, from, deviceCode: data.device_code, expires: now().getTime() + data.expires_in * 1000 });
     return { code: data.user_code, url: data.verification_uri, interval: data.interval || 5 };
@@ -46,15 +48,18 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
     }
     const me = await graph(data.access_token, GRAPH + '/me?$select=mail,userPrincipalName');
     const account = me.mail || me.userPrincipalName || '';
-    await auth().set({ clientId: p.clientId, refreshToken: data.refresh_token, account, cursor: dayStart(p.from).toISOString() });
+    const was = (await auth().get()).data(), at = dayStart(p.from).toISOString(), send = /mail\.send/i.test(data.scope || '');
+    // connecting the same mailbox again keeps the place where reading stopped
+    await auth().set({ clientId: p.clientId, refreshToken: data.refresh_token, account, send, cursor: was && was.account === account && was.cursor < at ? was.cursor : at });
+    await billState({ canSend: send });
     await db.doc('meta/mailPending').delete();
     await state().set({ connected: true, account, err: '', lastOk: '' });
     return { account };
   }
-  async function disconnect() { await auth().delete(); await state().set({ connected: false, account: '', err: '', lastOk: '' }); return {}; }
+  async function disconnect() { await auth().delete(); await billState({ canSend: false, on: false }); await db.doc('meta/billing').set({ ...((await db.doc('meta/billing').get()).data() || {}), on: false }); await state().set({ connected: false, account: '', err: '', lastOk: '' }); return {}; }
 
   async function token(a) {
-    const { ok, data } = await form(LOGIN + 'token', { grant_type: 'refresh_token', client_id: a.clientId, refresh_token: a.refreshToken, scope: SCOPE });
+    const { ok, data } = await form(LOGIN + 'token', { grant_type: 'refresh_token', client_id: a.clientId, refresh_token: a.refreshToken, scope: a.send ? SEND : SCOPE });
     if (!ok) { if (data.error === 'invalid_grant') throw new UserError('ההרשאה למייל פגה או בוטלה. צריך לחבר מחדש.'); throw new Error('token ' + (data.error || 'failed')); }
     if (data.refresh_token) await auth().update({ refreshToken: data.refresh_token });
     return data.access_token;
@@ -199,6 +204,48 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
       throw e;
     } finally { await db.doc('meta/mailLock').delete(); }
   }
-  return { start, poll, run, disconnect, files };
+  // ---- monthly letters: what the customer has to pay this month. Off until a manager turns it on ----
+  async function billState(x) { const ref = db.doc('mailState/bill'); await ref.set({ on: false, canSend: false, ...((await ref.get()).data() || {}), ...x }); }
+  const cfg = async () => (await db.doc('meta/billing').get()).data() || {};
+  const rows = async n => (await db.collection(n).get()).docs.map(d => ({ ...d.data(), id: d.id }));
+  async function billData() { const [jobs, customers, bcalls, custDocs, payments] = await Promise.all(['jobs', 'customers', 'bcalls', 'custDocs', 'payments'].map(rows)); return { jobs, customers, bcalls, custDocs, payments, settings: (await db.doc('settings/app').get()).data() || {} }; }
+  const okYm = ym => { if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(ym || '')) throw new UserError('חודש לא תקין.'); return ym; };
+  const mailId = (ym, party) => ym + '_' + hash(B.key(party)).slice(0, 20);
+  async function post(tok, to, l) {
+    let r; try { r = await fetch(GRAPH + '/me/sendMail', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify({ message: { subject: l.subject, body: { contentType: 'HTML', content: l.html }, toRecipients: to.map(address => ({ emailAddress: { address } })) }, saveToSentItems: true }), signal: AbortSignal.timeout(30000) }); } catch (e) { return 'check'; } // no answer: it may have gone out
+    return r.ok ? 'sent' : r.status >= 500 ? 'check' : 'error';
+  }
+  async function sender() { const a = (await auth().get()).data(); if (!a) throw new UserError('המייל לא מחובר.'); if (!a.send) throw new UserError('אין עדיין הרשאת שליחה. צריך לחבר את המייל מחדש.'); return { a, tok: await token(a) }; }
+  async function billPreview({ ym }) {
+    const data = await billData(), P = B.plan(data, okYm(ym)), c = await cfg(), out = [];
+    for (const g of P) { const s = (await db.doc('custMail/' + mailId(ym, g.party)).get()).data(); out.push({ party: g.party, to: g.to, sum: g.sum, why: g.why, status: s ? s.status : '', docs: g.docs.map(d => ({ no: d.no, due: d.due, left: d.left })) }); }
+    return { list: out, bank: c.bank || '', on: !!c.on };
+  }
+  async function billSet({ on, bank, by }) {
+    if (on) await sender(); const c = await cfg(); await db.doc('meta/billing').set({ ...c, on: !!on, bank: String(bank || '').slice(0, 600), by: by || '', at: now().toISOString() }); await billState({ on: !!on }); return { on: !!on };
+  }
+  // A sample goes only to our own mailbox.
+  async function billTest({ ym, party }) {
+    const data = await billData(), g = B.plan(data, okYm(ym)).find(x => !party || x.party === party) || { party: 'לקוח לדוגמה', sum: 1180, docs: [{ no: '12345', date: ym + '-01', due: ym + '-28', left: 1180 }] };
+    const { a, tok } = await sender(), l = B.letter(g, ym, data.settings, (await cfg()).bank), st = await post(tok, [a.account], { ...l, subject: 'ניסיון, לא נשלח ללקוח: ' + l.subject }); if (st !== 'sent') throw new UserError('המייל לא נשלח. נסו שוב.'); return { to: a.account, party: g.party };
+  }
+  async function billSend({ ym, party }) {
+    okYm(ym); if (ym !== dayIL(now()).slice(0, 7)) throw new UserError('אפשר לשלוח רק את החודש הנוכחי.');
+    const { tok } = await sender(), data = await billData(), bank = (await cfg()).bank; let sent = 0, bad = 0;
+    for (const g of B.plan(data, ym)) {
+      if (g.why || (party && g.party !== party)) continue; const ref = db.doc('custMail/' + mailId(ym, g.party));
+      // claimed before sending, so the same customer never gets the same month twice
+      const mine = await db.runTransaction(async t => { const s = await t.get(ref); if (s.exists && s.data().status !== 'error') return false; t.set(ref, { id: mailId(ym, g.party), ym, party: g.party, to: g.to, sum: g.sum, docs: g.docs.map(d => ({ no: d.no, due: d.due, left: d.left })), status: 'check', at: now().toISOString() }); return true; });
+      if (!mine) continue; const st = await post(tok, g.to, B.letter(g, ym, data.settings, bank)); await ref.update({ status: st, at: now().toISOString() }); if (st === 'sent') sent++; else bad++;
+    }
+    await billState({ last: { ym, at: now().toISOString(), sent, bad }, err: bad ? bad + ' מיילים ללקוחות לא נשלחו או שצריך לבדוק אותם.' : '' }); return { sent, bad };
+  }
+  // Runs every morning at the start of the month; sends on the first Sunday-to-Thursday day.
+  async function billMonthly() {
+    const day = dayIL(now()), ym = day.slice(0, 7), wd = new Date(day + 'T12:00:00Z').getUTCDay(), c = await cfg(); if (!c.on || c.done === ym || +day.slice(8) > 7 || wd > 4) return { skipped: true };
+    try { const r = await billSend({ ym }); if (!r.bad) await db.doc('meta/billing').update({ done: ym }); return r; }
+    catch (e) { await billState({ err: 'השליחה החודשית ללקוחות לא יצאה: ' + (e instanceof UserError ? e.message : 'תקלה. ננסה שוב מחר בבוקר.') }); throw e; }
+  }
+  return { start, poll, run, disconnect, files, billPreview, billSet, billTest, billSend, billMonthly };
 }
 module.exports = { make, UserError, dayStart, dayIL, hash };

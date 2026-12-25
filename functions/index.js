@@ -14,12 +14,15 @@ const OPT = { region: 'europe-west1', timeoutSeconds: 300, memory: '512MiB', max
 
 exports.mailSync = onSchedule({ ...OPT, schedule: 'every 15 minutes', timeZone: 'Asia/Jerusalem', retryCount: 0 }, async () => { await mail.run(); });
 
+// The monthly payment letters to customers. Does nothing until a manager turns it on in the finance screen.
+exports.billMonthly = onSchedule({ ...OPT, schedule: '20 8 1-7 * *', timeZone: 'Asia/Jerusalem', retryCount: 0 }, async () => { await mail.billMonthly(); });
+
 exports.mail = onCall({ ...OPT, maxInstances: 2 }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'צריך להתחבר לאפליקציה.');
   const u = (await db.doc('users/' + req.auth.uid).get()).data() || {}, act = String(req.data?.action || '');
-  if (u.active === false || !(u.role === 'manager' || (u.role === 'office' && ['run', 'files'].includes(act)))) throw new HttpsError('permission-denied', 'רק מנהל יכול לחבר את המייל.');
-  const f = { start: mail.start, poll: mail.poll, run: mail.run, disconnect: mail.disconnect, files: mail.files }[act];
+  if (u.active === false || !(u.role === 'manager' || (u.role === 'office' && ['run', 'files', 'billPreview'].includes(act)))) throw new HttpsError('permission-denied', 'הפעולה פתוחה רק למנהל.');
+  const f = { start: mail.start, poll: mail.poll, run: mail.run, disconnect: mail.disconnect, files: mail.files, billPreview: mail.billPreview, billSet: mail.billSet, billTest: mail.billTest, billSend: mail.billSend }[act];
   if (!f) throw new HttpsError('invalid-argument', 'פעולה לא מוכרת.');
-  try { return await f({ clientId: String(req.data.clientId || '').trim(), from: String(req.data.from || ''), taskId: String(req.data.taskId || '') }); }
+  try { return await f({ clientId: String(req.data.clientId || '').trim(), from: String(req.data.from || ''), taskId: String(req.data.taskId || ''), ym: String(req.data.ym || ''), party: String(req.data.party || ''), bank: String(req.data.bank || ''), on: req.data.on === true, by: u.name || '' }); }
   catch (e) { if (e instanceof UserError) throw new HttpsError('failed-precondition', e.message); console.error(act, e.message); throw new HttpsError('internal', 'הפעולה נכשלה. נסו שוב.'); }
 });

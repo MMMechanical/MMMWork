@@ -22,9 +22,12 @@ service cloud.firestore {
     match /supInvoices/{id} { allow read, write: if office(); }
     match /custDocs/{id} { allow read, write: if office(); }
     match /payments/{id} { allow read, write: if office(); }
+    match /custDebt/{id} { allow read, write: if office(); }
+    // written only by the server: what was sent to customers
+    match /custMail/{id} { allow read: if office(); }
     // all other business data: any active user
     match /{col}/{id} {
-      allow read, write: if active() && !(col in ['users', 'meta', 'supInvoices', 'custDocs', 'payments']);
+      allow read, write: if active() && !(col in ['users', 'meta', 'supInvoices', 'custDocs', 'payments', 'custDebt', 'custMail']);
     }
     match /settings/{id} {
       allow read, write: if active();

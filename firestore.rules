@@ -17,9 +17,14 @@ service cloud.firestore {
       allow create: if manager() || (signedIn() && request.auth.uid == uid && noBoot() && request.resource.data.role == 'manager');
       allow update, delete: if manager();
     }
-    // all business data: any active user
+    function office() { return active() && me().role in ['manager', 'office']; }
+    // supplier invoices, payments and old customer debts: manager and office only
+    match /supInvoices/{id} { allow read, write: if office(); }
+    match /custDocs/{id} { allow read, write: if office(); }
+    match /payments/{id} { allow read, write: if office(); }
+    // all other business data: any active user
     match /{col}/{id} {
-      allow read, write: if active() && col != 'users' && col != 'meta';
+      allow read, write: if active() && !(col in ['users', 'meta', 'supInvoices', 'custDocs', 'payments']);
     }
     match /settings/{id} {
       allow read, write: if active();

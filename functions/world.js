@@ -9,7 +9,7 @@ function fakeDb() {
   return { D, doc: ref, collection: n => q(n), runTransaction: async f => { const w = []; const r = await f({ get: r => r.get(), set: (r, d) => w.push(() => r.set(d)), update: (r, d) => w.push(() => r.update(d)) }); for (const x of w) await x(); return r; } };
 }
 function world() {
-  const w = { saved: [], inbox: [], sent: [], t: new Date('2026-12-25T08:00:00Z'), pend: 1, mail: [], scopes: [], sendStatus: [], canSend: false, grant: true, down: false, calls: [], rt: 0 };
+  const w = { saved: [], inbox: [], sent: [], t: new Date('2026-12-25T08:00:00Z'), pend: 1, mail: [], queries: [], scopes: [], sendStatus: [], canSend: false, grant: true, down: false, calls: [], rt: 0 };
   const J = (d, s = 200) => ({ ok: s < 400, status: s, headers: new Map(), json: async () => d });
   w.fetch = async (u, o = {}) => {
     w.calls.push([o.method || 'GET', u]);
@@ -18,12 +18,13 @@ function world() {
     if (u.endsWith('/token')) { w.scopes.push(new URLSearchParams(o.body).get('scope') || ''); if (o.body.includes('device_code')) return w.pend-- > 0 ? J({ error: 'authorization_pending' }, 400) : J({ access_token: 'a', refresh_token: 'r0', scope: w.canSend ? 'Mail.Read Mail.Send' : 'Mail.Read' }); return w.grant ? J({ access_token: 'a', refresh_token: 'r' + ++w.rt }) : J({ error: 'invalid_grant' }, 400); }
     if (w.down) return J({}, 403);
     if (u.includes('/me?')) return J({ mail: 'x@live.com' });
+    if (u.includes('$search=')) { const q = decodeURIComponent(u).match(/\$search="(.*?)"&/)[1]; w.queries.push(q); const has = m => { const all = JSON.stringify([m.subject, m.body, m.from, m.toRecipients]); return q.startsWith('subject:') ? m.subject.toLowerCase().includes(q.slice(8).toLowerCase()) : q.startsWith('participants:') ? all.includes(q.slice(13)) : all.includes(q.replace(/\\"/g, '')); }; return J({ value: w.inbox.concat(w.sent).filter(has) }); }
     const wk = u.match(/mailFolders\/(sentitems|drafts|junkemail|deleteditems)\?/); if (wk) return J({ id: wk[1] });
     if (u.includes('/me/mailFolders?')) return J({ value: [{ id: 'in', displayName: 'Inbox', childFolderCount: 2 }] });
     if (u.includes('/in/childFolders')) return J({ value: [{ id: 'P', displayName: 'פרטי', childFolderCount: 0 }, { id: 'O', displayName: 'משרד', childFolderCount: 1 }] });
     if (u.includes('/O/childFolders')) return J({ value: [{ id: 'X', displayName: 'לא רלוונטי', childFolderCount: 0 }] });
     if (u.includes('/junkemail/messages')) return J({ value: w.inbox.filter(m => m.parentFolderId === 'junkemail') });
-    const att = u.match(/\/me\/messages\/([^/?]+)\/attachments(\/[^?]+)?/); if (att) { const m = w.inbox.find(x => x.id === decodeURIComponent(att[1])), A = m.files || []; return att[2] ? J({ contentBytes: Buffer.from(A[+att[2].slice(1)].text).toString('base64') }) : J({ value: A.map((a, i) => ({ '@odata.type': '#microsoft.graph.fileAttachment', id: String(i), name: a.name, contentType: 'application/pdf', size: 9, isInline: !!a.inline })) }); }
+    const att = u.match(/\/me\/messages\/([^/?]+)\/attachments(\/[^?]+)?/); if (att) { const m = w.inbox.concat(w.sent).find(x => x.id === decodeURIComponent(att[1])), A = m.files || []; return att[2] ? J({ contentBytes: Buffer.from(A[+att[2].slice(1)].text).toString('base64') }) : J({ value: A.map((a, i) => ({ '@odata.type': '#microsoft.graph.fileAttachment', id: String(i), name: a.name, contentType: 'application/pdf', size: 9, isInline: !!a.inline })) }); }
     const one = u.match(/\/me\/messages\/([^?]+)\?/); if (one) { const m = w.inbox.find(x => x.id === one[1]); return m ? J(m) : J({}, 404); }
     if (u.includes('page=2')) return J({ value: w.page2 });
     const since = decodeURIComponent(u).match(/ge (\S+?)&/)[1], S = u.includes('/sentitems/messages');

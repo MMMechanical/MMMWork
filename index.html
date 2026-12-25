@@ -474,7 +474,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=number])
 .vh{display:flex;justify-content:space-between;align-items:center}.vplate{font-size:20px;letter-spacing:.5px;direction:ltr}.vchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .vchip{font-size:12.5px;border-radius:999px;padding:3px 9px;background:#eef0ec;color:#333}.vchip.late{background:#fdecec;color:#c62828;font-weight:700}.vchip.soon{background:#fff3e0;color:#b45309;font-weight:700}.vchip.none{opacity:.6}
 .vdues tr.late td{background:#fdf3f3}.vdues tr.soon td{background:#fffaf0}.vdues input{min-height:36px}.vin{white-space:nowrap}.vdoc{display:inline-flex;flex-direction:column;align-items:center}.vdcap{font-size:11.5px;color:#555;max-width:110px;text-align:center}
-.ixbar{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px}.ixbar span,.ixbar button{font-size:12.5px;border-radius:999px;padding:3px 10px;background:var(--paper2);color:var(--muted);border:0;font-weight:600;display:inline-flex;flex-direction:column;align-items:center;line-height:1.25}.ixbar small{font-weight:400;font-size:11px}.ixbar .done{background:var(--green-soft);color:var(--green)}.ixbar .cur{background:var(--blue);color:var(--blue-ink)}.ixclick button{cursor:pointer;min-height:40px;padding:4px 12px;font-size:14px}.ixcard.late{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}.ixpdf{display:flex;align-items:center;justify-content:center;width:84px;height:84px;border:1px solid var(--line);border-radius:8px;font-size:11px;text-align:center;overflow:hidden;padding:4px;direction:ltr}
+.ixbar{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px}.ixbar span,.ixbar button{font-size:12.5px;border-radius:999px;padding:3px 10px;background:var(--paper2);color:var(--muted);border:0;font-weight:600;display:inline-flex;flex-direction:column;align-items:center;line-height:1.25}.ixbar small{font-weight:400;font-size:11px}.ixbar .done{background:var(--green-soft);color:var(--green)}.ixbar .cur{background:var(--blue);color:var(--blue-ink)}.ixclick button{cursor:pointer;min-height:40px;padding:4px 12px;font-size:14px}.ixrec{margin:6px 0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px;text-align:start}.ixrec li{line-height:1.45}.ixr2{font-weight:700}.ixr2::marker{color:var(--red)}.ixr0{color:var(--muted)}.ixtd{cursor:default;text-align:start}.ixtd>.linkbtn{display:block;text-align:start}.ixlog{max-height:320px;overflow:auto}.ixlog .frow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:6px;overflow-wrap:anywhere}.ixlog .frow>a{flex:none}.ixcard.late{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}.ixpdf{display:flex;align-items:center;justify-content:center;width:84px;height:84px;border:1px solid var(--line);border-radius:8px;font-size:11px;text-align:center;overflow:hidden;padding:4px;direction:ltr}
 .fpgrp{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#ddd);border-radius:12px;padding:4px 6px 4px 4px}
 .fpgrp label{margin:0!important}
 .fpin{display:inline-flex;align-items:center;gap:4px}
@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 14:24</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 14:38</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1271,6 +1271,7 @@ async function connect(){
   db.collection('mailRuns').onSnapshot(snap=>{S.mruns=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));omRender()},()=>{});
   db.collection('mailState').onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==='status');S.mstate=d?clone(d.data()):null;const bl=snap.docs.find(x=>x.id==='bill');S.mbill=bl?clone(bl.data()):null;omRender();if(S.view==='led'&&S.lgTab==='auto'&&!$('#modalHost .box')&&!(document.activeElement&&document.activeElement.id==='lga_b'))renderMain()},()=>{});
   if(otCan())db.collection('mailList').onSnapshot(snap=>{S.mlist=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(S.otTab==='mail')omRender()},()=>{});
+  if(ixCan())db.collection('importMail').onSnapshot(snap=>{S.impm=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));renderHeader();if(['imp','mine'].includes(S.view)&&!$('#modalHost .box')&&!(document.activeElement&&document.activeElement.id==='ixq'))renderMain()},()=>{});
   db.collection('mailSkip').onSnapshot(snap=>{S.mskip=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}))},()=>{});
   db.collection('imports').onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(same(byId(na),byId(S.imps||[])))return;S.imps=na;renderHeader();if(!$('#modalHost .box'))renderMain()},()=>{});
   db.collection('vehicles').onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(same(byId(na),byId(S.veh||[])))return;S.veh=na.map(vNorm);renderHeader();if(!$('#modalHost .box'))renderMain()},()=>{});
@@ -1419,7 +1420,7 @@ function renderHeader(){
   if(team.length)opts+=team.map(t=>`<option value="${esc(t.name+'|'+t.role)}">${esc(t.name)} (${ROLES[t.role]})</option>`).join('');
   opts+=Object.entries(ROLES).map(([k,v])=>`<option value="${esc('|'+k)}">${v} כללי</option>`).join('');
   if(window.__ME&&window.__ME.role!=='manager'){opts=`<option value="${esc(S.me.name+'|'+S.me.role)}">${esc(S.me.name||ROLES[S.me.role])}</option>`}$('#meSel').innerHTML=opts;$('#meSel').value=S.me.role?S.me.name+'|'+S.me.role:'';$('#meSel').disabled=!!(window.__ME&&window.__ME.role!=='manager');{const l=document.querySelector('label[for=meSel]');if(l&&window.__ME)l.textContent=window.__ME.role==='manager'?'צפה כ…':'מחובר כ'}
-  {const ic=$('#impCount');if(ic){const n=ixCan()?ixOpen().length:0;ic.textContent=n?n:'';ic.style.background=ixCan()&&(S.imps||[]).some(ixLate)?'var(--red)':''}}
+  {const ic=$('#impCount');if(ic){const n=ixCan()?ixOpen().length:0;ic.textContent=n?n:'';ic.style.background=ixCan()&&ixOpen().some(x=>ixRec(x).some(r=>r[0]===2))?'var(--red)':''}}
   otNavPos();
   {const oc=$('#otCount');if(oc){const A=otCan()?(S.ots||[]).filter(o=>['sug','open'].includes(o.status||'open')):[];oc.textContent=A.length||'';oc.style.background=A.some(otLate)?'var(--red)':''}}
   {const lc=$('#ledCount');if(lc){const m=lgCan()?lgMonth():{due:[]};lc.textContent=m.due.length?lgParties(m.due).length:'';lc.style.background=m.late&&m.late.length?'var(--red)':''}}
@@ -2135,7 +2136,7 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
     if(S.me.role==='worker')h+=`<div style="display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap"><input id="mineCust" type="search" dir="auto" autocomplete="off" value="${esc(S.mineCust||'')}" placeholder="🔍 חיפוש: מספר עבודה, לקוח, ציוד או דגם" aria-label="חיפוש" style="flex:1 1 240px">${cq?'<button class="btn small" data-mineclear>נקה</button>':''}</div>`;
     if(S.me.role!=='worker'){const AJ=S.jobs.filter(j=>ACTIVE.includes(j.stage));const cn=[...new Set([...AJ.map(j=>String(j.customer||'').trim()),...AJ.flatMap(j=>[j.model,...(j.units||[]).map(u=>u.model)]).map(x=>String(x||'').trim())].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
       h+=`<div style="display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap"><input id="mineCust" type="search" dir="auto" autocomplete="off" value="${esc(S.mineCust||'')}" placeholder="🔍 חיפוש לקוח, דגם או מספר עבודה" aria-label="חיפוש לקוח או דגם" style="max-width:360px;flex:1 1 240px">${cq?'<button class="btn small" data-mineclear>נקה</button>':''}</div>`}
-    if(!cq)h+=lgHome()+lgLateHome();if(S.me.role==='office'&&!cq)h+=otBig();if(S.me.role!=='worker'&&S.me.role!=='office'&&!cq)h+=planSection();
+    if(!cq)h+=lgHome()+lgLateHome()+ixHome();if(S.me.role==='office'&&!cq)h+=otBig();if(S.me.role!=='worker'&&S.me.role!=='office'&&!cq)h+=planSection();
     if(S.me.role!=='worker'){const act=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&cm(j));
       const cnt=st=>act.filter(j=>st.includes(j.stage)).length;const EXEC=['in_work','ready','supply','field'];
       const K_IN=['התקבלו (לשיוך)',cnt(['intake']),'st:intake','r-manager'],K_INS=['בבדיקה',act.filter(j=>j.stage==='inspect'||inspVisit(j)).length,'st:inspect','r-worker'],K_Q=['להצעת מחיר',cnt(['quote_prep']),'st:quote_prep','r-office'],K_W=['ממתינות להזמנת לקוח',cnt(['quote_sent']),'st:quote_sent','r-office'],
@@ -4030,29 +4031,76 @@ function ixRate(x){return x.cur==='ILS'?1:num(x.rate)}
 function ixExtra(x){const c=x.costs||{};return IXCOST.reduce((a,[k])=>a+num(c[k]),0)}
 function ixLanded(x){const g=ixGoods(x)*ixRate(x);const e=ixExtra(x);return {g,e,t:g+e,f:g>0?(g+e)/g:0}}
 function ixSave(x,quiet){x.updatedAt=new Date().toISOString();S.imps=S.imps||[];upsert(S.imps,x);if(!quiet)renderMain();return writeDoc('imports',x)}
-function ixStrip(x){const y=clone(x);delete y.isNew;return y}
+function ixStrip(x){const y=clone(x);delete y.isNew;delete y.byMail;delete y.etaMail;return y}
 function ixNextNo(){return (S.imps||[]).reduce((m,x)=>Math.max(m,num(x.no)),0)+1}
 function ixChips(x){const i=ixStIdx(x);return `<div class="ixbar">${IXST.map(([k,l],n)=>`<span class="${n<i?'done':n===i?'cur':''}">${l}${x.dates&&x.dates[k]&&n<=i?` <small>${fmtD(x.dates[k])}</small>`:''}</span>`).join('')}</div>`}
+/* tracking from the mailbox (functions/imports.js writes importMail) + what to do next */
+const IXEV={pay:'בקשת תשלום',paid:'שלחנו אישור תשלום',released:'שוחרר מהמכס',customs:'עיכוב במכס',shipped:'נאסף / בדרך',arrived:'הגיע לארץ',delivered:'נמסר',problem:'בעיה במסירה',q:'שאלה אלינו',out:'כתבנו',msg:'מייל',info:'עדכון'};
+function ixMail(x){return (S.impm||[]).filter(e=>e.imp===x.id).sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
+function ixDay(t){return t?locISO(new Date(t)):''}
+// the shipment as it stands now: what was typed in, moved forward by newer mails
+function ixNow(x){const y=clone(x);if(x.stage==='received'||x.cancelled||x.isNew)return y;y.dates=y.dates||{};const E=ixMail(x),J={shipped:'shipped',arrived:'port',customs:'port',released:'customs'};
+  E.slice().reverse().forEach(e=>{const k=J[e.kind];if(k&&!(x.stAt&&e.at<x.stAt)&&IXST.findIndex(s=>s[0]===k)>ixStIdx(y)){y.stage=k;y.dates[k]=ixDay(e.at);y.byMail=true}});
+  const t=E.find(e=>e.eta);if(t&&!(x.etaAt&&t.at<x.etaAt)&&t.eta!==x.eta){y.eta=t.eta;y.etaMail=true}return y}
+function ixPays(x){const E=ixMail(x);return E.filter(e=>e.kind==='pay'&&!(x.mailDone||{})[e.id]&&!E.some(o=>o.kind==='paid'&&o.conv&&o.conv===e.conv&&o.at>e.at))}
+function ixTrackUrl(x){const t=String(x.track||'').trim().split(/[\s,;]+/)[0];if(/^1Z[0-9A-Z]{16}$/i.test(t))return 'https://www.ups.com/track?tracknum='+t;if(/^\d{12}$/.test(t))return 'https://www.fedex.com/fedextrack/?trknbr='+t;if(/^\d{10}$/.test(t)&&x.mode==='courier')return 'https://www.dhl.com/il-en/home/tracking.html?tracking-id='+t;return ''}
+function ixPerKg(x){return num(x.kg)&&num((x.costs||{}).freight)?num(x.costs.freight)/num(x.kg):0}
+// [level 2 = now, 1 = soon, 0 = good to know, text, event id for "done"]
+function ixRec(x0){const x=ixNow(x0),R=[],E=ixMail(x),D=x.dates||{},i=ixStIdx(x),C=x.costs||{},T=today(),add=(l,t,e)=>R.push([l,t,e||'']);if(x.stage==='received'||x.cancelled)return R;
+  const old=k=>D[k]?Math.round((new Date(T)-new Date(D[k]))/864e5):0,del=E.find(e=>e.kind==='delivered'),P=ixPays(x),agentPaid=E.some(e=>e.kind==='paid'&&E.some(p=>p.kind==='pay'&&p.conv===e.conv&&p.aref)),B=num(x.boxes),cour=e=>/@.*(fedex|dhl|ups|tnt|aramex)\./i.test(e.addr||'');
+  P.forEach(e=>add(2,`לשלם ${e.amount?money(e.amount):'(הסכום במייל)'} ל-${e.from||'שולח המייל'}. `+(cour(e)?'לשלם באתר החברה לפי מספר המעקב, לא מהקישור שבמייל.'+(agentPaid?' כבר שילמתם לעמיל המכס, אז לשאול אותו קודם אם זה בנוסף.':''):'הסכום הוא אומדן. לשלוח אישור העברה באותו מייל, עם מספר התיק.'),e.id));
+  if(del){add(2,`השליח דיווח שנמסר ב-${fmtD(ixDay(del.at))}. לספור ${B?B+' קרטונים':'את הקרטונים'}, לבדוק מול החשבונית ולסמן "התקבל במחסן".`);return R}
+  const pr=E.find(e=>['problem','customs','released','shipped'].includes(e.kind));if(pr&&pr.kind==='problem')add(2,'השליח לא הצליח למסור. להתקשר אליו ולתאם מסירה.');
+  if(pr&&pr.kind==='customs')add(2,'המשלוח מתעכב במכס. לוודא שלעמיל יש חשבונית ספק ופירוט אריזות, ולשאול מה חסר.');
+  const seen={};E.forEach(e=>{const k=e.conv||e.id;if(seen[k])return;seen[k]=1;if(e.kind==='q'&&!(x.mailDone||{})[e.id])add(1,`${e.from} מחכה לתשובה: "${String(e.text||'').slice(0,110)}"`,e.id)});
+  if(ixLate(x))add(2,`עבר צפי ההגעה (${fmtD(x.eta)}). לבקש תאריך חדש מ${i<3?'הספק':'השליח או מהעמיל'}.`);
+  if(i<3){if(!num(C.freight)){const H=(S.imps||[]).filter(y=>y.id!==x.id&&y.mode===x.mode&&ixPerKg(y)).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')))[0];add(1,'לפני שמזמינים הובלה: לבקש מחיר גם מהספק וגם מהמשלח, ולהשוות.'+(H?` בפעם האחרונה: ${money(Math.round(ixPerKg(H)))} לק"ג (יבוא ${H.no}).`:''))}
+    const last=[...['ordered','paid','prod'].map(k=>D[k]||''),ixDay((E[0]||{}).at)].sort().pop();if(last&&(new Date(T)-new Date(last))/864e5>=14)add(1,`אין עדכון מהספק ${Math.round((new Date(T)-new Date(last))/864e5)} ימים. לבקש ממנו תאריך משלוח.`);if(!x.eta)add(0,'לרשום צפי הגעה, כדי לקבל התראה על איחור.')}
+  if(i===3){if(!x.track)add(1,'לבקש מהספק מספר מעקב ולרשום אותו. בלעדיו אין מעקב אוטומטי.');const lim=x.mode==='sea'?21:5,last=[D.shipped||'',ixDay((E[0]||{}).at)].sort().pop();if(last&&!ixLate(x)&&(new Date(T)-new Date(last))/864e5>=lim)add(1,`אין עדכון על המשלוח ${Math.round((new Date(T)-new Date(last))/864e5)} ימים. לבדוק באתר המעקב.`)}
+  if(i>=3&&i<5){const h=k=>(x.docs||[]).some(d=>d.what===k),M=['חשבונית ספק','Packing list'].filter(k=>!h(k));if(M.length&&!E.some(e=>e.kind==='pay'&&e.aref))add(1,'לצרף ולשלוח לעמיל: '+M.join(', ')+'.')}
+  if(i===4&&old('port')>=3&&!pr)add(1,`בארץ כבר ${old('port')} ימים. לבדוק עם העמיל, כדי לא לשלם אחסנה.`);
+  if(i===5&&!ixLate(x))add(1,`לוודא שיש מי שיקבל${x.eta?' ב-'+fmtD(x.eta):''}${B?`, ולספור ${B} קרטונים`:', ולספור קרטונים'}.`);
+  if(i>=4&&!ixExtra(x))add(0,'לרשום הובלה, עמיל ומסים (בלי מע"מ), כדי לדעת כמה הפריט עלה באמת.');
+  return R.sort((a,b)=>b[0]-a[0])}
+function ixRecLi(x,r){return `<li class="ixr${r[0]}">${esc(r[1])}${r[2]?` <button class="btn small" data-ixmd="${esc(x.id)}|${esc(r[2])}">${/^לשלם/.test(r[1])?'שולם':'טופל'}</button>`:''}</li>`}
+function ixTodo(min,title){const L=ixOpen().map(x=>[x,ixRec(x).filter(r=>r[0]>=min)]).filter(a=>a[1].length).sort((a,b)=>b[1][0][0]-a[1][0][0]);if(!L.length)return '';
+  return `<section class="group"><h2>${title}<span class="num">${L.reduce((n,a)=>n+a[1].length,0)}</span></h2><div class="vcards">${L.map(([x,R])=>`<div class="vcard ixtd"><button class="linkbtn" data-ixopen="${esc(x.id)}"><b>יבוא ${esc(x.no)} · ${esc(x.supplier||'ללא ספק')}</b></button><ul class="ixrec">${R.map(r=>ixRecLi(x,r)).join('')}</ul></div>`).join('')}</div></section>`}
+function ixHome(){return ixCan()?ixTodo(2,'רכש מחו"ל – לטיפול עכשיו'):''}
+function ixTrack(x){const E=ixMail(x),R=ixRec(x),u=ixTrackUrl(x);
+  return `<h3>מה לעשות עכשיו</h3>${R.length?`<ul class="ixrec">${R.map(r=>ixRecLi(x,r)).join('')}</ul>`:'<p class="note">אין כרגע מה לעשות.</p>'}
+  <h3>מעקב מהמייל</h3><p style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px"><button class="btn small" data-ixscan>בדוק במייל עכשיו</button>${u?`<a class="btn small" href="${esc(u)}" target="_blank" rel="noopener">פתח אתר מעקב</a>`:''}</p>
+  ${E.length?`<div class="formlist ixlog">${E.slice(0,40).map(e=>`<div class="frow"><span><b>${esc(IXEV[e.kind]||'מייל')}</b>${e.amount?' · '+money(e.amount):''}${e.eta?' · צפי '+fmtD(e.eta):''} <span class="note">${fmtDT(e.at)} | ${e.out?'אל ':''}${esc(e.from||'')}</span>${e.text?`<br><span class="note">${esc(e.text)}</span>`:`<br><span class="note">${esc(e.title||'')}</span>`}</span>${otMail(e)}</div>`).join('')}</div>`:'<p class="note">עוד לא נמצאו מיילים. המעקב מחפש לפי מספר מעקב, מספר תיק של העמיל, מספר הזמנה והספק.</p>'}`}
+// a shipment can start from an office task that came from the mail
+function ixIds(o){const t=[o.title,o.note,o.from].join(' ');return {track:(t.match(/(?:^|[^\d])(\d{12})(?!\d)/)||[])[1]||(t.match(/\b1Z[0-9A-Z]{16}\b/i)||[])[0]||'',agentRef:(t.match(/(?:Our ref\s*\/?|תיק(?: מס(?:פר|'|׳)?)?)\s*(\d{6,8})(?!\d)/i)||[])[1]||'',supplier:((String(o.title||'').match(/\ss\/\s*(.+)$/)||[])[1]||'').trim()}}
+function ixTaskBtn(o){if(!ixCan()||!otLive(o)||!['ship','pay'].includes(otCat(o)))return '';const k=ixIds(o);if(!k.track&&!k.agentRef)return '';const f=(S.imps||[]).find(x=>(k.track&&String(x.track||'').includes(k.track))||(k.agentRef&&String(x.agentRef||'').includes(k.agentRef)));
+  return `<p>${f?`<button class="btn small" data-ixopen="${esc(f.id)}">יבוא ${esc(f.no)} – מעקב</button>`:`<button class="btn small" data-ixtask="${esc(o.id)}">פתח כמשלוח יבוא</button>`}</p>`}
+function ixFromTask(id){const o=(S.ots||[]).find(t=>t.id===id);if(!o)return;const k=ixIds(o);openImp();Object.assign(S.ixd,k,{stage:'shipped',mode:/^\d{12}$|^1Z/i.test(k.track)?'courier':'air',dates:{ordered:addDays(String(o.at||today()).slice(0,10),-14),shipped:String(o.at||today()).slice(0,10)}});renderImpModal()}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-ixmd],[data-ixscan],[data-ixtask]');if(!t)return;const d=t.dataset;
+  if(d.ixtask){ixFromTask(d.ixtask);return}
+  if(d.ixmd){const [id,ev]=d.ixmd.split('|'),x=(S.imps||[]).find(y=>y.id===id);if(!x)return;const y=clone(x);y.mailDone=Object.assign({},y.mailDone,{[ev]:today()});if(S.ixd&&S.ixd.id===id)S.ixd.mailDone=y.mailDone;ixSave(y,!!S.ixd);if(S.ixd)renderImpModal();toast('סומן');return}
+  if(!S.ixd)return;const id=S.ixd.id;t.disabled=true;t.textContent='בודק…';try{const r=await omCall('impScan',{taskId:id});toast(r.added?'נמצאו '+r.added+' מיילים חדשים':'אין מיילים חדשים');setTimeout(()=>{if(S.ixd&&S.ixd.id===id)renderImpModal()},700)}catch(x){toast(x.message);t.disabled=false;t.textContent='בדוק במייל עכשיו'}});
 function renderImp(main){if(!ixCan()){main.innerHTML='<div class="pad"><div class="callout"><p>אין הרשאה.</p></div></div>';return}
-  const all=(S.imps||[]).slice();const q=String(S.ixq||'').trim().toLowerCase();
-  const hay=x=>[x.no,x.supplier,x.country,x.ref,x.track,x.forwarder,(x.items||[]).map(i=>i.d+' '+(i.job||'')).join(' ')].join(' ').toLowerCase();
+  const all=(S.imps||[]).map(ixNow);const q=String(S.ixq||'').trim().toLowerCase();
+  const hay=x=>[x.no,x.supplier,x.country,x.ref,x.track,x.agentRef,x.forwarder,(x.items||[]).map(i=>i.d+' '+(i.job||'')).join(' ')].join(' ').toLowerCase();
   const L=q?all.filter(x=>hay(x).includes(q)):all;
   const open=L.filter(x=>x.stage!=='received'&&!x.cancelled).sort((a,b)=>(ixLate(b)-ixLate(a))||String(a.eta||'9').localeCompare(String(b.eta||'9')));
   const done=L.filter(x=>x.stage==='received'||x.cancelled).sort((a,b)=>String(b.dates&&b.dates.received||b.updatedAt||'').localeCompare(String(a.dates&&a.dates.received||a.updatedAt||'')));
   const card=x=>{const lc=ixLanded(x);return `<button class="vcard ixcard${ixLate(x)?' late':''}" data-ixopen="${esc(x.id)}"><div class="vh"><b>${esc('יבוא '+x.no)} · ${esc(x.supplier||'ללא ספק')}</b><span class="note">${esc(x.country||'')}${x.mode?' · '+esc((IXMODE.find(m=>m[0]===x.mode)||['',''])[1]):''}</span></div>
     <div class="note">${esc((x.items||[]).filter(i=>i.d).map(i=>i.d).slice(0,3).join(', ')||'')}${(x.items||[]).length>3?' ועוד':''}</div>
     ${x.cancelled?'<span class="vchip late">בוטל</span>':ixChips(x)}
-    <div class="vchips">${x.eta&&x.stage!=='received'?`<span class="vchip ${ixLate(x)?'late':''}">צפי הגעה ${fmtD(x.eta)}${ixLate(x)?' – באיחור':''}</span>`:''}${ixGoods(x)?`<span class="vchip">${ixCurSym(x.cur)}${ixGoods(x).toLocaleString('he-IL',{maximumFractionDigits:2})}</span>`:''}${lc.t&&ixRate(x)?`<span class="vchip">נחתת ${money(Math.round(lc.t))}</span>`:''}${(x.docs||[]).length?`<span class="vchip">📎 ${(x.docs||[]).length}</span>`:''}</div></button>`};
+    <div class="vchips">${x.eta&&x.stage!=='received'?`<span class="vchip ${ixLate(x)?'late':''}">צפי הגעה ${fmtD(x.eta)}${ixLate(x)?' – באיחור':''}</span>`:''}${ixGoods(x)?`<span class="vchip">${ixCurSym(x.cur)}${ixGoods(x).toLocaleString('he-IL',{maximumFractionDigits:2})}</span>`:''}${lc.t&&ixRate(x)?`<span class="vchip">נחתת ${money(Math.round(lc.t))}</span>`:''}${(x.docs||[]).length?`<span class="vchip">📎 ${(x.docs||[]).length}</span>`:''}${x.stage!=='received'&&ixMail(x).some(e=>e.kind==='released')?'<span class="vchip">שוחרר מהמכס</span>':''}${(m=>m&&m.kind!=='released'?`<span class="vchip">${esc(IXEV[m.kind]||'מייל')} ${fmtD(m.at)}</span>`:'')(ixMail(x)[0])}</div></button>`};
   main.innerHTML=`<div class="pad"><div class="toolbar flush"><button class="btn primary" data-ixnew>משלוח יבוא חדש</button><input type="search" id="ixq" placeholder="חיפוש: ספק, פריט, מספר עבודה, מעקב" value="${esc(S.ixq||'')}" style="flex:1;min-width:200px;max-width:380px"></div>
-  <p class="note">כל הזמנה מחו"ל: שלבים, צפי הגעה, עלויות (מחושבת עלות נחתת לכל פריט) ומסמכים. אדום – עבר צפי ההגעה.</p>
+  <p class="note">כל הזמנה מחו"ל: שלבים, צפי הגעה, עלויות (מחושבת עלות נחתת לכל פריט) ומסמכים. אדום – עבר צפי ההגעה. העדכונים מהמייל נכנסים לבד בערך פעם בשעה.</p>
+  ${q?'':ixTodo(1,'מה לעשות עכשיו')}
   <section class="group"><h2>בדרך<span class="num">${open.length}</span></h2>${open.length?`<div class="vcards">${open.map(card).join('')}</div>`:'<div class="callout"><p>אין משלוחים פתוחים.</p></div>'}</section>
   ${done.length?`<details class="group gfold" data-gk="ixdone" ${S.gOpen&&S.gOpen.ixdone?'open':''}><summary><h2>התקבלו / בוטלו<span class="num">${done.length}</span></h2><span class="gfold-hint">פתח ▼</span></summary><div class="vcards">${done.map(card).join('')}</div></details>`:''}</div>`;
   const s=$('#ixq');if(s)s.addEventListener('input',()=>{S.ixq=s.value;const p=s.selectionStart;renderImp(main);const n=$('#ixq');if(n){n.focus();n.setSelectionRange(p,p)}})}
-function openImp(id){if(id){const x=(S.imps||[]).find(y=>y.id===id);if(!x)return;S.ixd=clone(x)}else S.ixd={id:uid(),isNew:true,no:ixNextNo(),supplier:'',country:'',cur:'USD',rate:'',inc:'FOB',mode:'sea',forwarder:'',agent:'',ref:'',track:'',eta:'',stage:'ordered',dates:{ordered:today()},items:[{id:uid(),d:'',qty:1,price:'',job:''}],costs:{},notes:'',docs:[],createdAt:new Date().toISOString(),by:who()};renderImpModal()}
+function openImp(id){if(id){const x=(S.imps||[]).find(y=>y.id===id);if(!x)return;S.ixd=ixNow(x)}else S.ixd={id:uid(),isNew:true,no:ixNextNo(),supplier:'',country:'',cur:'USD',rate:'',inc:'FOB',mode:'sea',forwarder:'',agent:'',ref:'',track:'',eta:'',stage:'ordered',dates:{ordered:today()},items:[{id:uid(),d:'',qty:1,price:'',job:''}],costs:{},notes:'',docs:[],createdAt:new Date().toISOString(),by:who()};renderImpModal()}
 function renderImpModal(){const x=S.ixd;if(!x)return;const val=k=>esc(x[k]??'');const sups=(S.settings.suppliers||[]).map(s=>s.name);const lc=ixLanded(x);const r=ixRate(x);const sym=ixCurSym(x.cur);
   const fx=n=>(Number(n)||0).toLocaleString('he-IL',{maximumFractionDigits:2});
   $('#modalHost').innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="ixh"><div class="box wide">
   <h2 id="ixh">${x.isNew?'משלוח יבוא חדש':'יבוא '+esc(x.no)+(x.supplier?' – '+esc(x.supplier):'')}</h2>
+  ${x.isNew?'':ixTrack(x)}
   <h3>שלב</h3>
   <div class="ixbar ixclick">${IXST.map(([k,l],n)=>`<button type="button" data-ixst="${k}" class="${n<ixStIdx(x)?'done':n===ixStIdx(x)?'cur':''}">${l}${x.dates&&x.dates[k]?`<small>${fmtD(x.dates[k])}</small>`:''}</button>`).join('')}</div>
   <p class="note" style="margin:4px 0 0">לחיצה על שלב מסמנת אותו עם תאריך היום. את התאריך אפשר לשנות למטה.</p>
@@ -4068,6 +4116,10 @@ function renderImpModal(){const x=S.ixd;if(!x)return;const val=k=>esc(x[k]??'');
     <div class="field"><label for="ix_f">משלח בינלאומי</label><input id="ix_f" data-ixf="forwarder" value="${val('forwarder')}"></div>
     <div class="field"><label for="ix_a">עמיל מכס</label><input id="ix_a" data-ixf="agent" value="${val('agent')}"></div>
     <div class="field"><label for="ix_t">מספר מעקב / BL / AWB</label><input id="ix_t" data-ixf="track" value="${val('track')}" dir="ltr"></div>
+    <div class="field"><label for="ix_ar">מספר תיק אצל העמיל</label><input id="ix_ar" data-ixf="agentRef" value="${val('agentRef')}" dir="ltr"></div>
+    <div class="field"><label for="ix_se">מייל הספק</label><input id="ix_se" type="email" data-ixf="supEmail" value="${val('supEmail')}" dir="ltr"></div>
+    <div class="field"><label for="ix_bx">מספר קרטונים</label><input id="ix_bx" data-ixf="boxes" value="${val('boxes')}" inputmode="numeric"></div>
+    <div class="field"><label for="ix_kg">משקל (ק"ג)</label><input id="ix_kg" data-ixf="kg" value="${val('kg')}" inputmode="decimal"></div>
   </div>
   <h3>פריטים</h3>
   <div class="grid" style="margin-bottom:8px">
@@ -4100,7 +4152,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-ixne
   if(d.ixnew!=null){openImp();return}
   if(d.ixopen){openImp(d.ixopen);return}
   if(!S.ixd)return;const x=S.ixd;
-  if(d.ixst){const n=IXST.findIndex(s=>s[0]===d.ixst);x.dates=x.dates||{};const cur=ixStIdx(x);if(n===cur&&n>0){x.stage=IXST[n-1][0];delete x.dates[d.ixst]}else{x.stage=d.ixst;IXST.slice(0,n+1).forEach(([k])=>{if(!x.dates[k]&&k===d.ixst)x.dates[k]=today()});IXST.slice(n+1).forEach(([k])=>delete x.dates[k])}
+  if(d.ixst){x.stAt=new Date().toISOString();const n=IXST.findIndex(s=>s[0]===d.ixst);x.dates=x.dates||{};const cur=ixStIdx(x);if(n===cur&&n>0){x.stage=IXST[n-1][0];delete x.dates[d.ixst]}else{x.stage=d.ixst;IXST.slice(0,n+1).forEach(([k])=>{if(!x.dates[k]&&k===d.ixst)x.dates[k]=today()});IXST.slice(n+1).forEach(([k])=>delete x.dates[k])}
     if(!x.isNew)ixSave(ixStrip(x),true);renderImpModal();if(x.stage==='received')toast('סומן שהתקבל. אם הפריטים שייכים לבקשות רכש או למלאי – לסמן שם "התקבל".');return}
   if(d.ixiadd!=null){x.items=x.items||[];x.items.push({id:uid(),d:'',qty:1,price:'',job:''});renderImpModal();const L=document.querySelectorAll('[data-ixi][data-k="d"]');if(L.length)L[L.length-1].focus();return}
   if(d.ixirm!=null){x.items.splice(num(d.ixirm),1);renderImpModal();return}
@@ -4109,7 +4161,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-ixne
   if(d.ixsave!=null){if(!String(x.supplier||'').trim()&&!(x.items||[]).some(i=>String(i.d||'').trim())){toast('רשום ספק או פריט');return}x.items=(x.items||[]).filter(i=>String(i.d||'').trim()||num(i.price));const y=ixStrip(x);ixSave(y);S.ixd=null;closeModal();toast('נשמר');return}
   if(d.ixdel!=null){if(!(await ask('למחוק את משלוח היבוא '+x.no+'?','מחק')))return;S.ixd=null;closeModal();removeDoc('imports',x.id);toast('נמחק');return}});
 document.addEventListener('input',e=>{const el=e.target;if(!S.ixd||!el.dataset)return;const x=S.ixd;
-  if(el.dataset.ixf){x[el.dataset.ixf]=el.value;if(el.dataset.ixf==='rate')ixRefresh();return}
+  if(el.dataset.ixf){x[el.dataset.ixf]=el.value;if(el.dataset.ixf==='eta'){x.etaAt=new Date().toISOString();delete x.etaMail}if(el.dataset.ixf==='rate')ixRefresh();return}
   if(el.dataset.ixi!=null){const i=(x.items||[])[num(el.dataset.ixi)];if(i){i[el.dataset.k]=el.value;ixRefresh()}return}
   if(el.dataset.ixc){x.costs=x.costs||{};x.costs[el.dataset.ixc]=el.value;ixRefresh();return}
   if(el.dataset.ixdt){x.dates=x.dates||{};x.dates[el.dataset.ixdt]=el.value}});
@@ -4233,7 +4285,7 @@ function otSort(a,b){return (otLate(b)-otLate(a))||String(a.due||'9').localeComp
 function otCard(o){const st=o.status||'open',late=otLate(o),id=esc(o.id);const jb=o.jobId&&S.jobs.find(j=>j.id===o.jobId);
   const links=[otMail(o),jb?`<button class="linkbtn" data-open="${esc(jb.id)}">עבודה ${esc(jb.no)}</button>`:''].filter(Boolean).join(' | ');
   return `<div class="otc${late?' late':''}"><div class="otm"><button class="linkbtn ott" data-otopen="${id}">${esc(o.title||'ללא תיאור')}</button>
-    <div class="note">${[o.from,o.src,o.at?'התקבל '+fmtD(o.at):''].filter(Boolean).map(esc).join(' | ')}</div>${o.note?`<div class="otn">${esc(o.note)}</div>`:''}${links?`<div class="otl">${links}</div>`:''}${otLive(o)?`<label class="otcl">קובייה ${otCatSel(o,`data-otcat="${id}"`)}</label>${olHint(o)}`:''}${lgTaskBtn(o)}</div>
+    <div class="note">${[o.from,o.src,o.at?'התקבל '+fmtD(o.at):''].filter(Boolean).map(esc).join(' | ')}</div>${o.note?`<div class="otn">${esc(o.note)}</div>`:''}${links?`<div class="otl">${links}</div>`:''}${otLive(o)?`<label class="otcl">קובייה ${otCatSel(o,`data-otcat="${id}"`)}</label>${olHint(o)}`:''}${lgTaskBtn(o)}${ixTaskBtn(o)}</div>
     <div class="ota">${st==='sug'?`<label>אחראי<select data-otown="${id}">${otTeam(o.owner||'')}</select></label><label>עד מתי<input type="date" data-otdue="${id}" value="${esc(o.due||'')}"></label>`
       :`<span class="otw">${esc(o.owner||'ללא אחראי')}</span>${o.due?`<span class="pill ${late?'late':''}">${late?'באיחור: ':'עד '}${fmtD(o.due)}</span>`:'<span class="pill none">ללא תאריך</span>'}${st==='drop'?'<span class="pill none">לא רלוונטי</span>':''}`}
     <div class="otb">${st==='sug'?`<button class="btn small primary" data-otset="${id}|open">אשר</button><button class="btn small" data-otset="${id}|drop">לא רלוונטי</button>${o.addr?`<button class="btn small" data-omskip="${id}">תמיד לדלג על השולח</button>`:''}`
@@ -4643,10 +4695,11 @@ document.addEventListener('input',e=>{if(e.target.id!=='olQ')return;const o=(S.o
 
 /* ---------- mail link: חיבור קבוע למייל (functions/) ---------- */
 function omRender(){if(S.view!=='otask'||$('#modalHost .box'))return;const x=document.activeElement;if(x&&x.closest('main,#main')&&/^(INPUT|SELECT|TEXTAREA)$/.test(x.tagName))return;renderMain()}
+function omWho(){const real=window.__ME&&window.__ME.role==='manager';return `<br>הגדרות מייל פתוחות רק למנהל. ${real?'אתה צופה עכשיו כ'+esc(S.me.name||ROLES[S.me.role]||'משתמש אחר')+'. כדי לפתוח אותן, בחר את עצמך ב"צפה כ…" בתחתית התפריט.':'מחובר עכשיו: '+esc(S.me.name||'')+' ('+(ROLES[S.me.role]||'')+'). כדי לפתוח אותן, להתנתק בתחתית התפריט ולהיכנס כמנהל.'}`}
 function omBar(){const m=S.mstate,mg=S.me.role==='manager',btn=(k,l)=>`<button class="btn small" ${k}>${l}</button>`;
   if(!m||!m.connected)return mg?`<p class="note">המייל עוד לא מחובר לאפליקציה. ${btn('data-omopen','חבר מייל')}</p>`:'';
   const old=!m.lastOk||Date.now()-new Date(m.lastOk)>2*36e5,gap=(S.mruns||[]).filter(r=>r.auto&&num(r.total)!==num(r.tasks)+num(r.filed)+num(r.unsure)).map(r=>fmtD(r.from));
-  return `<p class="note" role="status">${m.lastOk?'המייל נבדק לאחרונה: '+fmtDT(m.lastOk):'המייל מחובר, עוד לא הושלמה בדיקה.'} ${btn('data-omrun','בדוק עכשיו')} ${mg?btn('data-omopen','הגדרות מייל'):''}</p>${m.err||(old&&m.lastOk)||gap.length?`<p style="color:var(--red)"><b>${m.err?esc(m.err):old&&m.lastOk?'המייל לא נבדק יותר משעתיים. עד שזה מסתדר, צריך לעבור עליו ידנית.':''}${gap.length?' יש מיילים שלא נרשמו מהתאריכים: '+gap.join(', '):''}</b></p>`:''}`}
+  return `<p class="note" role="status">${m.lastOk?'המייל נבדק לאחרונה: '+fmtDT(m.lastOk):'המייל מחובר, עוד לא הושלמה בדיקה.'} ${btn('data-omrun','בדוק עכשיו')} ${mg?btn('data-omopen','הגדרות מייל'):omWho()}</p>${m.err||(old&&m.lastOk)||gap.length?`<p style="color:var(--red)"><b>${m.err?esc(m.err):old&&m.lastOk?'המייל לא נבדק יותר משעתיים. עד שזה מסתדר, צריך לעבור עליו ידנית.':''}${gap.length?' יש מיילים שלא נרשמו מהתאריכים: '+gap.join(', '):''}</b></p>`:''}`}
 function omList(L0){const K={task:'משימה',filed:'תויק לבד',unsure:'דואר זבל'},f=S.omF||'',dy=S.omD||'',LD=L0.filter(m=>!dy||m.day===dy),L=LD.filter(m=>!f||m.kind===f),first=(S.mlist||[]).map(m=>m.day).filter(Boolean).sort()[0],
   chip=(k,l)=>`<button class="btn small ${f===k?'primary':''}" aria-pressed="${f===k}" data-omf="${k}|${esc(dy)}">${l} (${LD.filter(m=>!k||m.kind===k).length})</button>`,A=L.slice().sort((a,b)=>((b.kind==='unsure')-(a.kind==='unsure'))||String(b.at||'').localeCompare(String(a.at||'')));
   return `<p class="note">כל המיילים שנקלטו${first?' מאז '+fmtD(first)+', היום שבו המייל חובר':''}. מיילים ישנים יותר נמצאים ב-Outlook. "תויק לבד" = לא דורש טיפול: העתק ממשרדית, התיקיות "פרטי" ו"לא רלוונטי", מייל שנמחק או שולח שמדלגים עליו.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px">${chip('','הכול')}${chip('task','הפכו למשימות')}${chip('filed','תויקו לבד')}${chip('unsure','דואר זבל')}${dy?`<button class="btn small" data-omf="${f}|">רק ${fmtD(dy)} ✕</button>`:''}</div>`+(A.length?A.slice(0,300).map(m=>{const id=esc(m.id),to=(S.ots||[]).find(o=>o.id==='mail-'+m.id)||(m.kind==='task'&&m.conv&&(S.ots||[]).find(o=>o.conv===m.conv)),tk=!!to;
@@ -6830,6 +6883,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798201445"></script>
+<script type="module" src="fb.js?v=1798202306"></script>
 </body>
 </html>

@@ -7,6 +7,7 @@ const LOGIN = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/';
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const SCOPE = 'offline_access User.Read Mail.Read', SEND = SCOPE + ' Mail.Send';
 const B = require('./billing');
+const I = require('./imports');
 const { find, pdfText } = require('./scan');
 const LOCK_MS = 6 * 60 * 1000;
 
@@ -188,6 +189,7 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
       for (const m of inc) try { await place(m, ctx); } catch (e) { fail++; console.error('place failed', e.message); }
       for (const m of await list(tok, '/me/mailFolders/sentitems/messages', 'sentDateTime', since)) try { await sent(m); } catch (e) { console.error('sent failed', e.message); }
       await scanNew(tok);
+      try { await impSync(tok, { sentId, draftId, junk, deleted, priv }); } catch (e) { console.error('imports failed', e.message); }
       // daily count: what is in the mailbox against what was recorded
       const days = {}, uniq = new Set();
       for (const m of inc) { const k = hash(m.internetMessageId || m.id); if (uniq.has(k)) continue; uniq.add(k); const d = days[dayIL(m.receivedDateTime)] ||= { total: 0, task: 0, filed: 0, unsure: 0 }; d.total++; const s = await seen(k).get(); if (s.exists) d[s.data().kind]++; }
@@ -203,6 +205,37 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
       await state().set({ connected: true, account: a.account, lastOk: old.lastOk || '', err: e instanceof UserError ? e.message : 'הבדיקה האחרונה נכשלה (' + String(e.message).slice(0, 80) + '). ננסה שוב.' });
       throw e;
     } finally { await db.doc('meta/mailLock').delete(); }
+  }
+  // ---- purchases from abroad: every mail about an open shipment is listed next to it ----
+  async function impSync(tok, ctx, only) {
+    const [all0, sets] = [await rows('imports'), (await db.doc('settings/app').get()).data() || {}], open = all0.filter(x => x.stage !== 'received' && !x.cancelled); let added = 0;
+    for (const x of open) {
+      if (only && x.id !== only) continue;
+      const mark = db.doc('meta/mail/imports/' + hash(x.id)), was = (await mark.get()).data() || {}, have = await db.collection('importMail').where('imp', '==', x.id).get(), found = new Set(have.docs.map(d => d.id));
+      const arefs = [...new Set(have.docs.map(d => d.data().aref).filter(Boolean))], q0 = I.keys(x, open, sets.suppliers || []), sig = hash(q0.concat(arefs).join('|'));
+      if (!only && was.sig === sig && now() - new Date(was.at) < 55 * 60e3) continue; if (!q0.length) continue;
+      const since = new Date(new Date(String((x.dates || {}).ordered || x.createdAt || '').slice(0, 10) || now()).getTime() - 21 * 864e5).toISOString(), done = new Set(), todo = q0.concat(arefs.map(a => `"${a}"`));
+      while (todo.length && done.size < 12) {
+        const q = todo.shift(); if (done.has(q)) continue; done.add(q);
+        const L = (await graph(tok, `${GRAPH}/me/messages?$search=${encodeURIComponent(q.startsWith('"') ? q.replace(/"/g, '\\"').replace(/^|$/g, '"') : `"${q}"`)}&$top=50&$select=id,internetMessageId,conversationId,subject,from,toRecipients,receivedDateTime,webLink,parentFolderId,isDraft,hasAttachments,body`)).value || [];
+        for (const m of L) {
+          const id = hash(x.id + (m.internetMessageId || m.id)); if (found.has(id) || m.isDraft || m.receivedDateTime < since || m.parentFolderId === ctx.draftId || m.parentFolderId === ctx.junk || m.parentFolderId === ctx.deleted || ctx.priv.has(m.parentFolderId)) continue;
+          found.add(id); const out = m.parentFolderId === ctx.sentId, addr = String(m.from?.emailAddress?.address || '').toLowerCase(), body = m.body && m.body.content;
+          let c = I.classify({ subject: m.subject, body, addr, out });
+          if (m.hasAttachments && (out || (c.kind === 'pay' && !c.amount))) { const F = await filesOf(tok, m.id), P = out ? '' : (await Promise.all(F.filter(isPdf).slice(0, 2).map(f => readPdf(f.buf)))).join('\n'); c = I.classify({ subject: m.subject, body, addr, out, files: F.map(f => f.name), pdf: P }); }
+          await db.doc('importMail/' + id).set({ id, imp: x.id, at: m.receivedDateTime, out, from: String((out ? m.toRecipients?.[0] : m.from)?.emailAddress?.name || addr).slice(0, 80), addr: out ? '' : addr, title: String(m.subject || '').trim().slice(0, 200), conv: m.conversationId || '', mailUrl: String(m.webLink || '').slice(0, 900), ...c }); added++;
+          if (c.aref && !arefs.includes(c.aref)) { arefs.push(c.aref); todo.push(`"${c.aref}"`); }
+        }
+      }
+      await mark.set({ sig: hash(q0.concat(arefs).join('|')), at: now().toISOString() });
+    }
+    return added;
+  }
+  async function impScan({ taskId }) {
+    if (!/^[\w-]{3,60}$/.test(taskId || '')) throw new UserError('המשלוח לא נמצא.'); const a = (await auth().get()).data(); if (!a) throw new UserError('המייל לא מחובר.'); const tok = await token(a);
+    const well = async n => (await graph(tok, `${GRAPH}/me/mailFolders/${n}?$select=id`)).id, [sentId, draftId, junk, deleted] = await Promise.all(['sentitems', 'drafts', 'junkemail', 'deleteditems'].map(well)), F = [];
+    const walk = async (u, d) => { for (const f of await all(tok, u + '?$top=100&$select=id,displayName,childFolderCount')) { F.push(f); if (f.childFolderCount && d < 4 && f.id !== deleted) await walk(`${GRAPH}/me/mailFolders/${f.id}/childFolders`, d + 1); } }; await walk(`${GRAPH}/me/mailFolders`, 0);
+    return { added: await impSync(tok, { sentId, draftId, junk, deleted, priv: new Set(F.filter(f => String(f.displayName).trim() === 'פרטי').map(f => f.id)) }, taskId) };
   }
   // ---- monthly letters: what the customer has to pay this month. Off until a manager turns it on ----
   async function billState(x) { const ref = db.doc('mailState/bill'); await ref.set({ on: false, canSend: false, ...((await ref.get()).data() || {}), ...x }); }
@@ -246,6 +279,6 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
     try { const r = await billSend({ ym }); if (!r.bad) await db.doc('meta/billing').update({ done: ym }); return r; }
     catch (e) { await billState({ err: 'השליחה החודשית ללקוחות לא יצאה: ' + (e instanceof UserError ? e.message : 'תקלה. ננסה שוב מחר בבוקר.') }); throw e; }
   }
-  return { start, poll, run, disconnect, files, billPreview, billSet, billTest, billSend, billMonthly };
+  return { start, poll, run, disconnect, files, billPreview, billSet, billTest, billSend, billMonthly, impScan };
 }
 module.exports = { make, UserError, dayStart, dayIL, hash };

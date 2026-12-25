@@ -725,7 +725,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 07:21</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 07:32</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2315,6 +2315,7 @@ function openNew(){
     <div class="kinds">${Object.entries(KIND).filter(([k])=>k!=='rfq').map(([k,v],i)=>`<label><input type="radio" name="kind" value="${k}" ${i===0?'checked':''}>${v}</label>`).join('')}</div>
     <div class="kinds" style="margin-top:4px"><label class="noq"><input type="checkbox" id="n_urg">עבודה דחופה (ביצוע לפני הצעת מחיר)</label></div>
     <p class="note hidden" id="n_supnote">אספקת ציוד חדש: העבודה עוברת ישר למשרד להצעת מחיר, הזמנה מספק ואספקה ללקוח. היא לא עוברת בבית המלאכה. ברשימת "ציוד לאספקה" רושמים את הפריטים, ואפשר להשלים עלויות גם אחר כך.</p>
+    <label class="supbox eilchk" style="display:flex;align-items:center;gap:8px;margin:6px 0 10px;font-weight:600"><input type="checkbox" id="n_eil"> אספקה לאילת – ציוד חדש פטור ממע״מ</label>
     <p class="note hidden" id="n_fieldnote">עבודת שטח בלבד: הציוד לא מגיע לסדנה. הטכנאי עובד אצל הלקוח, ממלא דוח שירות, והעבודה עוברת למשרד לחשבונית.</p>
     <div class="grid">
       <div class="field"><label for="n_c">לקוח</label><input id="n_c" name="customer" list="custs" autocomplete="off" required></div><div class="field"><label for="n_rcv">תאריך קבלה</label><input id="n_rcv" name="received" type="date" value="${today()}"></div>
@@ -2361,6 +2362,7 @@ function openNew(){
   $('#n_supmot').addEventListener('click',()=>motorPick((desc,qty)=>{let tr=[...document.querySelectorAll('#n_suprows tr')].find(t=>!t.querySelector('.nsup[data-k=desc]').value.trim());if(!tr){$('#n_suprows').insertAdjacentHTML('beforeend',supRow());tr=$('#n_suprows').lastElementChild}tr.querySelector('.nsup[data-k=desc]').value=desc;tr.querySelector('.nsup[data-k=qty]').value=qty}));
   $('#n_suprows').addEventListener('change',e=>{const x=e.target;if(!x.matches('.nsup[data-k=desc]'))return;const it=catInv(x.value);if(!it)return;const tr=x.closest('tr');const f=k=>tr.querySelector(`.nsup[data-k=${k}]`);if(f('supplier')&&!f('supplier').value&&it.supplier)f('supplier').value=it.supplier;if(f('cost')&&!f('cost').value&&String(it.lastPrice??'').trim())f('cost').value=it.lastPrice});
   document.querySelectorAll('#newForm [name=kind]').forEach(r=>r.addEventListener('change',kindChg));
+  {const ce=()=>{const v=String($('#n_c').value||'').trim();const c=S.custs.find(x=>x.name===v);const on=(c&&c.eilat!=null)?!!c.eilat:/אילת/.test(v+' '+((c&&c.address)||''));const b=$('#n_eil');if(b&&!b.dataset.touched)b.checked=on};$('#n_c').addEventListener('input',ce);$('#n_c').addEventListener('change',ce);$('#n_eil').addEventListener('change',e=>e.target.dataset.touched='1')}
   document.querySelectorAll('#newForm [name=logi]').forEach(c=>c.addEventListener('change',()=>{const a=document.querySelector('#newForm [value=custBrought]'),b=document.querySelector('#newForm [value=fieldRemove]');if(c.checked&&c.value==='custBrought')b.checked=false;if(c.checked&&c.value==='fieldRemove')a.checked=false}));
   const ho=$('#n_ho');if(ho)ho.addEventListener('change',()=>{$('#n_ob').classList.toggle('hidden',!ho.checked);if(ho.checked)$('#n_r').focus()});
   S._nf={equip:[],order:[]};
@@ -2396,6 +2398,7 @@ function openNew(){
     const hasOrder=!!($('#n_ho')&&$('#n_ho').checked);
     if(hasOrder&&!String(o.custRef||'').trim()){toast('רשום מספר הזמנה, או בטל את הסימון');$('#n_r').focus();return}
     if(!hasOrder){delete o.custRef;delete o.orderDate}else o.hasOrder=true;
+    if(o.kind==='supply')o.eilat=!!($('#n_eil')&&$('#n_eil').checked);
     const upEquip=(S._nf&&S._nf.equip)||[],upOrder=(S._nf&&S._nf.order)||[];
     if(!String(o.received||'').trim())delete o.received;if(o.kind!=='supply'||!String(o.jobNotes||'').trim())delete o.jobNotes;
     if(!o.customer.trim()){$('#n_c').focus();return}
@@ -6308,6 +6311,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798176076"></script>
+<script type="module" src="fb.js?v=1798176720"></script>
 </body>
 </html>

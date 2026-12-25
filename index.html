@@ -737,7 +737,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 13:45</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 14:03</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -4194,8 +4194,8 @@ const OT_CAT=[['pay','לתשלום'],['supinv','חשבוניות מספקים'],
 function otGuess(o){const t=String(o.title||''),a=String(o.addr||'').toLowerCase(),has=x=>x.test(t);
   if(/(gov\.il|btl\.gov|taxes)/.test(a)||has(/רשות המי?סים|מס הכנסה|ביטוח לאומי|מע["״]מ|ניכוי מס|ניהול ספרים|רואה חשבון|עירי(?:י)?ת|תצהיר/))return 'auth';
   if(has(/לתשלום|לשלם|תשלום|חוב(?:ות)?(?![א-ת])|שובר|כרטסת|יתרה|פיגור|payment due|overdue|past due/i)||has(/החשבון שלך/))return 'pay';
-  const ours=has(/מאת מ\.?מ\.?מ/)||(has(/הצע|חשבוני/)&&has(/(?<![\dA-Za-z])1\d{4}(?!\d)/)); // מספרי ההצעות והחשבוניות שלנו
-  if(has(/(?:^|[^א-ת])ה?הזמנ(?:ה|ת)(?![א-ת])|בהזמנה \d{5}|purchase order|(?<![A-Za-z])PO[ -]?\d/i)&&!has(/מאת מ\.?מ\.?מ/))return 'order';
+  const ours=has(/מאת מ\.?מ\.?מ/)||(has(/הצע|חשבוני/)&&has(/(?:^|[^\dA-Za-z])1\d{4}(?!\d)/)); // מספרי ההצעות והחשבוניות שלנו
+  if(has(/(?:^|[^א-ת])ה?הזמנ(?:ה|ת)(?![א-ת])|בהזמנה \d{5}|purchase order|(?:^|[^A-Za-z])PO[ -]?\d/i)&&!has(/מאת מ\.?מ\.?מ/))return 'order';
   if(ours)return 'cust';
   if(has(/(?:בקש(?:ה|ת)|מבקש(?:ים|ת)?|נא|לקבל(?:ת)?|קבלת|לתת|להכין) ?(?:ל|את )?ה?הצעת? מחיר|הצעת מחיר ל(?!איש)|\brfq\b.*(?:from|request)/i)&&!has(/לאישור/))return 'rfq';
   if(has(/תעוד(?:ה|ת|ות) משלוח|משלוח|מוביל|הובלה|fedex|\bups\b|\bdhl\b|shipment|tracking|bill of lading|לקבל את/i)||/(fedex|ups|dhl)\./.test(a))return 'ship';
@@ -6521,6 +6521,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798199110"></script>
+<script type="module" src="fb.js?v=1798200232"></script>
 </body>
 </html>

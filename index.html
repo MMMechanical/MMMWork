@@ -725,7 +725,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 07:32</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 07:57</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -4772,14 +4772,16 @@ function custQuoteDoc(j,logo){const c=S.settings||{},q=j.quote||{};const items=(
   const isRem=i=>/^(lg|wd:f):fieldRemove$/.test(P(i))||P(i)==='lg:fieldRemove',isIns=i=>['lg:fieldInstall','wd:f:fieldInstall','wd:f:test'].includes(P(i)),isCab=i=>/^w:\d+:cable$/.test(P(i));
   const rem=items.filter(isRem),ins=items.filter(isIns),cab=items.filter(isCab),ref=items.filter(i=>!isRem(i)&&!isIns(i)&&!isCab(i));
   const base=ref.find(i=>/^rp:\d+:base$/.test(P(i)));const inc=ref.filter(i=>i!==base&&P(i)!=='labor'&&cqClean(i.desc));
-  const subj=unitsOf(j).map(U=>[U.equipType==='טבולה'?'משאבה טבולה':(eqName(U)||'ציוד'),U.maker,U.model,U.kw?String(U.kw).replace(/\s*kw/i,'kW'):''].filter(Boolean).join(' ')).join(' ; ');
+  const subj=unitsOf(j).map(U=>[U.equipType==='טבולה'?'משאבה טבולה':(/^אחר$/.test(eqName(U)||'')?'':(eqName(U)||'')),U.maker,U.model,U.kw?String(U.kw).replace(/\s*kw/i,'kW'):''].filter(Boolean).join(' ')).join(' ; ');
   const no=q.extNo||j.no;const dt=fmtD(q.date||today());const da=Math.round(discAmt(j));const total=Math.round(sumQuote(j));
   const row=(t,v,sub)=>`<tr><td class="d">${t}${sub||''}</td><td class="p">${v!=null?money(Math.round(v)):''}</td></tr>`;
   let n=0;const R=[];
   if(rem.length)R.push(row(esc(cqClean(rem[0].desc)),amt(rem)));
-  if(ref.length||cab.length){R.push(row(`<b>${esc(base?cqClean(base.desc).replace(/^שיפוץ /,'שיפוץ כללי ל'):(j.kind==='field'?'טיפול בשטח':'שיפוץ כללי')+' – '+subj)}</b>, הכולל:`,amt(ref)));
+  if(ref.length||cab.length){const ttlS=subj.replace(/^[\s;]+|[\s;]+$/g,'');R.push(row(`<b>${esc(base?cqClean(base.desc).replace(/^שיפוץ /,'שיפוץ כללי ל'):j.kind==='field'?'עבודות בשטח'+(ttlS?' – '+ttlS:''):'שיפוץ כללי'+(ttlS?' – '+ttlS:''))}</b>, ${j.kind==='field'?'הכוללות':'הכולל'}:`,amt(ref)));
+    String((unitsOf(j)[0].wo||{}).special||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).forEach(x=>R.push(`<tr class="sub"><td class="d">• ${esc(x)}</td><td class="p"></td></tr>`));
     const subs=[...inc];cab.forEach(c0=>{const ix=subs.findIndex(i=>/assembly$/.test(P(i)));if(ix>=0)subs.splice(ix,0,c0);else subs.push(c0)});
-    const out=[];subs.forEach(i=>{const x=cqItem(j,i);const last=out[out.length-1];if(x.g&&last&&last.g===x.g&&!isCab(i)){last.ds.push(x.d);last.n++;return}out.push({g:x.g,t:x.t,ds:[x.d],n:1,price:isCab(i)?amt([i]):null})});
+    const isPrt=i=>!/^(w|wd|rp|lg):/.test(P(i))&&P(i)!=='labor'&&((j.parts||[]).some(p=>p.id===P(i))||/^s:/.test(P(i))||!i.manual);
+    const out=[];subs.forEach(i=>{const x=isPrt(i)?{t:(j.kind==='field'?'אספקה והתקנה של ':'אספקת ')+cqClean(i.desc)}:cqItem(j,i);const last=out[out.length-1];if(x.g&&last&&last.g===x.g&&!isCab(i)){last.ds.push(x.d);last.n++;return}out.push({g:x.g,t:x.t,ds:[x.d],n:1,price:isCab(i)?amt([i]):null})});
     out.forEach(o=>{if(Array.isArray(o.t)){o.t.forEach(x=>R.push(`<tr class="sub"><td class="d">• ${esc(x)}</td><td class="p"></td></tr>`));return}const t=o.n>1?CQ_G[o.g]+(o.ds.filter(Boolean).length?' '+o.ds.filter(Boolean).map(x=>'\u2068'+x+'\u2069').join(', '):''):o.t;R.push(`<tr class="sub"><td class="d">• ${esc(t)}</td><td class="p">${o.price!=null?money(Math.round(o.price)):''}</td></tr>`)})}
   if(ins.length)R.push(row(esc(ins.map(i=>cqClean(i.desc)).join(', ')),amt(ins)));
   if(da>0)R.push(row('הנחה',-da));
@@ -4792,10 +4794,11 @@ function custQuoteDoc(j,logo){const c=S.settings||{},q=j.quote||{};const items=(
   .tot{margin-top:12px;border-top:2px solid #771514;padding-top:10px;display:flex;justify-content:space-between;font-size:17px}.tot b{font-size:20px;color:#771514}
   .terms{margin-top:14px;font-size:13px;color:#333}.sig{display:flex;gap:30px;margin-top:46px}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;font-size:12px}.ft{margin-top:26px;font-size:11px;color:#777;text-align:center}</style></head><body>
   <div class="hd"><div class="co"><b>${esc(c.company||'')}</b><br>${[c.address,c.phone&&'טל׳ '+c.phone].filter(Boolean).map(esc).join(' | ')}<br>${[c.email,c.taxId&&'ח.פ '+c.taxId].filter(Boolean).map(esc).join(' | ')}</div>${logo?`<img src="${logo}" alt="">`:''}</div>
-  <div class="meta"><div><div class="ttl">הצעת מחיר מס׳ ${esc(no)}</div>תאריך: ${dt}</div><div style="text-align:left">לכבוד: <b>${esc(j.customer||'')}</b>${j.site?'<br>'+esc(j.site):''}${j.contact?'<br>לידי: '+esc(j.contact):''}</div></div>
-  <div class="subj">הנדון: <b>${j.kind==='field'?'טיפול בשטח':'שיפוץ'} – ${esc(subj)}</b>${j.serial?` | מס״ד ${esc(j.serial)}`:''}${j.tag?` | מס׳ ציוד ${esc(j.tag)}`:''}</div>
+  <div class="meta"><div><div class="ttl">הצעת מחיר מס׳ ${esc(no)}</div>תאריך: ${dt}<br>מס׳ טופס עבודה: <b>${esc(j.no)}</b> <span style="font-size:12px;color:#555">(נא לציין מספר זה בהזמנה)</span></div><div style="text-align:left">לכבוד: <b>${esc(j.customer||'')}</b>${j.site?'<br>'+esc(j.site):''}${j.contact?'<br>לידי: '+esc(j.contact):''}</div></div>
+  <div class="subj">הנדון: <b>${(()=>{const t=subj.replace(/^[\s;]+|[\s;]+$/g,'');const w=j.kind==='field'?'עבודות בשטח':'שיפוץ';return esc(w+(t?' – '+t:(j.site?' – '+j.site:'')))})()}</b>${j.serial?` | מס״ד ${esc(j.serial)}`:''}${j.tag?` | מס׳ ציוד ${esc(j.tag)}`:''}</div>
   <p style="margin:8px 0 2px">${j.kind==='field'?'בהמשך לבדיקת הציוד באתר,':'בהמשך לפירוק ובדיקת הציוד במעבדתנו,'} הרינו להגיש את הצעתנו לביצוע העבודות הבאות:</p>
   <table>${R.join('')}</table>
+  ${(()=>{const nt=unitsOf(j).map(U=>String((U.wo||{}).notes||'').trim()).filter(Boolean).join('\n');return nt?`<div style="margin-top:10px"><b>הערות:</b><div style="white-space:pre-line">${esc(nt)}</div></div>`:''})()}
   <div class="tot"><span>סה״כ:</span><span><b>${money(total)}</b> + מע״מ</span></div>
   <div class="terms">חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>אחריות: 6 חודשים על העבודה והחלקים שהוחלפו.<br>${String(q.lead||'').trim()?`זמן אספקה: ${esc(String(q.lead).trim())} ימי עבודה מקבלת הזמנה.<br>`:''}${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):'30 יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
   <div class="sig"><div>אישור הלקוח – שם</div><div>חתימה וחותמת</div><div>תאריך</div></div>
@@ -6311,6 +6314,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798176720"></script>
+<script type="module" src="fb.js?v=1798178255"></script>
 </body>
 </html>

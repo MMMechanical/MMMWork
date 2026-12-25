@@ -56,16 +56,16 @@ function plan(data, ym) {
     g.docs.sort((a, b) => String(a.due).localeCompare(b.due) || String(a.no).localeCompare(b.no)); return { ...g, to, why };
   }).sort((a, b) => b.sum - a.sum);
 }
-// our signature: logo (attached inside the mail, so it shows without loading pictures), the contact line and the company details
-function signature(s, sign) {
+// our signature: logo (attached inside the mail, so it shows without loading pictures), and the company details
+function signature(s) {
   const co = s.company || 'מ.מ.מ הנדסה מכנית בע״מ', mail = mails(s.email)[0] || 'moment-m.e@windowslive.com', ltr = x => `<span dir="ltr">${esc(x)}</span>`;
-  return `<table dir="rtl" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:18px;font-family:Arial,sans-serif;color:#111"><tr><td style="text-align:right;padding-bottom:10px"><img src="cid:mmmlogo" width="230" height="84" alt="${esc(co)}" style="display:block;border:0"></td></tr>${sign ? `<tr><td style="text-align:right;font-size:16px;padding-bottom:6px"><b>${esc(sign)}</b></td></tr>` : ''}
+  return `<table dir="rtl" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:18px;font-family:Arial,sans-serif;color:#111"><tr><td style="text-align:right;padding-bottom:10px"><img src="cid:mmmlogo" width="230" height="84" alt="${esc(co)}" style="display:block;border:0"></td></tr>
 <tr><td style="text-align:right;border-top:2px solid #7a1315;padding-top:6px;font-size:13px;line-height:1.6">${esc(s.address || 'ת.ד 3102 באר שבע, מיקוד 8413002')}<br>טלפקס: ${ltr(s.phone || '08-8651384')} | ח.פ: ${ltr(s.taxId || '514341445')}<br>אימייל: <a href="mailto:${esc(mail)}" style="color:#7a1315">${ltr(mail)}</a></td></tr></table>`;
 }
-function letter(g, ym, settings, bank, sign) {
+function letter(g, ym, settings, bank) {
   const td = 'style="border:1px solid #ccc;padding:6px 10px;text-align:right"', co = settings.company || 'מ.מ.מ הנדסה מכנית בע״מ';
   return { subject: `לתשלום ב${ymName(ym)} – ${co}`, html: `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;color:#111;text-align:right"><p>שלום רב,</p><p>להלן החשבוניות לתשלום בחודש ${ymName(ym)} עבור <b>${esc(g.party)}</b>:</p>
 <table dir="rtl" style="border-collapse:collapse"><tr style="background:#eee"><th ${td}>חשבונית</th><th ${td}>תאריך</th><th ${td}>לתשלום עד</th><th ${td}>סכום כולל מע״מ</th></tr>${g.docs.map(d => `<tr><td ${td}>${esc(d.no || 'יתרה קודמת')}</td><td ${td}>${d.open && !d.no ? '' : dmy(d.date)}</td><td ${td}>${dmy(d.due)}</td><td ${td}>${money(d.left)}</td></tr>`).join('')}<tr><td ${td} colspan="3"><b>סה״כ לתשלום</b></td><td ${td}><b>${money(g.sum)}</b></td></tr></table>
-${bank ? `<p><b>פרטים להעברה:</b><br>${esc(bank).replace(/\n/g, '<br>')}</p>` : ''}<p>אם כבר שילמתם, נשמח לקבל אישור העברה בתשובה למייל הזה.</p><p>תודה,</p>${signature(settings, sign)}</div>` };
+${bank ? `<p><b>פרטים להעברה:</b><br>${esc(bank).replace(/\n/g, '<br>')}</p>` : ''}<p>אם כבר שילמתם, נשמח לקבל אישור העברה בתשובה למייל הזה.</p><p>תודה,</p>${signature(settings)}</div>` };
 }
 module.exports = { openDocs, plan, letter, due, terms, key, ymName, mails };

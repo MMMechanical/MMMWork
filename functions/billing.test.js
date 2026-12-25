@@ -22,7 +22,8 @@ test('plan: only this month, after payments, late debts stay out', async () => {
 test('nothing is sent until it is on, then once a month on a working day', async () => {
   const w = world(); await seed(w); await w.connect(true); w.t = new Date('2027-02-01T06:20:00Z');
   await w.m.billMonthly(); assert.equal(w.mail.length, 0);
-  assert.equal((await w.m.billTest({ ym: '2027-02', party: 'לקוח א' })).to, 'x@live.com'); assert.deepEqual(w.mail.map(m => m.to), [['x@live.com']]); assert.match(w.mail[0].subject, /^ניסיון/); w.mail.length = 0;
+  assert.equal((await w.m.billTest({ ym: '2027-02', party: 'לקוח א' })).to, 'x@live.com'); assert.deepEqual(w.mail.map(m => m.to), [['x@live.com']]); assert.match(w.mail[0].subject, /^ניסיון/); assert.match(w.mail[0].html, /src="cid:mmmlogo"/); assert.equal(w.mail[0].files[0].contentId, 'mmmlogo'); assert.ok(w.mail[0].files[0].isInline && w.mail[0].files[0].contentBytes.startsWith('iVBOR'));
+  await w.m.billTest({ ym: '2027-02', sign: 'דנה <b> | משרד' }); await w.m.billTest({ ym: '2027-02' }); assert.match(w.mail[2].html, /דנה &lt;b&gt; \| משרד/, 'the contact line is kept'); assert.ok(!w.get('meta/billing').on, 'a sample does not turn sending on'); w.mail.length = 0;
   await w.m.billSet({ on: true, bank: 'בנק <1>' }); w.t = new Date('2027-02-01T06:20:00Z'); await w.m.billMonthly(); await w.m.billMonthly(); w.t = new Date('2027-02-02T06:20:00Z'); await w.m.billMonthly();
   assert.deepEqual(w.mail.map(m => m.to), [['pay@x.co', 'boss@x.co'], ['d@x.co']]); assert.match(w.mail[0].html, /₪1,000/); assert.match(w.mail[0].html, /בנק &lt;1&gt;/); assert.ok(!w.mail[1].html.includes('99')); assert.match(w.mail[1].html, /יתרה קודמת/);
   w.t = new Date('2027-05-01T06:20:00Z'); assert.deepEqual(await w.m.billMonthly(), { skipped: true }); // Saturday

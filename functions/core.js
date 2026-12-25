@@ -8,6 +8,7 @@ const GRAPH = 'https://graph.microsoft.com/v1.0';
 const SCOPE = 'offline_access User.Read Mail.Read', SEND = SCOPE + ' Mail.Send';
 const B = require('./billing');
 const I = require('./imports');
+const LOGO = require('node:fs').readFileSync(require('node:path').join(__dirname, 'logo.png')).toString('base64');
 const { find, pdfText } = require('./scan');
 const LOCK_MS = 6 * 60 * 1000;
 
@@ -245,31 +246,33 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
   const okYm = ym => { if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(ym || '')) throw new UserError('חודש לא תקין.'); return ym; };
   const mailId = (ym, party) => ym + '_' + hash(B.key(party)).slice(0, 20);
   async function post(tok, to, l) {
-    let r; try { r = await fetch(GRAPH + '/me/sendMail', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify({ message: { subject: l.subject, body: { contentType: 'HTML', content: l.html }, toRecipients: to.map(address => ({ emailAddress: { address } })) }, saveToSentItems: true }), signal: AbortSignal.timeout(30000) }); } catch (e) { return 'check'; } // no answer: it may have gone out
+    let r; try { r = await fetch(GRAPH + '/me/sendMail', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify({ message: { subject: l.subject, body: { contentType: 'HTML', content: l.html }, toRecipients: to.map(address => ({ emailAddress: { address } })), attachments: [{ '@odata.type': '#microsoft.graph.fileAttachment', name: 'logo.png', contentType: 'image/png', contentBytes: LOGO, isInline: true, contentId: 'mmmlogo' }] }, saveToSentItems: true }), signal: AbortSignal.timeout(30000) }); } catch (e) { return 'check'; } // no answer: it may have gone out
     return r.ok ? 'sent' : r.status >= 500 ? 'check' : 'error';
   }
   async function sender() { const a = (await auth().get()).data(); if (!a) throw new UserError('המייל לא מחובר.'); if (!a.send) throw new UserError('אין עדיין הרשאת שליחה. צריך לחבר את המייל מחדש.'); return { a, tok: await token(a) }; }
   async function billPreview({ ym }) {
     const data = await billData(), P = B.plan(data, okYm(ym)), c = await cfg(), out = [];
     for (const g of P) { const s = (await db.doc('custMail/' + mailId(ym, g.party)).get()).data(); out.push({ party: g.party, to: g.to, sum: g.sum, why: g.why, status: s ? s.status : '', docs: g.docs.map(d => ({ no: d.no, due: d.due, left: d.left })) }); }
-    return { list: out, bank: c.bank || '', on: !!c.on };
+    return { list: out, bank: c.bank || '', sign: c.sign || '', on: !!c.on };
   }
-  async function billSet({ on, bank, by }) {
-    if (on) await sender(); const c = await cfg(); await db.doc('meta/billing').set({ ...c, on: !!on, bank: String(bank || '').slice(0, 600), by: by || '', at: now().toISOString() }); await billState({ on: !!on }); return { on: !!on };
+  const own = (c, { bank, sign }) => ({ ...c, bank: bank == null ? c.bank || '' : String(bank).slice(0, 600), sign: sign == null ? c.sign || '' : String(sign).replace(/\s+/g, ' ').trim().slice(0, 150) });
+  async function billSet({ on, bank, sign, by }) {
+    if (on) await sender(); const c = await cfg(); await db.doc('meta/billing').set({ ...own(c, { bank, sign }), on: !!on, by: by || '', at: now().toISOString() }); await billState({ on: !!on }); return { on: !!on };
   }
   // A sample goes only to our own mailbox.
-  async function billTest({ ym, party }) {
+  async function billTest({ ym, party, bank, sign }) {
+    const c = own(await cfg(), { bank, sign }); await db.doc('meta/billing').set(c);
     const data = await billData(), g = B.plan(data, okYm(ym)).find(x => !party || x.party === party) || { party: 'לקוח לדוגמה', sum: 1180, docs: [{ no: '12345', date: ym + '-01', due: ym + '-28', left: 1180 }] };
-    const { a, tok } = await sender(), l = B.letter(g, ym, data.settings, (await cfg()).bank), st = await post(tok, [a.account], { ...l, subject: 'ניסיון, לא נשלח ללקוח: ' + l.subject }); if (st !== 'sent') throw new UserError('המייל לא נשלח. נסו שוב.'); return { to: a.account, party: g.party };
+    const { a, tok } = await sender(), l = B.letter(g, ym, data.settings, c.bank, c.sign), st = await post(tok, [a.account], { ...l, subject: 'ניסיון, לא נשלח ללקוח: ' + l.subject }); if (st !== 'sent') throw new UserError('המייל לא נשלח. נסו שוב.'); return { to: a.account, party: g.party };
   }
   async function billSend({ ym, party }) {
     okYm(ym); if (ym !== dayIL(now()).slice(0, 7)) throw new UserError('אפשר לשלוח רק את החודש הנוכחי.');
-    const { tok } = await sender(), data = await billData(), bank = (await cfg()).bank; let sent = 0, bad = 0;
+    const { tok } = await sender(), data = await billData(), { bank, sign } = await cfg(); let sent = 0, bad = 0;
     for (const g of B.plan(data, ym)) {
       if (g.why || (party && g.party !== party)) continue; const ref = db.doc('custMail/' + mailId(ym, g.party));
       // claimed before sending, so the same customer never gets the same month twice
       const mine = await db.runTransaction(async t => { const s = await t.get(ref); if (s.exists && s.data().status !== 'error') return false; t.set(ref, { id: mailId(ym, g.party), ym, party: g.party, to: g.to, sum: g.sum, docs: g.docs.map(d => ({ no: d.no, due: d.due, left: d.left })), status: 'check', at: now().toISOString() }); return true; });
-      if (!mine) continue; const st = await post(tok, g.to, B.letter(g, ym, data.settings, bank)); await ref.update({ status: st, at: now().toISOString() }); if (st === 'sent') sent++; else bad++;
+      if (!mine) continue; const st = await post(tok, g.to, B.letter(g, ym, data.settings, bank, sign)); await ref.update({ status: st, at: now().toISOString() }); if (st === 'sent') sent++; else bad++;
     }
     await billState({ last: { ym, at: now().toISOString(), sent, bad }, err: bad ? bad + ' מיילים ללקוחות לא נשלחו או שצריך לבדוק אותם.' : '' }); return { sent, bad };
   }

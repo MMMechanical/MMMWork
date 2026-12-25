@@ -23,6 +23,6 @@ exports.mail = onCall({ ...OPT, maxInstances: 2 }, async req => {
   if (u.active === false || !(u.role === 'manager' || (u.role === 'office' && ['run', 'files', 'billPreview', 'impScan'].includes(act)))) throw new HttpsError('permission-denied', 'הפעולה פתוחה רק למנהל.');
   const f = { start: mail.start, poll: mail.poll, run: mail.run, disconnect: mail.disconnect, files: mail.files, billPreview: mail.billPreview, billSet: mail.billSet, billTest: mail.billTest, billSend: mail.billSend, impScan: mail.impScan }[act];
   if (!f) throw new HttpsError('invalid-argument', 'פעולה לא מוכרת.');
-  try { return await f({ clientId: String(req.data.clientId || '').trim(), from: String(req.data.from || ''), taskId: String(req.data.taskId || ''), ym: String(req.data.ym || ''), party: String(req.data.party || ''), bank: String(req.data.bank || ''), on: req.data.on === true, by: u.name || '' }); }
+  try { return await f({ clientId: String(req.data.clientId || '').trim(), from: String(req.data.from || ''), taskId: String(req.data.taskId || ''), ym: String(req.data.ym || ''), party: String(req.data.party || ''), bank: typeof req.data.bank === 'string' ? req.data.bank : undefined, sign: typeof req.data.sign === 'string' ? req.data.sign : undefined, on: req.data.on === true, by: u.name || '' }); }
   catch (e) { if (e instanceof UserError) throw new HttpsError('failed-precondition', e.message); console.error(act, e.message); throw new HttpsError('internal', 'הפעולה נכשלה. נסו שוב.'); }
 });

@@ -606,6 +606,12 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
 .approof{background:var(--paper2);border-radius:10px;padding:8px 12px;margin:8px 0}.apq{margin:0 0 6px;padding:6px 10px;border-inline-start:3px solid var(--green);background:var(--paper);border-radius:6px;white-space:normal}
 .urgsec>h2{color:var(--red)}.urgsec{border:2px solid var(--red);border-radius:16px;padding:12px 14px;background:var(--red-soft)}
 .drawer.wk .wbar{position:sticky;bottom:0;z-index:6;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--card,#fff);border-top:1px solid var(--line,#e5e0dc);padding:10px 12px;margin-top:8px}.drawer.wk .wbar .btn.primary{flex:1 1 200px;min-height:48px;font-size:16px}@media(min-width:761px){.drawer.wk .wbar{display:none}}@media(max-width:760px){.drawer.wk .nextbox .actions{display:none}.drawer.wk .dhead .camhead{display:none}}.tcmini .tcb{display:flex;flex-direction:column;gap:2px}.tcmini .tcb b{font-size:16px}
+.otcubes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.otcube{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:86px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:inherit;font:inherit;text-align:start;cursor:pointer}
+.otcube b{font-size:26px;line-height:1.1}.otcube em{font-style:normal;font-weight:700;color:var(--red)}
+.otcube.zero b{opacity:.45}.otcube[aria-pressed=true]{outline:3px solid #7a1416;outline-offset:-2px}
+@media (max-width:760px){.otcubes{grid-template-columns:repeat(2,minmax(0,1fr))}}.otcl select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);padding:0 8px;font:inherit}
+.otcl{display:inline-flex;align-items:center;gap:6px;margin-top:8px}.otch{margin:4px 0 8px;font-size:20px}
 .plansec .pill{white-space:normal;max-width:100%}.otkb{border:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer;padding:4px 6px;border-radius:8px;display:flex;flex-direction:column;align-items:flex-start}.otkb:hover{background:rgba(122,20,22,.07)}.otkb:focus-visible{outline:2px solid #7a1416}.otkb span{text-decoration:underline}.otbig{display:flex;align-items:center;gap:16px;width:100%;min-height:92px;padding:16px 22px;margin:0 0 18px;border:0;border-radius:14px;background:#7a1416;color:#fff;font:inherit;text-align:start;cursor:pointer}.otbig:hover{filter:brightness(1.1)}.otbig:focus-visible{outline:3px solid #7a1416;outline-offset:3px}.otbig .oti{font-size:32px;line-height:1}.otbig .ott2{display:flex;flex-direction:column;gap:4px;min-width:0}.otbig .ott2 b{font-size:22px}.otbig .otn2{margin-inline-start:auto;font-size:38px}
 .oacts{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.oact{display:flex;gap:10px;align-items:center}.oact>.num{margin-inline-start:auto;font-size:26px}
 .wcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.wday{background:var(--card,#fff);border:1px solid var(--line,#e5e0dc);border-radius:10px;padding:8px;min-height:120px;display:flex;flex-direction:column;gap:6px}.wday h3{margin:0;font-size:14px}.wday.today{border:2px solid var(--accent,#771514)}.wday .sitem{width:100%}@media(max-width:900px){.wcal{grid-template-columns:1fr}.wday{min-height:0}}.plansec .plansub{margin:6px 0 12px}.plansec .plansub h3{margin:4px 0}.plansec .p-late h3{color:#b71c1c}.plansec .p-tom h3{color:#c75000}
@@ -731,7 +737,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 13:01</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 13:45</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -4183,6 +4189,27 @@ document.addEventListener('change',e=>{const el=e.target;if(!S.vd||!el.dataset)r
 /* ---------- office tasks: משימות משרד ---------- */
 const OT_ST={sug:'חדשה',open:'פתוחה',wait:'מחכה לתשובה',done:'טופלה',drop:'לא רלוונטי'};
 const OT_SRC=['מייל','טלפון','וואטסאפ','אחר'];
+/* קוביות לפי סוג. הסוג נקבע לפי נושא המייל, ובחירה של אדם (cat) תמיד קובעת */
+const OT_CAT=[['pay','לתשלום'],['supinv','חשבוניות מספקים'],['supq','הצעות מחיר מספקים'],['rfq','לקוח מבקש הצעת מחיר'],['order','הזמנות מלקוחות'],['cust','לענות ללקוח'],['ship','משלוחים ואספקות'],['auth','רשויות ורואה חשבון'],['other','שונות']];
+function otGuess(o){const t=String(o.title||''),a=String(o.addr||'').toLowerCase(),has=x=>x.test(t);
+  if(/(gov\.il|btl\.gov|taxes)/.test(a)||has(/רשות המי?סים|מס הכנסה|ביטוח לאומי|מע["״]מ|ניכוי מס|ניהול ספרים|רואה חשבון|עירי(?:י)?ת|תצהיר/))return 'auth';
+  if(has(/לתשלום|לשלם|תשלום|חוב(?:ות)?(?![א-ת])|שובר|כרטסת|יתרה|פיגור|payment due|overdue|past due/i)||has(/החשבון שלך/))return 'pay';
+  const ours=has(/מאת מ\.?מ\.?מ/)||(has(/הצע|חשבוני/)&&has(/(?<![\dA-Za-z])1\d{4}(?!\d)/)); // מספרי ההצעות והחשבוניות שלנו
+  if(has(/(?:^|[^א-ת])ה?הזמנ(?:ה|ת)(?![א-ת])|בהזמנה \d{5}|purchase order|(?<![A-Za-z])PO[ -]?\d/i)&&!has(/מאת מ\.?מ\.?מ/))return 'order';
+  if(ours)return 'cust';
+  if(has(/(?:בקש(?:ה|ת)|מבקש(?:ים|ת)?|נא|לקבל(?:ת)?|קבלת|לתת|להכין) ?(?:ל|את )?ה?הצעת? מחיר|הצעת מחיר ל(?!איש)|\brfq\b.*(?:from|request)/i)&&!has(/לאישור/))return 'rfq';
+  if(has(/תעוד(?:ה|ת|ות) משלוח|משלוח|מוביל|הובלה|fedex|\bups\b|\bdhl\b|shipment|tracking|bill of lading|לקבל את/i)||/(fedex|ups|dhl)\./.test(a))return 'ship';
+  if(has(/חשבונית|חשבוניות|קבלה(?![א-ת])|invoice|receipt/i))return 'supinv';
+  if(has(/הצעת מחיר|הצעה|quot(?:e|ation)|\brfq\b|offer/i))return 'supq';
+  if(has(/^(?:re|fw|fwd|השב)\s*:|לענות|לעדכן|לאשר|סיכום/i))return 'cust';
+  return 'other'}
+function otCat(o){return OT_CAT.some(c=>c[0]===o.cat)?o.cat:otGuess(o)}
+function otCatSel(o,attr){const c=otCat(o);return `<select ${attr}>${OT_CAT.map(([k,l])=>`<option value="${k}" ${k===c?'selected':''}>${l}</option>`).join('')}</select>`}
+function otCubes(){const A=(S.ots||[]).filter(otLive),cur=S.otC||'',c=(k,l,L)=>{const late=L.filter(otLate).length;return `<button class="otcube${L.length?'':' zero'}" aria-pressed="${cur===k}" data-otcube="${k}"><b class="num">${L.length}</b><span>${l}</span>${late?`<em>${late} באיחור</em>`:''}</button>`};
+  return `<div class="otcubes" role="group" aria-label="משימות לפי סוג">${OT_CAT.map(([k,l])=>c(k,l,A.filter(o=>otCat(o)===k))).join('')}${c('','הכול',A)}</div>`}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-otcube]');if(!t)return;const k=t.dataset.otcube;S.otC=S.otC===k?'':k;S.otQ='';S.otF='';
+  const has=st=>(S.ots||[]).some(o=>(o.status||'open')===st&&(!S.otC||otCat(o)===S.otC));if(!has(S.otTab))S.otTab=['sug','open','wait'].find(has)||'sug';renderMain();const u=$('.utabs');if(k&&u&&innerWidth<761)u.scrollIntoView({block:'start'})});
+document.addEventListener('change',e=>{const id=e.target.dataset.otcat;if(!id)return;const x=(S.ots||[]).find(o=>o.id===id);if(!x)return;const o=clone(x);o.cat=e.target.value;const l=OT_CAT.find(c=>c[0]===o.cat)[1];o.log=o.log||[];o.log.unshift(otNew('הועבר לקובייה: '+l));otSave(o);toast('הועבר ל"'+l+'"')});
 function otCan(){return ['manager','office'].includes(S.me.role)}
 function otLive(o){return ['sug','open','wait'].includes(o.status||'open')}
 function otLate(o){return otLive(o)&&!!o.due&&o.due<locISO(new Date())}
@@ -4194,7 +4221,7 @@ function otSort(a,b){return (otLate(b)-otLate(a))||String(a.due||'9').localeComp
 function otCard(o){const st=o.status||'open',late=otLate(o),id=esc(o.id);const jb=o.jobId&&S.jobs.find(j=>j.id===o.jobId);
   const links=[otMail(o),jb?`<button class="linkbtn" data-open="${esc(jb.id)}">עבודה ${esc(jb.no)}</button>`:''].filter(Boolean).join(' | ');
   return `<div class="otc${late?' late':''}"><div class="otm"><button class="linkbtn ott" data-otopen="${id}">${esc(o.title||'ללא תיאור')}</button>
-    <div class="note">${[o.from,o.src,o.at?'התקבל '+fmtD(o.at):''].filter(Boolean).map(esc).join(' | ')}</div>${o.note?`<div class="otn">${esc(o.note)}</div>`:''}${links?`<div class="otl">${links}</div>`:''}${otLive(o)?olHint(o):''}</div>
+    <div class="note">${[o.from,o.src,o.at?'התקבל '+fmtD(o.at):''].filter(Boolean).map(esc).join(' | ')}</div>${o.note?`<div class="otn">${esc(o.note)}</div>`:''}${links?`<div class="otl">${links}</div>`:''}${otLive(o)?`<label class="otcl">קובייה ${otCatSel(o,`data-otcat="${id}"`)}</label>${olHint(o)}`:''}</div>
     <div class="ota">${st==='sug'?`<label>אחראי<select data-otown="${id}">${otTeam(o.owner||'')}</select></label><label>עד מתי<input type="date" data-otdue="${id}" value="${esc(o.due||'')}"></label>`
       :`<span class="otw">${esc(o.owner||'ללא אחראי')}</span>${o.due?`<span class="pill ${late?'late':''}">${late?'באיחור: ':'עד '}${fmtD(o.due)}</span>`:'<span class="pill none">ללא תאריך</span>'}${st==='drop'?'<span class="pill none">לא רלוונטי</span>':''}`}
     <div class="otb">${st==='sug'?`<button class="btn small primary" data-otset="${id}|open">אשר</button><button class="btn small" data-otset="${id}|drop">לא רלוונטי</button>${o.addr?`<button class="btn small" data-omskip="${id}">תמיד לדלג על השולח</button>`:''}`
@@ -4209,7 +4236,7 @@ function otRunBox(){const r=(S.mruns||[]).slice().sort((a,b)=>String(b.at||'').l
     <div class="otk">${c(n('total'),r.auto?'נכנסו ביום הזה':'נכנסו','')}${c(n('tasks'),'הפכו למשימות','task')}${c(n('filed'),r.auto?'תויקו לבד':'תויקו','filed')}${c(n('unsure'),r.auto?'בדואר זבל':'לא בטוח','unsure')}</div>${r.auto?'<p class="note" style="margin:0 0 6px">לחצו על מספר כדי לראות את המיילים.</p>':''}
     <p>${left===0?'הספירה מסתדרת: כל מייל רשום במקום כלשהו.':left>0?`<b>${left} מיילים עוד לא סווגו.</b> הספירה לא סגורה.`:'<b>הספירה לא מסתדרת.</b> נרשמו יותר מיילים ממה שנכנסו.'}${r.note&&!r.auto?' '+esc(r.note):''}</p></section>`}
 function renderOt(main){const q=String(S.otQ||'').trim().toLowerCase(),f=S.otF||'';
-  const L=(S.ots||[]).filter(o=>(!f||(f==='__none'?!o.owner:o.owner===f))&&(!q||[o.title,o.from,o.note,o.owner].join(' ').toLowerCase().includes(q)));
+  const C=S.otC||'',L=(S.ots||[]).filter(o=>(!C||otCat(o)===C)&&(!f||(f==='__none'?!o.owner:o.owner===f))&&(!q||[o.title,o.from,o.note,o.owner].join(' ').toLowerCase().includes(q)));
   const by={sug:L.filter(o=>o.status==='sug'),open:L.filter(o=>(o.status||'open')==='open'),wait:L.filter(o=>o.status==='wait'),done:L.filter(o=>o.status==='done'),drop:L.filter(o=>o.status==='drop')};
   if(!S.otTab)S.otTab=by.sug.length?'sug':'open';const tab=S.otTab;
   const T=[['sug','חדשות – לאישור'],['open','פתוחות'],['wait','מחכות לתשובה'],['done','טופלו'],['drop','לא רלוונטי']];if(S.mstate&&S.mstate.connected||(S.mlist||[]).length){T.push(['mail','כל המיילים']);by.mail=(S.mlist||[]).filter(m=>!q||[m.title,m.from,m.why].join(' ').toLowerCase().includes(q))}
@@ -4217,10 +4244,10 @@ function renderOt(main){const q=String(S.otQ||'').trim().toLowerCase(),f=S.otF||
   const empty={drop:'אין כאן משימות.',sug:'אין משימות שמחכות לאישור.',open:'אין משימות פתוחות.',wait:'אין משימות שמחכות לתשובה.',done:'עוד לא נסגרו משימות.'};
   const hint={drop:'מיילים ומשימות שסימנתם שלא דורשים טיפול. אפשר להחזיר עם "פתח מחדש".',sug:'משימות שהתוכנה פתחה לבד ממיילים, ועוד אף אחד לא החליט עליהן. בחרו אחראי ותאריך ולחצו "אשר", והן יעברו ל"פתוחות". מה שלא דורש טיפול: "לא רלוונטי".',open:'',wait:'משימות שהכדור בהן אצל הלקוח או הספק.',done:''};
   const owners=[...new Set((S.ots||[]).map(o=>o.owner).filter(Boolean))];
-  main.innerHTML=`<div class="pad">${omBar()}${otRunBox()}
+  main.innerHTML=`<div class="pad">${omBar()}${otRunBox()}${otCubes()}
     <div class="toolbar flush"><input type="search" id="otQ" placeholder="חיפוש לפי משימה, לקוח או אחראי" value="${esc(S.otQ||'')}" aria-label="חיפוש משימות"><select id="otF" aria-label="אחראי"><option value="">כל האחראים</option><option value="__none" ${f==='__none'?'selected':''}>ללא אחראי</option>${owners.map(n=>`<option value="${esc(n)}" ${n===f?'selected':''}>${esc(n)}</option>`).join('')}</select><button class="btn primary" data-otnew>משימה חדשה</button><button class="btn" data-otimp>קליטה מהמייל</button></div>
     <div class="utabs" role="tablist">${T.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" data-ottab="${k}">${l}<b class="num">${by[k].length}</b></button>`).join('')}</div>
-    ${hint[tab]?`<p class="note">${hint[tab]}</p>`:''}<div class="otlist">${tab==='mail'?omList(by.mail):A.length?A.slice(0,200).map(otCard).join(''):`<p class="note">${q||f?'לא נמצאו משימות לפי הסינון.':empty[tab]}</p>`}</div></div>`;
+    ${C?`<h2 class="otch">${OT_CAT.find(c=>c[0]===C)[1]} <button class="linkbtn" data-otcube="">הצג הכול</button></h2>`:''}${hint[tab]?`<p class="note">${hint[tab]}</p>`:''}<div class="otlist">${tab==='mail'?omList(by.mail):A.length?A.slice(0,200).map(otCard).join(''):`<p class="note">${q||f||C?'לא נמצאו משימות לפי הסינון.':empty[tab]}</p>`}</div></div>`;
   const i=$('#otQ');if(i&&S._otFocus){i.focus();i.setSelectionRange(i.value.length,i.value.length);S._otFocus=false}}
 function otMine(){if(!otCan())return '';const A=(S.ots||[]).filter(o=>o.status==='sug'||((o.status||'open')==='open'&&(otLate(o)||o.due===locISO(new Date())))).sort(otSort);if(!A.length)return '';
   return `<section class="group"><h2>משימות משרד – לטפל<span class="num">${A.length}</span></h2><div class="formlist">${A.slice(0,8).map(o=>`<div class="frow"><button class="linkbtn" data-otopen="${esc(o.id)}"><b>${esc(o.title||'')}</b></button> <span class="note">${esc(o.from||'')}${o.status==='sug'?' | מחכה לאישור':o.due?' | עד '+fmtD(o.due):''}</span></div>`).join('')}</div><p><button class="btn small" data-view="otask">לכל המשימות</button></p></section>`}
@@ -4230,11 +4257,12 @@ function otBig(){const A=S.ots||[],n=f=>A.filter(f).length,sug=n(o=>o.status==='
 /* במשרד הכפתור בתפריט עולה למעלה, אצל מנהל הוא נשאר במקומו */
 function otNavPos(){const b=$('.side [data-view=otask]'),m=$('.side [data-view=mine]');if(!b||!m)return;if(!S._otHome){S._otHome=document.createComment('otask');b.before(S._otHome)}
   if(S.me.role==='office'){if(m.nextElementSibling!==b)m.after(b)}else if(S._otHome.nextSibling!==b)S._otHome.after(b)}
-function openOt(id){const x=id&&(S.ots||[]).find(o=>o.id===id);if(id&&!x)return;S.ot=x?clone(x):{id:uid(),isNew:true,status:'open',src:'טלפון',owner:S.me.name||'',at:locISO(new Date()),createdAt:new Date().toISOString(),log:[]};S.ot.log=S.ot.log||[];otModal()}
+function openOt(id){const x=id&&(S.ots||[]).find(o=>o.id===id);if(id&&!x)return;S.ot=x?clone(x):{id:uid(),isNew:true,status:'open',src:'טלפון',owner:S.me.name||'',at:locISO(new Date()),createdAt:new Date().toISOString(),log:[]};S.ot.log=S.ot.log||[];if(S.ot.isNew&&S.otC)S.ot.cat=S.otC;otModal()}
 function otModal(){const o=S.ot,v=k=>esc(o[k]??''),sel=(A,c)=>A.map(([k,l])=>`<option value="${esc(k)}" ${k===c?'selected':''}>${esc(l)}</option>`).join('');
   $('#modalHost').innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="ott"><div class="box"><h2 id="ott">${o.isNew?'משימה חדשה':'משימת משרד'}</h2><div class="grid" style="margin-top:10px">
     <div class="field wide"><label for="ot_t">מה צריך לעשות</label><textarea id="ot_t" data-otk="title" rows="2" style="min-height:64px">${v('title')}</textarea></div>
     <div class="field"><label for="ot_f">ממי (לקוח / ספק)</label><input id="ot_f" data-otk="from" list="custs" value="${v('from')}"></div>
+    <div class="field"><label for="ot_c">קובייה</label>${otCatSel(o,'id="ot_c" data-otk="cat"')}</div>
     <div class="field"><label for="ot_s">איך הגיע</label><select id="ot_s" data-otk="src">${sel(OT_SRC.map(x=>[x,x]),o.src)}</select></div>
     <div class="field"><label for="ot_o">אחראי</label><select id="ot_o" data-otk="owner">${otTeam(o.owner||'')}</select></div>
     <div class="field"><label for="ot_d">עד מתי</label><input id="ot_d" type="date" data-otk="due" value="${v('due')}"></div>
@@ -4250,7 +4278,7 @@ function otSet(id,st){const x=(S.ots||[]).find(o=>o.id===id);if(!x)return;const 
   o.log=o.log||[];o.log.unshift(otNew(o.status==='sug'&&st==='open'?'אושרה, אחראי: '+o.owner:'מצב: '+OT_ST[st]));o.status=st;otSave(o);toast(st==='done'?'סומן כטופל':st==='drop'?'סומן כלא רלוונטי':st==='wait'?'מחכה לתשובה':'המשימה פתוחה')}
 function otLinkJob(j){const id=S._otJob;S._otJob=null;const x=id&&(S.ots||[]).find(o=>o.id===id);if(!x)return;const o=clone(x);o.jobId=j.id;o.log=o.log||[];o.log.unshift(otNew('נפתחה עבודה '+j.no));otSave(o)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-otnew],[data-otopen],[data-otset],[data-ottab],[data-otsave],[data-otjob]');if(!t)return;const d=t.dataset;
-  if(d.otnew!=null){openOt(null);return}if(d.otopen){openOt(d.otopen);return}if(d.ottab){S.otTab=d.ottab;renderMain();return}
+  if(d.otnew!=null){openOt(null);return}if(d.otopen){openOt(d.otopen);return}if(d.ottab){S.otTab=d.ottab;if(d.ottab==='mail')S.otC='';renderMain();return}
   if(d.otset){const p=d.otset.split('|');otSet(p[0],p[1]);return}
   if(d.otsave!=null&&S.ot){if(otCommit()){closeModal();toast('נשמר')}return}
   if(d.otjob!=null&&S.ot){const o=S.ot;if(!otCommit())return;closeModal();openNew();S._otJob=o.id;const c=$('#n_c');if(c&&o.from){c.value=o.from;c.dispatchEvent(new Event('change',{bubbles:true}))}const f=$('#n_f');if(f)f.value=[o.title,o.note].filter(Boolean).join('\n')}});
@@ -4269,7 +4297,7 @@ async function otImport(txt){let d;try{d=JSON.parse(String(txt||'').replace(/^[^
   const r=d.run;if(r&&/^[\w-]{3,60}$/.test(r.id||'')){const x={id:r.id,at:str(r.at,30),from:day(r.from),total:num(r.total),tasks:num(r.tasks),filed:num(r.filed),unsure:num(r.unsure),note:str(r.note,300)};S.mruns=(S.mruns||[]).filter(y=>y.id!==x.id);S.mruns.push(x);await writeDoc('mailRuns',x)}
   return {add,skip}}
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-otimp],[data-otimpgo]');if(!t)return;if(t.dataset.otimp!=null){openOtImport();return}
-  t.disabled=true;const r=await otImport($('#otiT').value);t.disabled=false;if(r.err){$('#otiM').textContent=r.err;return}closeModal();S.otTab='sug';renderHeader();renderMain();toast(r.add+' משימות נקלטו'+(r.skip?', '+r.skip+' כבר היו קיימות או לא תקינות':''))});
+  t.disabled=true;const r=await otImport($('#otiT').value);t.disabled=false;if(r.err){$('#otiM').textContent=r.err;return}closeModal();S.otTab='sug';S.otC='';renderHeader();renderMain();toast(r.add+' משימות נקלטו'+(r.skip?', '+r.skip+' כבר היו קיימות או לא תקינות':''))});
 document.addEventListener('change',async e=>{if(e.target.id!=='otiF'||!e.target.files[0])return;$('#otiT').value=await e.target.files[0].text()});
 
 /* ---------- link a task to an existing job: לפי מספר הצעה / חשבונית / הזמנה ---------- */
@@ -4319,7 +4347,7 @@ function omList(L0){const K={task:'משימה',filed:'תויק לבד',unsure:'�
 async function omMake(id){const m=(S.mlist||[]).find(x=>x.id===id);if(!m||(S.ots||[]).some(o=>o.id==='mail-'+id))return;const now=new Date().toISOString();
   const o={id:'mail-'+id,status:'sug',title:m.title,from:m.from,addr:m.addr||'',src:'מייל',owner:'',due:'',at:m.day,note:'',mailUrl:m.mailUrl||'',conv:m.conv||'',createdAt:now,updatedAt:now,log:[otNew('נוצרה מרשימת המיילים')]};
   await writeDoc('mailList',Object.assign(clone(m),{kind:'task',why:''}));m.kind='task';m.why='';await otSave(o);toast('נוסף ל"חדשות – לאישור"')}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-omf]');if(!t)return;const p=t.dataset.omf.split('|');S.omF=p[0];S.omD=p[1]||'';S.otTab='mail';renderMain();const x=$('.utabs');if(x&&t.classList.contains('otkb'))x.scrollIntoView({block:'start'})});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-omf]');if(!t)return;const p=t.dataset.omf.split('|');S.omF=p[0];S.omD=p[1]||'';S.otTab='mail';S.otC='';renderMain();const x=$('.utabs');if(x&&t.classList.contains('otkb'))x.scrollIntoView({block:'start'})});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-ommake]');if(t){t.disabled=true;omMake(t.dataset.ommake)}});
 function omModal(){const m=S.mstate,on=m&&m.connected,sk=(S.mskip||[]).slice().sort((a,b)=>String(a.addr).localeCompare(String(b.addr)));
   $('#modalHost').innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="omh"><div class="box"><h2 id="omh">חיבור המייל</h2>
@@ -6493,6 +6521,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798196509"></script>
+<script type="module" src="fb.js?v=1798199110"></script>
 </body>
 </html>

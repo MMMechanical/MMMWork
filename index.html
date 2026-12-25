@@ -730,7 +730,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 12:25</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 12:41</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2652,7 +2652,7 @@ function renderDrawer(keepScroll){if(S.tab==='repair')S.tab='inspect';
       </div></div>
       <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${S.tab===k}" data-tab="${k}">${l}</button>`).join('')}</div>
     </div>
-    <div class="dbody">${tabBody(j)}</div>
+    <div class="dbody">${olJobBox(j)}${tabBody(j)}</div>
     ${S.me.role==='worker'&&ST[j.stage].role?`<div class="wbar">${actionsFor(j)}${bigCam(j)}</div>`:''}
   </aside>`;
   const host=$('#drawerHost');if(keepScroll&&host._lastH===_dh&&host.firstChild)return;
@@ -4192,7 +4192,7 @@ function otSort(a,b){return (otLate(b)-otLate(a))||String(a.due||'9').localeComp
 function otCard(o){const st=o.status||'open',late=otLate(o),id=esc(o.id);const jb=o.jobId&&S.jobs.find(j=>j.id===o.jobId);
   const links=[otMail(o),jb?`<button class="linkbtn" data-open="${esc(jb.id)}">עבודה ${esc(jb.no)}</button>`:''].filter(Boolean).join(' | ');
   return `<div class="otc${late?' late':''}"><div class="otm"><button class="linkbtn ott" data-otopen="${id}">${esc(o.title||'ללא תיאור')}</button>
-    <div class="note">${[o.from,o.src,o.at?'התקבל '+fmtD(o.at):''].filter(Boolean).map(esc).join(' | ')}</div>${o.note?`<div class="otn">${esc(o.note)}</div>`:''}${links?`<div class="otl">${links}</div>`:''}</div>
+    <div class="note">${[o.from,o.src,o.at?'התקבל '+fmtD(o.at):''].filter(Boolean).map(esc).join(' | ')}</div>${o.note?`<div class="otn">${esc(o.note)}</div>`:''}${links?`<div class="otl">${links}</div>`:''}${otLive(o)?olHint(o):''}</div>
     <div class="ota">${st==='sug'?`<label>אחראי<select data-otown="${id}">${otTeam(o.owner||'')}</select></label><label>עד מתי<input type="date" data-otdue="${id}" value="${esc(o.due||'')}"></label>`
       :`<span class="otw">${esc(o.owner||'ללא אחראי')}</span>${o.due?`<span class="pill ${late?'late':''}">${late?'באיחור: ':'עד '}${fmtD(o.due)}</span>`:'<span class="pill none">ללא תאריך</span>'}${st==='drop'?'<span class="pill none">לא רלוונטי</span>':''}`}
     <div class="otb">${st==='sug'?`<button class="btn small primary" data-otset="${id}|open">אשר</button><button class="btn small" data-otset="${id}|drop">לא רלוונטי</button>${o.addr?`<button class="btn small" data-omskip="${id}">תמיד לדלג על השולח</button>`:''}`
@@ -4233,7 +4233,7 @@ function otModal(){const o=S.ot,v=k=>esc(o[k]??''),sel=(A,c)=>A.map(([k,l])=>`<o
     <div class="field"><label for="ot_x">מצב</label><select id="ot_x" data-otk="status">${sel(Object.entries(OT_ST),o.status)}</select></div>
     <div class="field wide"><label for="ot_n">הערות</label><textarea id="ot_n" data-otk="note" rows="3">${v('note')}</textarea></div></div>
     ${otMail(o)?`<p>${otMail(o)}</p>`:''}${o.log.length?`<h3>מעקב</h3><ul class="history">${o.log.map(x=>`<li><time>${fmtDT(x.t)}</time><span><b>${esc(x.by||'')}</b> ${esc(x.text)}</span></li>`).join('')}</ul>`:''}
-    <div class="foot"><button class="btn primary" data-otsave>שמור</button>${o.jobId?'':'<button class="btn" data-otjob>פתח עבודה</button>'}<button class="btn" data-close>סגור</button></div></div></div>`}
+    <div class="foot"><button class="btn primary" data-otsave>שמור</button>${o.jobId||o.isNew?'':`<button class="btn" data-olopen="${esc(o.id)}">קשר לעבודה קיימת</button>`}${o.jobId?'':'<button class="btn" data-otjob>פתח עבודה חדשה</button>'}<button class="btn" data-close>סגור</button></div></div></div>`}
 function otCommit(){const o=S.ot;if(!String(o.title||'').trim()){toast('רשום מה צריך לעשות');const x=$('#ot_t');if(x)x.focus();return false}
   const old=(S.ots||[]).find(x=>x.id===o.id);if(o.isNew){delete o.isNew;o.log.unshift(otNew('המשימה נרשמה'))}else if(old&&old.status!==o.status)o.log.unshift(otNew('מצב: '+OT_ST[o.status]));
   otSave(clone(o));return true}
@@ -4263,6 +4263,39 @@ async function otImport(txt){let d;try{d=JSON.parse(String(txt||'').replace(/^[^
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-otimp],[data-otimpgo]');if(!t)return;if(t.dataset.otimp!=null){openOtImport();return}
   t.disabled=true;const r=await otImport($('#otiT').value);t.disabled=false;if(r.err){$('#otiM').textContent=r.err;return}closeModal();S.otTab='sug';renderHeader();renderMain();toast(r.add+' משימות נקלטו'+(r.skip?', '+r.skip+' כבר היו קיימות או לא תקינות':''))});
 document.addEventListener('change',async e=>{if(e.target.id!=='otiF'||!e.target.files[0])return;$('#otiT').value=await e.target.files[0].text()});
+
+/* ---------- link a task to an existing job: לפי מספר הצעה / חשבונית / הזמנה ---------- */
+const olNums=v=>String(v||'').split(/[^0-9A-Za-z]+/).filter(Boolean);
+function olFind(o){const t=String(o.title||''),qn=(o.qn||[]).concat(/הצע/.test(t)?t.match(/\b1\d{4}\b/g)||[]:[]),inn=o.inn||[],out=[];
+  for(const j of S.jobs){const q=olNums((j.quote||{}).extNo),why=qn.find(n=>q.includes(n))?'הצעה '+qn.filter(n=>q.includes(n)).join(', '):inn.some(n=>olNums(j.invoiceNo).includes(n))?'חשבונית '+j.invoiceNo:o.po&&olNums(j.custRef||(j.quote||{}).po).map(x=>x.toUpperCase()).includes(o.po)?'הזמנה '+o.po:'';if(why)out.push({j,why})}
+  return out.sort((a,b)=>num(b.j.no)-num(a.j.no))}
+const olName=j=>[j.customer,j.site,jobHead(j)].filter(Boolean).join(' | ');
+function olHint(o){if(o.jobId)return '';const L=olFind(o),id=esc(o.id),nums=[(o.qn||[]).length?'הצעה '+o.qn.join(', '):'',o.po?'הזמנה '+o.po:''].filter(Boolean).join(' | ');
+  if(!L.length)return `<p class="note">${nums?'במייל: '+esc(nums)+'. לא נמצאה עבודה עם המספר הזה. ':''}<button class="linkbtn" data-olopen="${id}">קשר לעבודה קיימת</button></p>`;
+  return `<p style="margin:6px 0 0"><b>כבר בתוכנה:</b> ${L.slice(0,3).map(x=>`<button class="btn small" data-olpick="${id}|${esc(x.j.id)}">קשר לעבודה ${esc(x.j.no)}</button> <span class="note">${esc(olName(x.j))} (${esc(x.why)})</span>`).join('<br>')}${L.length>3?` <button class="linkbtn" data-olopen="${id}">עוד ${L.length-3}</button>`:''}</p>`}
+function olJobBox(j){if(!otCan()||!['details','order','quote','bill'].includes(S.tab))return '';const L=(S.ots||[]).filter(o=>o.jobId===j.id);if(!L.length)return '';
+  return `<div class="olbox" style="border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:12px"><b>מיילים ומשימות של העבודה</b>${L.map(o=>`<div class="note">${esc(o.title||'')} | ${esc(OT_ST[o.status]||'')}${otMail(o)?' | '+otMail(o):''}</div>`).join('')}</div>`}
+function olPicker(id){const o=(S.ots||[]).find(x=>x.id===id);if(!o)return;S.ot=null;
+  $('#modalHost').innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="olh"><div class="box"><h2 id="olh">קישור לעבודה קיימת</h2><p class="note">${esc(o.title||'')}</p>
+  <div class="field"><label for="olQ">חיפוש לפי מספר עבודה, הצעה, הזמנה, לקוח או ציוד</label><input id="olQ" type="search" autocomplete="off" data-oltask="${esc(o.id)}"></div><div id="olL"></div><div class="foot"><button class="btn" data-close>סגור</button></div></div></div>`;olList(o,'');$('#olQ').focus()}
+function olList(o,q){const w=q.trim().toLowerCase().split(/\s+/).filter(Boolean),M=olFind(o),L=w.length?S.jobs.filter(j=>{const h=[numHay(j),j.customer,j.site,modelHay(j)].join(' ').toLowerCase();return w.every(x=>h.includes(x))}).sort((a,b)=>num(b.no)-num(a.no)).slice(0,30).map(j=>({j,why:(M.find(m=>m.j.id===j.id)||{}).why||''})):M;
+  $('#olL').innerHTML=L.length?`<div class="formlist">${L.map(x=>`<div class="frow"><button class="btn small" data-olpick="${esc(o.id)}|${esc(x.j.id)}">עבודה ${esc(x.j.no)}</button> <span>${esc(olName(x.j))}</span> <span class="note">${esc([ (x.j.quote||{}).extNo?'הצעה '+x.j.quote.extNo:'',(ST[x.j.stage]||{}).label,x.why?'מתאים לפי '+x.why:''].filter(Boolean).join(' | '))}</span></div>`).join('')}</div>`:`<p class="note">${w.length?'לא נמצאה עבודה כזאת.':'לא נמצאה התאמה לפי המספרים במייל. חפשו את העבודה למעלה.'}</p>`}
+function olConfirm(id,jid){const o=(S.ots||[]).find(x=>x.id===id),j=S.jobs.find(x=>x.id===jid);if(!o||!j)return;S.ot=null;const have=String(j.custRef||(j.quote||{}).po||'').trim(),same=o.po&&olNums(have).map(x=>x.toUpperCase()).includes(o.po),F=o.files||[];
+  $('#modalHost').innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="olh"><div class="box"><h2 id="olh">קישור לעבודה ${esc(j.no)}</h2><p><b>${esc(olName(j))}</b><br><span class="note">${esc([(j.quote||{}).extNo?'הצעה '+j.quote.extNo:'',(ST[j.stage]||{}).label].filter(Boolean).join(' | '))}</span></p>
+  ${have?`<p class="note">בעבודה כבר רשומה הזמנת לקוח: <b>${esc(have)}</b>${same?' (אותה הזמנה)':o.po?`. במייל מופיעה הזמנה אחרת: <b>${esc(o.po)}</b>`:''}</p>`:''}
+  <div class="field"><label for="olPo">מספר הזמנת לקוח לרישום בעבודה${have?' (ריק = לא לשנות)':' (ריק = לא לרשום)'}</label><input id="olPo" dir="ltr" autocomplete="off" value="${have?'':esc(o.po||'')}"></div>
+  ${F.length?`<p><label><input type="checkbox" id="olF" ${same?'':'checked'}> לצרף לעבודה את הקבצים מהמייל: ${esc(F.join(', '))}</label></p>`:''}
+  <p id="olM" role="status"></p><div class="foot"><button class="btn primary" data-olgo="${esc(o.id)}|${esc(j.id)}">קשר</button><button class="btn" data-close>ביטול</button></div></div></div>`}
+async function olGo(b,id,jid){const o0=(S.ots||[]).find(x=>x.id===id),j0=S.jobs.find(x=>x.id===jid);if(!o0||!j0)return;const po=$('#olPo').value.trim(),fl=$('#olF');let F=[],miss=false;b.disabled=true;
+  if(fl&&fl.checked){$('#olM').textContent='מעביר את הקבצים מהמייל…';try{F=(await omCall('files',{taskId:id})).files||[]}catch(e){miss=true}}
+  let next=false;withJob(jid,j=>{if(F.length){j.docs=j.docs||[];F.forEach(f=>j.docs.push({id:f.id,name:f.name,type:f.type,size:f.size,t:new Date().toISOString(),by:who(),cat:po||o0.po?'order':'other'}))}
+    if(po){const old=String(j.custRef||'').trim();j.hasOrder=true;j.custRef=old&&!olNums(old).includes(po)?old+', '+po:old||po;addHist(j,'נרשמה הזמנת לקוח '+po+' מהמייל')}
+    addHist(j,'קושר מייל: '+(o0.title||'')+(F.length?' | צורפו '+F.length+' קבצים':''));next=!!po&&j.stage==='quote_sent'});
+  const o=clone((S.ots||[]).find(x=>x.id===id));o.jobId=jid;if(o.status==='sug'){o.status='open';o.owner=o.owner||S.me.name||''}o.log=o.log||[];o.log.unshift(otNew('קושרה לעבודה '+j0.no+(po?', נרשמה הזמנה '+po:'')));await otSave(o);
+  closeModal();openDrawer(jid);if(next){S.tab='order';renderDrawer()}
+  toast((next?'ההזמנה נרשמה. ללחוץ "התקבלה הזמנה" כדי להמשיך לשלב הבא':'קושר לעבודה '+j0.no)+(miss?'. הקבצים לא עברו, צריך לצרף אותם ידנית':''))}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-olopen],[data-olpick],[data-olgo]');if(!t)return;const d=t.dataset;if(d.olopen){olPicker(d.olopen);return}const p=(d.olpick||d.olgo).split('|');d.olgo?olGo(t,p[0],p[1]):olConfirm(p[0],p[1])});
+document.addEventListener('input',e=>{if(e.target.id!=='olQ')return;const o=(S.ots||[]).find(x=>x.id===e.target.dataset.oltask);if(o)olList(o,e.target.value)});
 
 /* ---------- mail link: חיבור קבוע למייל (functions/) ---------- */
 function omRender(){if(S.view!=='otask'||$('#modalHost .box'))return;const x=document.activeElement;if(x&&x.closest('main,#main')&&/^(INPUT|SELECT|TEXTAREA)$/.test(x.tagName))return;renderMain()}
@@ -6450,6 +6483,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798194334"></script>
+<script type="module" src="fb.js?v=1798195272"></script>
 </body>
 </html>

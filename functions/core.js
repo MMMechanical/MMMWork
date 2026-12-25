@@ -5,6 +5,7 @@ const { createHash } = require('node:crypto');
 const LOGIN = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/';
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const SCOPE = 'offline_access User.Read Mail.Read';
+const { find, pdfText } = require('./scan');
 const LOCK_MS = 6 * 60 * 1000;
 
 const hash = s => createHash('sha256').update(String(s)).digest('hex').slice(0, 32);
@@ -16,7 +17,7 @@ function dayStart(day) {
 }
 class UserError extends Error {}
 
-function make({ db, fetch, now = () => new Date() }) {
+function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
   const auth = () => db.doc('meta/mailAuth'), state = () => db.doc('mailState/status');
   const seen = id => db.doc('meta/mail/seen/' + id);
   const listed = id => db.doc('mailList/' + id);
@@ -58,10 +59,10 @@ function make({ db, fetch, now = () => new Date() }) {
     if (data.refresh_token) await auth().update({ refreshToken: data.refresh_token });
     return data.access_token;
   }
-  async function graph(tok, url) {
+  async function graph(tok, url, plain) { // plain: the id came from a mail link and is not an immutable one
     if (!url.startsWith(GRAPH + '/')) throw new Error('unexpected host');
     for (let i = 0; ; i++) {
-      const r = await fetch(url, { headers: { authorization: 'Bearer ' + tok, prefer: 'IdType="ImmutableId"' }, signal: AbortSignal.timeout(30000) });
+      const r = await fetch(url, { headers: { authorization: 'Bearer ' + tok, ...(plain ? {} : { prefer: 'IdType="ImmutableId"' }) }, signal: AbortSignal.timeout(30000) });
       if (r.ok) return r.json();
       if (i < 2 && (r.status === 429 || r.status >= 500)) { await new Promise(z => setTimeout(z, Math.min(20, Number(r.headers.get('retry-after')) || 2) * 1000)); continue; }
       throw new Error('graph ' + r.status);
@@ -80,7 +81,7 @@ function make({ db, fetch, now = () => new Date() }) {
     const why = f === ctx.junk ? 'דואר זבל' : f === ctx.deleted ? 'נמחק' : priv ? 'פרטי' : ctx.irr.has(f) ? 'תיקיית לא רלוונטי' : addr === 'noreply@misradit.com' ? 'העתק ממשרדית' : ctx.skip.has(addr) ? 'שולח שמדלגים עליו' : '';
     if (was && priv && !have?.private) { // moved to the private folder after it was recorded: take its details out of the app
       const r = db.doc('officeTasks/mail-' + key), t = (await r.get()).data();
-      if (t && t.status === 'sug') { await r.update({ title: 'מייל פרטי', from: '', addr: '', mailUrl: '', conv: '', status: 'drop', updatedAt: now().toISOString() }); }
+      if (t && t.status === 'sug') { await r.update({ title: 'מייל פרטי', from: '', addr: '', mailUrl: '', mid: '', conv: '', qn: [], inn: [], po: '', files: [], status: 'drop', updatedAt: now().toISOString() }); }
       await show(was, why); return;
     }
     if (have?.kind === 'task' && was && was !== 'task') { await seen(key).set(rec('task')); return; } // a person turned it into a task
@@ -99,7 +100,7 @@ function make({ db, fetch, now = () => new Date() }) {
         }
       }
       const at = now().toISOString();
-      t.set(db.doc('officeTasks/mail-' + key), { id: 'mail-' + key, status: 'sug', title: String(m.subject || '').trim().slice(0, 300) || '(מייל ללא נושא)', from: (name && name.toLowerCase() !== addr ? name + ' ' : '') .slice(0, 120) + (addr ? `(${addr})` : ''), addr, src: 'מייל', owner: '', due: '', at: day, note: '', mailUrl: String(m.webLink || '').slice(0, 900), conv, createdAt: at, updatedAt: at, log: [log('נקלט מהמייל')] });
+      t.set(db.doc('officeTasks/mail-' + key), { id: 'mail-' + key, status: 'sug', title: String(m.subject || '').trim().slice(0, 300) || '(מייל ללא נושא)', from: (name && name.toLowerCase() !== addr ? name + ' ' : '') .slice(0, 120) + (addr ? `(${addr})` : ''), addr, src: 'מייל', owner: '', due: '', at: day, note: '', mailUrl: String(m.webLink || '').slice(0, 900), mid: m.id, conv, createdAt: at, updatedAt: at, log: [log('נקלט מהמייל')] });
       t.set(seen(key), rec('task'));
     });
     await show('task', '');
@@ -112,6 +113,39 @@ function make({ db, fetch, now = () => new Date() }) {
       t.update(d.ref, { updatedAt: now().toISOString(), log: [log('נשלחה תשובה במייל'), ...(c.data().log || [])] });
     });
     await k.set({ kind: 'sent', at: m.sentDateTime });
+  }
+  // ---- numbers inside the mail and its files, so that a task can be matched to an existing job ----
+  const itemId = o => { if (o.mid) return o.mid; try { const u = new URL(o.mailUrl); return /^outlook\.(live|office|office365)\.com$/.test(u.hostname) ? u.searchParams.get('ItemID') || '' : ''; } catch (e) { return ''; } };
+  const REAL = a => a['@odata.type'] === '#microsoft.graph.fileAttachment' && !a.isInline && a.size < 12e6;
+  async function filesOf(tok, id, plain) {
+    const L = (await graph(tok, `${GRAPH}/me/messages/${encodeURIComponent(id)}/attachments?$select=id,name,contentType,size,isInline`, plain)).value || [], out = [];
+    for (const a of L.filter(REAL).slice(0, 6)) { const f = await graph(tok, `${GRAPH}/me/messages/${encodeURIComponent(id)}/attachments/${encodeURIComponent(a.id)}`, plain); if (f.contentBytes) out.push({ name: String(a.name || 'קובץ').slice(0, 150), type: a.contentType || 'application/octet-stream', buf: Buffer.from(f.contentBytes, 'base64') }); }
+    return out;
+  }
+  const isPdf = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+  async function scan(tok, ref, o) {
+    const id = itemId(o); let r = { quotes: [], invoices: [], po: '' }, names = [];
+    if (id) try {
+      const m = await graph(tok, `${GRAPH}/me/messages/${encodeURIComponent(id)}?$select=subject,body,hasAttachments`, !o.mid), files = m.hasAttachments ? await filesOf(tok, id, !o.mid) : [];
+      for (const f of files) f.text = isPdf(f) ? await readPdf(f.buf) : '';
+      names = files.map(f => f.name); r = find({ subject: m.subject, body: m.body && m.body.content, files });
+    } catch (e) { if (e.message !== 'graph 404' && e.message !== 'graph 400') throw e; }
+    await ref.update({ scan: now().toISOString(), qn: r.quotes, inn: r.invoices, po: r.po, files: names });
+  }
+  async function scanNew(tok) {
+    let n = 0;
+    for (const st of ['sug', 'open', 'wait']) for (const d of (await db.collection('officeTasks').where('status', '==', st).get()).docs) {
+      const o = d.data(); if (o.scan || !o.mailUrl || n >= 25) continue; n++;
+      try { await scan(tok, d.ref, o); } catch (e) { console.error('scan failed', e.message); }
+    }
+  }
+  // Copies the files of the task's mail into the app, when a person links the task to a job.
+  async function files({ taskId }) {
+    if (!/^[\w-]{3,60}$/.test(taskId || '')) throw new UserError('המשימה לא נמצאה.');
+    const a = (await auth().get()).data(), o = (await db.doc('officeTasks/' + taskId).get()).data(); if (!a) throw new UserError('המייל לא מחובר.');
+    const id = o && itemId(o); if (!id) throw new UserError('למשימה הזאת אין מייל.');
+    const out = []; for (const f of await filesOf(await token(a), id, !o.mid)) out.push({ ...(await save(f)), name: f.name, type: f.type, size: f.buf.length });
+    return { files: out };
   }
   async function lock() {
     const r = db.doc('meta/mailLock');
@@ -148,6 +182,7 @@ function make({ db, fetch, now = () => new Date() }) {
       }
       for (const m of inc) try { await place(m, ctx); } catch (e) { fail++; console.error('place failed', e.message); }
       for (const m of await list(tok, '/me/mailFolders/sentitems/messages', 'sentDateTime', since)) try { await sent(m); } catch (e) { console.error('sent failed', e.message); }
+      await scanNew(tok);
       // daily count: what is in the mailbox against what was recorded
       const days = {}, uniq = new Set();
       for (const m of inc) { const k = hash(m.internetMessageId || m.id); if (uniq.has(k)) continue; uniq.add(k); const d = days[dayIL(m.receivedDateTime)] ||= { total: 0, task: 0, filed: 0, unsure: 0 }; d.total++; const s = await seen(k).get(); if (s.exists) d[s.data().kind]++; }
@@ -164,6 +199,6 @@ function make({ db, fetch, now = () => new Date() }) {
       throw e;
     } finally { await db.doc('meta/mailLock').delete(); }
   }
-  return { start, poll, run, disconnect };
+  return { start, poll, run, disconnect, files };
 }
 module.exports = { make, UserError, dayStart, dayIL, hash };

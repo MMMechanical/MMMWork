@@ -606,6 +606,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
 .approof{background:var(--paper2);border-radius:10px;padding:8px 12px;margin:8px 0}.apq{margin:0 0 6px;padding:6px 10px;border-inline-start:3px solid var(--green);background:var(--paper);border-radius:6px;white-space:normal}
 .urgsec>h2{color:var(--red)}.urgsec{border:2px solid var(--red);border-radius:16px;padding:12px 14px;background:var(--red-soft)}
 .drawer.wk .wbar{position:sticky;bottom:0;z-index:6;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--card,#fff);border-top:1px solid var(--line,#e5e0dc);padding:10px 12px;margin-top:8px}.drawer.wk .wbar .btn.primary{flex:1 1 200px;min-height:48px;font-size:16px}@media(min-width:761px){.drawer.wk .wbar{display:none}}@media(max-width:760px){.drawer.wk .nextbox .actions{display:none}.drawer.wk .dhead .camhead{display:none}}.tcmini .tcb{display:flex;flex-direction:column;gap:2px}.tcmini .tcb b{font-size:16px}
+.plansec .pill{white-space:normal;max-width:100%}.otbig{display:flex;align-items:center;gap:16px;width:100%;min-height:92px;padding:16px 22px;margin:0 0 18px;border:0;border-radius:14px;background:#7a1416;color:#fff;font:inherit;text-align:start;cursor:pointer}.otbig:hover{filter:brightness(1.1)}.otbig:focus-visible{outline:3px solid #7a1416;outline-offset:3px}.otbig .oti{font-size:32px;line-height:1}.otbig .ott2{display:flex;flex-direction:column;gap:4px;min-width:0}.otbig .ott2 b{font-size:22px}.otbig .otn2{margin-inline-start:auto;font-size:38px}
 .oacts{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.oact{display:flex;gap:10px;align-items:center}.oact>.num{margin-inline-start:auto;font-size:26px}
 .wcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.wday{background:var(--card,#fff);border:1px solid var(--line,#e5e0dc);border-radius:10px;padding:8px;min-height:120px;display:flex;flex-direction:column;gap:6px}.wday h3{margin:0;font-size:14px}.wday.today{border:2px solid var(--accent,#771514)}.wday .sitem{width:100%}@media(max-width:900px){.wcal{grid-template-columns:1fr}.wday{min-height:0}}.plansec .plansub{margin:6px 0 12px}.plansec .plansub h3{margin:4px 0}.plansec .p-late h3{color:#b71c1c}.plansec .p-tom h3{color:#c75000}
 .todaysec{border-inline-start:4px solid var(--accent,#771514);padding-inline-start:10px}.todaysec h2{color:var(--accent,#771514)}
@@ -730,7 +731,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 12:41</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 12:50</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1403,6 +1404,7 @@ function renderHeader(){
   opts+=Object.entries(ROLES).map(([k,v])=>`<option value="${esc('|'+k)}">${v} כללי</option>`).join('');
   if(window.__ME&&window.__ME.role!=='manager'){opts=`<option value="${esc(S.me.name+'|'+S.me.role)}">${esc(S.me.name||ROLES[S.me.role])}</option>`}$('#meSel').innerHTML=opts;$('#meSel').value=S.me.role?S.me.name+'|'+S.me.role:'';$('#meSel').disabled=!!(window.__ME&&window.__ME.role!=='manager');{const l=document.querySelector('label[for=meSel]');if(l&&window.__ME)l.textContent=window.__ME.role==='manager'?'צפה כ…':'מחובר כ'}
   {const ic=$('#impCount');if(ic){const n=ixCan()?ixOpen().length:0;ic.textContent=n?n:'';ic.style.background=ixCan()&&(S.imps||[]).some(ixLate)?'var(--red)':''}}
+  otNavPos();
   {const oc=$('#otCount');if(oc){const A=otCan()?(S.ots||[]).filter(o=>['sug','open'].includes(o.status||'open')):[];oc.textContent=A.length||'';oc.style.background=A.some(otLate)?'var(--red)':''}}
   {const vc=$('#vehCount');if(vc){const n=vCanSee()?vAlerts():0;vc.textContent=n?n:''}}
   {const lc=$('#leadCount');if(lc){const n=ldCanSee()?(S.leads||[]).filter(ldDue).length:0;lc.textContent=n?n:''}}
@@ -2116,7 +2118,7 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
     if(S.me.role==='worker')h+=`<div style="display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap"><input id="mineCust" type="search" dir="auto" autocomplete="off" value="${esc(S.mineCust||'')}" placeholder="🔍 חיפוש: מספר עבודה, לקוח, ציוד או דגם" aria-label="חיפוש" style="flex:1 1 240px">${cq?'<button class="btn small" data-mineclear>נקה</button>':''}</div>`;
     if(S.me.role!=='worker'){const AJ=S.jobs.filter(j=>ACTIVE.includes(j.stage));const cn=[...new Set([...AJ.map(j=>String(j.customer||'').trim()),...AJ.flatMap(j=>[j.model,...(j.units||[]).map(u=>u.model)]).map(x=>String(x||'').trim())].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
       h+=`<div style="display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap"><input id="mineCust" type="search" dir="auto" autocomplete="off" value="${esc(S.mineCust||'')}" placeholder="🔍 חיפוש לקוח, דגם או מספר עבודה" aria-label="חיפוש לקוח או דגם" style="max-width:360px;flex:1 1 240px">${cq?'<button class="btn small" data-mineclear>נקה</button>':''}</div>`}
-    if(S.me.role!=='worker'&&!cq)h+=planSection();
+    if(S.me.role==='office'&&!cq)h+=otBig();if(S.me.role!=='worker'&&S.me.role!=='office'&&!cq)h+=planSection();
     if(S.me.role!=='worker'){const act=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&cm(j));
       const cnt=st=>act.filter(j=>st.includes(j.stage)).length;const EXEC=['in_work','ready','supply','field'];
       const K_IN=['התקבלו (לשיוך)',cnt(['intake']),'st:intake','r-manager'],K_INS=['בבדיקה',act.filter(j=>j.stage==='inspect'||inspVisit(j)).length,'st:inspect','r-worker'],K_Q=['להצעת מחיר',cnt(['quote_prep']),'st:quote_prep','r-office'],K_W=['ממתינות להזמנת לקוח',cnt(['quote_sent']),'st:quote_sent','r-office'],
@@ -2129,7 +2131,7 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
         const OA=(ic,t,sub,n,go)=>`<button class="ocard oact ${n?'r-office':''}" data-kpi="${go}" style="cursor:pointer;text-align:start;font:inherit;color:inherit;${n?'':'opacity:.55'}"><span style="font-size:22px;line-height:1">${ic}</span><span><b style="font-size:16px">${t}</b><br><span class="note">${sub}</span></span><b class="num">${n}</b></button>`;
         const nSup=act.filter(j=>j.stage==='supply').length,nInv=cnt(['invoice','post_quote']);
         h+=`<h2 style="margin:6px 0 8px">מה צריך לעשות</h2><div class="owners oacts">${OA('✏️','להכין הצעת מחיר','עבודות שחזרו מבדיקה – לפני ביצוע',K_QA[1],'st:qbefore')}${OA('✏️','להכין הצעת מחיר לעבודה שכבר בוצעה','עבודות דחופות שכבר נמסרו ללקוח',K_QB[1],'st:qafter')}${OA('📨','ממתינות להזמנת לקוח','ההצעה נשלחה – לבדוק או להזכיר ללקוח',W1[1]+W2[1],'st:quote_sent')}${OA('🧾','להוציא חשבונית','יש הצעה, הזמנה ותעודה – לסגור',nInv,'st:invoice')}${nSup?OA('📦','אספקה ללקוח','להזמין מהספק ולמסור ללקוח',nSup,'st:supply'):''}</div>
-        <div class="owners" style="margin-top:10px;opacity:.9">${[PER,...(K_IN[1]?[K_IN]:[])].map(card).join('')}${bldCard()}</div>`}
+        <div class="owners" style="margin-top:10px;opacity:.9">${[PER,...(K_IN[1]?[K_IN]:[])].map(card).join('')}${bldCard()}</div>`;if(!cq)h+=planSection()}
       else h+=mgrKpis(act)}
     if(cq&&S.me.role!=='worker'){const all=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&cm(j));const order=Object.keys(ST);
       const by=[...new Set(all.map(j=>j.stage))].sort((a,b)=>order.indexOf(a)-order.indexOf(b));
@@ -4222,6 +4224,12 @@ function renderOt(main){const q=String(S.otQ||'').trim().toLowerCase(),f=S.otF||
   const i=$('#otQ');if(i&&S._otFocus){i.focus();i.setSelectionRange(i.value.length,i.value.length);S._otFocus=false}}
 function otMine(){if(!otCan())return '';const A=(S.ots||[]).filter(o=>o.status==='sug'||((o.status||'open')==='open'&&(otLate(o)||o.due===locISO(new Date())))).sort(otSort);if(!A.length)return '';
   return `<section class="group"><h2>משימות משרד – לטפל<span class="num">${A.length}</span></h2><div class="formlist">${A.slice(0,8).map(o=>`<div class="frow"><button class="linkbtn" data-otopen="${esc(o.id)}"><b>${esc(o.title||'')}</b></button> <span class="note">${esc(o.from||'')}${o.status==='sug'?' | מחכה לאישור':o.due?' | עד '+fmtD(o.due):''}</span></div>`).join('')}</div><p><button class="btn small" data-view="otask">לכל המשימות</button></p></section>`}
+function otBig(){const A=S.ots||[],n=f=>A.filter(f).length,sug=n(o=>o.status==='sug'),op=n(o=>(o.status||'open')==='open'),wt=n(o=>o.status==='wait'),late=n(otLate);
+  const sub=[sug?sug+' מחכות לאישור':'',op?op+' פתוחות':'',wt?wt+' מחכות לתשובה':''].filter(Boolean).join(' | ')||'אין משימות פתוחות';
+  return `<button class="otbig" data-view="otask"><span class="oti" aria-hidden="true">✉️</span><span class="ott2"><b>משימות משרד</b><span>${sub}${late?` | <strong>${late} באיחור</strong>`:''}</span></span><b class="num otn2">${sug+op}</b></button>`}
+/* במשרד הכפתור בתפריט עולה למעלה, אצל מנהל הוא נשאר במקומו */
+function otNavPos(){const b=$('.side [data-view=otask]'),m=$('.side [data-view=mine]');if(!b||!m)return;if(!S._otHome){S._otHome=document.createComment('otask');b.before(S._otHome)}
+  if(S.me.role==='office'){if(m.nextElementSibling!==b)m.after(b)}else if(S._otHome.nextSibling!==b)S._otHome.after(b)}
 function openOt(id){const x=id&&(S.ots||[]).find(o=>o.id===id);if(id&&!x)return;S.ot=x?clone(x):{id:uid(),isNew:true,status:'open',src:'טלפון',owner:S.me.name||'',at:locISO(new Date()),createdAt:new Date().toISOString(),log:[]};S.ot.log=S.ot.log||[];otModal()}
 function otModal(){const o=S.ot,v=k=>esc(o[k]??''),sel=(A,c)=>A.map(([k,l])=>`<option value="${esc(k)}" ${k===c?'selected':''}>${esc(l)}</option>`).join('');
   $('#modalHost').innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="ott"><div class="box"><h2 id="ott">${o.isNew?'משימה חדשה':'משימת משרד'}</h2><div class="grid" style="margin-top:10px">
@@ -6483,6 +6491,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798195272"></script>
+<script type="module" src="fb.js?v=1798195832"></script>
 </body>
 </html>

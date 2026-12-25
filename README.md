@@ -8,3 +8,8 @@
 - `firestore.rules`, `storage.rules` – כללי אבטחה. מדביקים בקונסול Firebase.
 
 אין בקוד הזה נתוני לקוחות. הנתונים נשמרים ב-Firebase בלבד.
+
+## חיבור המייל (`functions/`)
+שרת קטן ב-Firebase שבודק את המייל כל 15 דקות ורושם משימות משרד. קורא בלבד.
+התקנה מ-Cloud Shell במסוף Firebase: `cd functions && npm ci && cd .. && firebase deploy --only functions`.
+אחר כך מנהל מחבר את התיבה באפליקציה: משימות משרד ← חבר מייל. אסימון הגישה נשמר תחת `meta/`, שסגור למשתמשי האפליקציה.

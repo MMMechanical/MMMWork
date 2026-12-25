@@ -1,0 +1,141 @@
+// Mail -> office tasks. Reads mail only (Mail.Read); never sends, moves or deletes.
+// Every incoming mail gets a record in meta/mail/seen, so the daily count is a real check.
+// Everything under meta/ is closed to app users by firestore.rules; the sign-in token lives there.
+const { createHash } = require('node:crypto');
+const LOGIN = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/';
+const GRAPH = 'https://graph.microsoft.com/v1.0';
+const SCOPE = 'offline_access User.Read Mail.Read';
+const LOCK_MS = 6 * 60 * 1000;
+
+const hash = s => createHash('sha256').update(String(s)).digest('hex').slice(0, 32);
+const dayIL = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d));
+// UTC moment at which a given Israeli calendar day starts (DST-safe)
+function dayStart(day) {
+  for (const h of [3, 2]) { const t = new Date(new Date(day + 'T00:00:00Z').getTime() - h * 3600e3); if (dayIL(t) === day && dayIL(t.getTime() - 1) !== day) return t; }
+  return new Date(day + 'T00:00:00Z');
+}
+class UserError extends Error {}
+
+function make({ db, fetch, now = () => new Date() }) {
+  const auth = () => db.doc('meta/mailAuth'), state = () => db.doc('mailState/status');
+  const seen = id => db.doc('meta/mail/seen/' + id);
+  const log = text => ({ t: now().toISOString(), by: 'מייל אוטומטי', text });
+
+  async function form(url, body) {
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body).toString(), signal: AbortSignal.timeout(20000) });
+    return { ok: r.ok, data: await r.json().catch(() => ({})) };
+  }
+  async function start({ clientId, from }) {
+    if (!/^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(clientId || '')) throw new UserError('מזהה האפליקציה לא תקין.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from || '') || isNaN(new Date(from))) throw new UserError('בחרו תאריך התחלה.');
+    if (now() - dayStart(from) > 31 * 864e5) throw new UserError('אפשר להתחיל עד חודש אחורה.');
+    const { ok, data } = await form(LOGIN + 'devicecode', { client_id: clientId, scope: SCOPE });
+    if (!ok) throw new UserError('מיקרוסופט לא קיבלה את מזהה האפליקציה: ' + String(data.error_description || data.error || '').slice(0, 200));
+    await db.doc('meta/mailPending').set({ clientId, from, deviceCode: data.device_code, expires: now().getTime() + data.expires_in * 1000 });
+    return { code: data.user_code, url: data.verification_uri, interval: data.interval || 5 };
+  }
+  async function poll() {
+    const ps = await db.doc('meta/mailPending').get(); if (!ps.exists) throw new UserError('צריך להתחיל את החיבור מחדש.');
+    const p = ps.data(); if (now().getTime() > p.expires) throw new UserError('הקוד פג. התחילו שוב.');
+    const { ok, data } = await form(LOGIN + 'token', { grant_type: 'urn:ietf:params:oauth:grant-type:device_code', client_id: p.clientId, device_code: p.deviceCode });
+    if (!ok) {
+      if (['authorization_pending', 'slow_down'].includes(data.error)) return { pending: true };
+      throw new UserError(data.error === 'authorization_declined' ? 'החיבור נדחה במסך של מיקרוסופט.' : data.error === 'expired_token' ? 'הקוד פג. התחילו שוב.' : 'החיבור נכשל: ' + String(data.error_description || data.error || '').slice(0, 200));
+    }
+    const me = await graph(data.access_token, GRAPH + '/me?$select=mail,userPrincipalName');
+    const account = me.mail || me.userPrincipalName || '';
+    await auth().set({ clientId: p.clientId, refreshToken: data.refresh_token, account, cursor: dayStart(p.from).toISOString() });
+    await db.doc('meta/mailPending').delete();
+    await state().set({ connected: true, account, err: '', lastOk: '' });
+    return { account };
+  }
+  async function disconnect() { await auth().delete(); await state().set({ connected: false, account: '', err: '', lastOk: '' }); return {}; }
+
+  async function token(a) {
+    const { ok, data } = await form(LOGIN + 'token', { grant_type: 'refresh_token', client_id: a.clientId, refresh_token: a.refreshToken, scope: SCOPE });
+    if (!ok) { if (data.error === 'invalid_grant') throw new UserError('ההרשאה למייל פגה או בוטלה. צריך לחבר מחדש.'); throw new Error('token ' + (data.error || 'failed')); }
+    if (data.refresh_token) await auth().update({ refreshToken: data.refresh_token });
+    return data.access_token;
+  }
+  async function graph(tok, url) {
+    if (!url.startsWith(GRAPH + '/')) throw new Error('unexpected host');
+    for (let i = 0; ; i++) {
+      const r = await fetch(url, { headers: { authorization: 'Bearer ' + tok, prefer: 'IdType="ImmutableId"' }, signal: AbortSignal.timeout(30000) });
+      if (r.ok) return r.json();
+      if (i < 2 && (r.status === 429 || r.status >= 500)) { await new Promise(z => setTimeout(z, Math.min(20, Number(r.headers.get('retry-after')) || 2) * 1000)); continue; }
+      throw new Error('graph ' + r.status);
+    }
+  }
+  async function all(tok, url) { const out = []; while (url) { const p = await graph(tok, url); out.push(...(p.value || [])); url = p['@odata.nextLink']; } return out; }
+  const list = (tok, path, field, since) => all(tok, `${GRAPH}${path}?$filter=${encodeURIComponent(`${field} ge ${since}`)}&$orderby=${field}&$top=100&$select=id,internetMessageId,conversationId,subject,from,${field},webLink,parentFolderId,isDraft`);
+
+  // Put one incoming mail somewhere: a task, a filed record, or "unsure" (junk folder).
+  async function place(m, ctx) {
+    const key = hash(m.internetMessageId || m.id), addr = String(m.from?.emailAddress?.address || '').toLowerCase(), name = String(m.from?.emailAddress?.name || '');
+    const day = dayIL(m.receivedDateTime), rec = kind => ({ kind, day, at: m.receivedDateTime });
+    if ((await seen(key).get()).exists) return;
+    if (m.parentFolderId === ctx.junk) { await seen(key).set(rec('unsure')); return; }
+    if (m.parentFolderId === ctx.deleted || ctx.priv.has(m.parentFolderId) || addr === 'noreply@misradit.com' || ctx.skip.has(addr)) { await seen(key).set(rec('filed')); return; }
+    const conv = m.conversationId || '', live = conv ? (await db.collection('officeTasks').where('conv', '==', conv).get()).docs.find(d => ['sug', 'open', 'wait'].includes(d.data().status)) : null;
+    await db.runTransaction(async t => {
+      if ((await t.get(seen(key))).exists) return;
+      if (live) {
+        const cur = await t.get(live.ref), o = cur.exists && cur.data();
+        if (o && ['sug', 'open', 'wait'].includes(o.status)) {
+          const back = o.status === 'wait';
+          t.update(live.ref, { status: back ? 'open' : o.status, updatedAt: now().toISOString(), log: [log((back ? 'הגיעה תשובה במייל מ-' : 'הגיע מייל נוסף מ-') + (name || addr)), ...(o.log || [])] });
+          t.set(seen(key), rec('task')); return;
+        }
+      }
+      const at = now().toISOString();
+      t.set(db.doc('officeTasks/mail-' + key), { id: 'mail-' + key, status: 'sug', title: String(m.subject || '').trim().slice(0, 300) || '(מייל ללא נושא)', from: (name && name.toLowerCase() !== addr ? name + ' ' : '') .slice(0, 120) + (addr ? `(${addr})` : ''), addr, src: 'מייל', owner: '', due: '', at: day, note: '', mailUrl: String(m.webLink || '').slice(0, 900), conv, createdAt: at, updatedAt: at, log: [log('נקלט מהמייל')] });
+      t.set(seen(key), rec('task'));
+    });
+  }
+  // A reply that was sent is only written in the task's history; a person still decides that it is done.
+  async function sent(m) {
+    const k = seen('s' + hash(m.internetMessageId || m.id)); if (!m.conversationId || (await k.get()).exists) return;
+    for (const d of (await db.collection('officeTasks').where('conv', '==', m.conversationId).get()).docs) await db.runTransaction(async t => {
+      const c = await t.get(d.ref); if (!c.exists || !['sug', 'open'].includes(c.data().status) || c.data().createdAt === undefined) return;
+      t.update(d.ref, { updatedAt: now().toISOString(), log: [log('נשלחה תשובה במייל'), ...(c.data().log || [])] });
+    });
+    await k.set({ kind: 'sent', at: m.sentDateTime });
+  }
+  async function lock() {
+    const r = db.doc('meta/mailLock');
+    return db.runTransaction(async t => { const s = await t.get(r); if (s.exists && s.data().until > now().getTime()) return false; t.set(r, { until: now().getTime() + LOCK_MS }); return true; });
+  }
+  async function run() {
+    const as = await auth().get(); if (!as.exists) return { connected: false };
+    if (!await lock()) return { busy: true };
+    const a = as.data();
+    try {
+      const began = now(), tok = await token(a);
+      const day0 = dayIL(new Date(a.cursor).getTime() - 3600e3 < new Date(a.cursor0 || a.cursor).getTime() ? (a.cursor0 || a.cursor) : new Date(a.cursor).getTime() - 3600e3);
+      const since = dayStart(day0).toISOString();
+      const well = async n => (await graph(tok, `${GRAPH}/me/mailFolders/${n}?$select=id`)).id;
+      const [sentId, draftId, junk, deleted] = await Promise.all(['sentitems', 'drafts', 'junkemail', 'deleteditems'].map(well));
+      const priv = new Set((await all(tok, `${GRAPH}/me/mailFolders?$top=100&$select=id,displayName`)).filter(f => String(f.displayName).trim() === 'פרטי').map(f => f.id));
+      const skip = new Set((await db.collection('mailSkip').get()).docs.map(d => String(d.data().addr || '').toLowerCase()).filter(Boolean));
+      const inc = (await list(tok, '/me/messages', 'receivedDateTime', since)).filter(m => !m.isDraft && m.parentFolderId !== sentId && m.parentFolderId !== draftId);
+      let fail = 0;
+      for (const m of inc) try { await place(m, { junk, deleted, priv, skip }); } catch (e) { fail++; console.error('place failed', e.message); }
+      for (const m of await list(tok, '/me/mailFolders/sentitems/messages', 'sentDateTime', since)) try { await sent(m); } catch (e) { console.error('sent failed', e.message); }
+      // daily count: what is in the mailbox against what was recorded
+      const days = {}, uniq = new Set();
+      for (const m of inc) { const k = hash(m.internetMessageId || m.id); if (uniq.has(k)) continue; uniq.add(k); const d = days[dayIL(m.receivedDateTime)] ||= { total: 0, task: 0, filed: 0, unsure: 0 }; d.total++; const s = await seen(k).get(); if (s.exists) d[s.data().kind]++; }
+      days[dayIL(began)] ||= { total: 0, task: 0, filed: 0, unsure: 0 };
+      for (const [d, c] of Object.entries(days)) await db.doc('mailRuns/auto-' + d).set({ id: 'auto-' + d, auto: true, at: d === dayIL(began) ? began.toISOString() : new Date(dayStart(d).getTime() + 86399e3).toISOString(), from: d, total: c.total, tasks: c.task, filed: c.filed, unsure: c.unsure, note: c.unsure ? '"לא בטוח" = נמצא בתיקיית דואר זבל, כדאי להציץ.' : '' });
+      // the cursor moves only when every mail was placed, so a failed one is tried again next time
+      if (!fail) await auth().update({ cursor: began.toISOString(), cursor0: a.cursor0 || a.cursor });
+      await state().set({ connected: true, account: a.account, lastOk: fail ? '' : began.toISOString(), err: fail ? fail + ' מיילים לא נקלטו. ננסה שוב בבדיקה הבאה.' : '' });
+      return { total: inc.length, fail };
+    } catch (e) {
+      const old = (await state().get()).data() || {};
+      await state().set({ connected: true, account: a.account, lastOk: old.lastOk || '', err: e instanceof UserError ? e.message : 'הבדיקה האחרונה נכשלה (' + String(e.message).slice(0, 80) + '). ננסה שוב.' });
+      throw e;
+    } finally { await db.doc('meta/mailLock').delete(); }
+  }
+  return { start, poll, run, disconnect };
+}
+module.exports = { make, UserError, dayStart, dayIL, hash };

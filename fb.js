@@ -6,7 +6,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
   signOut, updatePassword, EmailAuthProvider, reauthenticateWithCredential, setPersistence, browserLocalPersistence
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, onSnapshot, setDoc, deleteDoc, getDoc, getDocs, writeBatch
+  collection, doc, onSnapshot, setDoc, deleteDoc, getDoc, getDocFromServer, getDocs, writeBatch
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getStorage, ref as sref, uploadBytes, deleteObject, getMetadata } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 import { firebaseConfig } from './firebase-config.js';
@@ -170,7 +170,18 @@ async function importZip(file, log) {
   }
   return { added, updated, kept, files: f, errs };
 }
-window.MMM = { importZip, createUser, listUsers, saveUser, changeMyPassword, logout: () => signOut(auth).then(() => location.reload()), userEmail };
+// ---------- mail link (Cloud Functions, see functions/) ----------
+async function mail(action, data) {
+  if (action === 'start') { // the mailbox token is kept under meta/: refuse to connect unless the live rules really close it
+    let closed = false;
+    try { await getDocFromServer(doc(fs, 'meta/mailAuth')); } catch (e) { closed = e.code === 'permission-denied'; if (!closed) throw new Error('אין חיבור לשרת. נסו שוב.'); }
+    if (!closed) throw new Error('כללי האבטחה ב-Firebase לא מעודכנים, ולכן החיבור נעצר. צריך להדביק שם את firestore.rules.');
+  }
+  const { getFunctions, httpsCallable } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js');
+  try { return (await httpsCallable(getFunctions(app, 'europe-west1'), 'mail', { timeout: 300000 })(Object.assign({ action }, data))).data; }
+  catch (e) { throw new Error(/[\u0590-\u05ff]/.test(e.message || '') ? e.message : 'השרת של המייל לא עונה. אם עוד לא התקנתם אותו, זה הצעד הבא.'); }
+}
+window.MMM = { mail, importZip, createUser, listUsers, saveUser, changeMyPassword, logout: () => signOut(auth).then(() => location.reload()), userEmail };
 
 // ---------- login screen ----------
 const gate = document.getElementById('gate');

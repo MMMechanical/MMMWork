@@ -725,7 +725,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 00:07</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 07:21</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -802,7 +802,7 @@ function logiOn(j,k){if(k==='noQuote')return !!j&&(j.urgency==='critical'||(j.ki
 function logiTxt(j){return [...LOGI.filter(([k])=>logiOn(j,k)).map(([k])=>LOGI_S[k]),logiOn(j,'noQuote')?'ללא הצעת מחיר':''].filter(Boolean).join(', ')}
 function logiPills(j){return (logiOn(j,'noQuote')&&S.me.role!=='worker'&&!closeChecks(j).price?'<span class="pill high">ללא הצעת מחיר</span>':'')+(j.kind==='field'?'':LOGI.filter(([k])=>logiOn(j,k)).map(([k])=>`<span class="pill ${k==='urgentShip'?'late':k==='fieldInstall'||k==='fieldRemove'?'high':''}">${LOGI_S[k]}</span>`).join(''))}
 const EQUIP=['משאבה','טבולה','גיר','מפוח','צנטריפוגה','דיקנטר','מערבל','מנוע חשמלי','אחר'];
-const PUMP_T=['מונובלוק','צנטריפוגלית','טבולה','יניקה עצמית','חלזונית','מונו (בורגית)','ורטיקלית','רב-דרגתית','סניקה כפולה (Split case)','גלגלי שיניים','בוכנה','דיאפרגמה','ואקום','מינון'];
+const PUMP_T=['מונובלוק','צנטריפוגלית','ציר חשוף','יניקה עצמית','מונו (בורגית)','רב-דרגתית','סניקה כפולה (Split case)','גלגלי שיניים','בוכנה','דיאפרגמה','ואקום','מינון'];
 const nM=v=>String(v||'').toLowerCase().replace(/[\s\-_.\/]/g,'');
 const BADMK=['לאידוע','unknown','אחר','?','-','לאידועה'].map(v=>nM(v));
 function similarJobs(j){
@@ -6308,6 +6308,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798150032"></script>
+<script type="module" src="fb.js?v=1798176076"></script>
 </body>
 </html>

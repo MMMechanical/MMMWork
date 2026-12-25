@@ -730,7 +730,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 09:15</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 12:25</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1253,6 +1253,7 @@ async function connect(){
   db.collection('officeTasks').onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(same(byId(na),byId(S.ots||[])))return;S.ots=na;renderHeader();if(!$('#modalHost .box'))renderMain()},()=>{});
   db.collection('mailRuns').onSnapshot(snap=>{S.mruns=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));omRender()},()=>{});
   db.collection('mailState').onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==='status');S.mstate=d?clone(d.data()):null;omRender()},()=>{});
+  if(otCan())db.collection('mailList').onSnapshot(snap=>{S.mlist=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(S.otTab==='mail')omRender()},()=>{});
   db.collection('mailSkip').onSnapshot(snap=>{S.mskip=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}))},()=>{});
   db.collection('imports').onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(same(byId(na),byId(S.imps||[])))return;S.imps=na;renderHeader();if(!$('#modalHost .box'))renderMain()},()=>{});
   db.collection('vehicles').onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(same(byId(na),byId(S.veh||[])))return;S.veh=na.map(vNorm);renderHeader();if(!$('#modalHost .box'))renderMain()},()=>{});
@@ -4195,8 +4196,8 @@ function otCard(o){const st=o.status||'open',late=otLate(o),id=esc(o.id);const j
     <div class="ota">${st==='sug'?`<label>אחראי<select data-otown="${id}">${otTeam(o.owner||'')}</select></label><label>עד מתי<input type="date" data-otdue="${id}" value="${esc(o.due||'')}"></label>`
       :`<span class="otw">${esc(o.owner||'ללא אחראי')}</span>${o.due?`<span class="pill ${late?'late':''}">${late?'באיחור: ':'עד '}${fmtD(o.due)}</span>`:'<span class="pill none">ללא תאריך</span>'}${st==='drop'?'<span class="pill none">לא רלוונטי</span>':''}`}
     <div class="otb">${st==='sug'?`<button class="btn small primary" data-otset="${id}|open">אשר</button><button class="btn small" data-otset="${id}|drop">לא רלוונטי</button>${o.addr?`<button class="btn small" data-omskip="${id}">תמיד לדלג על השולח</button>`:''}`
-      :st==='open'?`<button class="btn small primary" data-otset="${id}|done">טופל</button><button class="btn small" data-otset="${id}|wait">מחכה לתשובה</button>`
-      :st==='wait'?`<button class="btn small primary" data-otset="${id}|open">הגיעה תשובה</button><button class="btn small" data-otset="${id}|done">טופל</button>`
+      :st==='open'?`<button class="btn small primary" data-otset="${id}|done">טופל</button><button class="btn small" data-otset="${id}|wait">מחכה לתשובה</button><button class="btn small" data-otset="${id}|drop">לא רלוונטי</button>`
+      :st==='wait'?`<button class="btn small primary" data-otset="${id}|open">הגיעה תשובה</button><button class="btn small" data-otset="${id}|done">טופל</button><button class="btn small" data-otset="${id}|drop">לא רלוונטי</button>`
       :`<button class="btn small" data-otset="${id}|open">פתח מחדש</button>`}</div></div></div>`}
 function otRunBox(){const r=(S.mruns||[]).slice().sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')))[0];
   if(!r)return '<p class="note">עוד לא נרשם מעבר על המיילים.</p>';
@@ -4209,15 +4210,15 @@ function renderOt(main){const q=String(S.otQ||'').trim().toLowerCase(),f=S.otF||
   const L=(S.ots||[]).filter(o=>(!f||(f==='__none'?!o.owner:o.owner===f))&&(!q||[o.title,o.from,o.note,o.owner].join(' ').toLowerCase().includes(q)));
   const by={sug:L.filter(o=>o.status==='sug'),open:L.filter(o=>(o.status||'open')==='open'),wait:L.filter(o=>o.status==='wait'),done:L.filter(o=>['done','drop'].includes(o.status))};
   if(!S.otTab)S.otTab=by.sug.length?'sug':'open';const tab=S.otTab;
-  const T=[['sug','מוצעות'],['open','פתוחות'],['wait','מחכות לתשובה'],['done','טופלו']];
-  const A=by[tab].slice().sort(tab==='done'?(a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')):otSort);
+  const T=[['sug','מוצעות'],['open','פתוחות'],['wait','מחכות לתשובה'],['done','טופלו']];if(S.mstate&&S.mstate.connected||(S.mlist||[]).length){T.push(['mail','כל המיילים']);by.mail=(S.mlist||[]).filter(m=>!q||[m.title,m.from,m.why].join(' ').toLowerCase().includes(q))}
+  if(!by[tab])by[tab]=[];const A=by[tab].slice().sort(tab==='done'?(a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')):otSort);
   const empty={sug:'אין משימות שמחכות לאישור.',open:'אין משימות פתוחות.',wait:'אין משימות שמחכות לתשובה.',done:'עוד לא נסגרו משימות.'};
   const hint={sug:'בחרו אחראי ותאריך, ואשרו. מה שלא דורש טיפול מסמנים "לא רלוונטי", והוא נשמר תחת "טופלו".',open:'',wait:'משימות שהכדור בהן אצל הלקוח או הספק.',done:''};
   const owners=[...new Set((S.ots||[]).map(o=>o.owner).filter(Boolean))];
   main.innerHTML=`<div class="pad">${omBar()}${otRunBox()}
     <div class="toolbar flush"><input type="search" id="otQ" placeholder="חיפוש לפי משימה, לקוח או אחראי" value="${esc(S.otQ||'')}" aria-label="חיפוש משימות"><select id="otF" aria-label="אחראי"><option value="">כל האחראים</option><option value="__none" ${f==='__none'?'selected':''}>ללא אחראי</option>${owners.map(n=>`<option value="${esc(n)}" ${n===f?'selected':''}>${esc(n)}</option>`).join('')}</select><button class="btn primary" data-otnew>משימה חדשה</button><button class="btn" data-otimp>קליטה מהמייל</button></div>
     <div class="utabs" role="tablist">${T.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" data-ottab="${k}">${l}<b class="num">${by[k].length}</b></button>`).join('')}</div>
-    ${hint[tab]?`<p class="note">${hint[tab]}</p>`:''}<div class="otlist">${A.length?A.slice(0,200).map(otCard).join(''):`<p class="note">${q||f?'לא נמצאו משימות לפי הסינון.':empty[tab]}</p>`}</div></div>`;
+    ${hint[tab]?`<p class="note">${hint[tab]}</p>`:''}<div class="otlist">${tab==='mail'?omList(by.mail):A.length?A.slice(0,200).map(otCard).join(''):`<p class="note">${q||f?'לא נמצאו משימות לפי הסינון.':empty[tab]}</p>`}</div></div>`;
   const i=$('#otQ');if(i&&S._otFocus){i.focus();i.setSelectionRange(i.value.length,i.value.length);S._otFocus=false}}
 function otMine(){if(!otCan())return '';const A=(S.ots||[]).filter(o=>o.status==='sug'||((o.status||'open')==='open'&&(otLate(o)||o.due===locISO(new Date())))).sort(otSort);if(!A.length)return '';
   return `<section class="group"><h2>משימות משרד – לטפל<span class="num">${A.length}</span></h2><div class="formlist">${A.slice(0,8).map(o=>`<div class="frow"><button class="linkbtn" data-otopen="${esc(o.id)}"><b>${esc(o.title||'')}</b></button> <span class="note">${esc(o.from||'')}${o.status==='sug'?' | מחכה לאישור':o.due?' | עד '+fmtD(o.due):''}</span></div>`).join('')}</div><p><button class="btn small" data-view="otask">לכל המשימות</button></p></section>`}
@@ -4269,9 +4270,17 @@ function omBar(){const m=S.mstate,mg=S.me.role==='manager',btn=(k,l)=>`<button c
   if(!m||!m.connected)return mg?`<p class="note">המייל עוד לא מחובר לאפליקציה. ${btn('data-omopen','חבר מייל')}</p>`:'';
   const old=!m.lastOk||Date.now()-new Date(m.lastOk)>2*36e5,gap=(S.mruns||[]).filter(r=>r.auto&&num(r.total)!==num(r.tasks)+num(r.filed)+num(r.unsure)).map(r=>fmtD(r.from));
   return `<p class="note" role="status">${m.lastOk?'המייל נבדק לאחרונה: '+fmtDT(m.lastOk):'המייל מחובר, עוד לא הושלמה בדיקה.'} ${btn('data-omrun','בדוק עכשיו')} ${mg?btn('data-omopen','הגדרות מייל'):''}</p>${m.err||(old&&m.lastOk)||gap.length?`<p style="color:var(--red)"><b>${m.err?esc(m.err):old&&m.lastOk?'המייל לא נבדק יותר משעתיים. עד שזה מסתדר, צריך לעבור עליו ידנית.':''}${gap.length?' יש מיילים שלא נרשמו מהתאריכים: '+gap.join(', '):''}</b></p>`:''}`}
+function omList(L){const K={task:'משימה',filed:'תויק',unsure:'לא בטוח'},A=L.slice().sort((a,b)=>((b.kind==='unsure')-(a.kind==='unsure'))||String(b.at||'').localeCompare(String(a.at||'')));
+  return `<p class="note">כל המיילים שהשרת קלט ב-60 הימים האחרונים. מה שבדואר זבל מופיע ראשון.</p>`+(A.length?A.slice(0,300).map(m=>{const id=esc(m.id),tk=(S.ots||[]).some(o=>o.id==='mail-'+m.id);
+    return `<div class="otc"><div class="otm"><b>${esc(m.title||'')}</b><div class="note">${[m.from,m.at?'התקבל '+fmtDT(m.at):''].filter(Boolean).map(esc).join(' | ')}</div>${otMail(m)?`<div class="otl">${otMail(m)}</div>`:''}</div>
+    <div class="ota"><span class="pill ${m.kind==='unsure'?'late':'none'}">${esc((K[m.kind]||'')+(m.why?': '+m.why:''))}</span><div class="otb">${tk?`<button class="btn small" data-otopen="mail-${id}">פתח משימה</button>`:m.private||m.kind==='task'?'':`<button class="btn small primary" data-ommake="${id}">הפוך למשימה</button>`}</div></div></div>`}).join(''):'<p class="note">אין מיילים להצגה.</p>')}
+async function omMake(id){const m=(S.mlist||[]).find(x=>x.id===id);if(!m||(S.ots||[]).some(o=>o.id==='mail-'+id))return;const now=new Date().toISOString();
+  const o={id:'mail-'+id,status:'sug',title:m.title,from:m.from,addr:m.addr||'',src:'מייל',owner:'',due:'',at:m.day,note:'',mailUrl:m.mailUrl||'',conv:m.conv||'',createdAt:now,updatedAt:now,log:[otNew('נוצרה מרשימת המיילים')]};
+  await writeDoc('mailList',Object.assign(clone(m),{kind:'task',why:''}));m.kind='task';m.why='';await otSave(o);toast('נוסף ל"מוצעות"')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-ommake]');if(t){t.disabled=true;omMake(t.dataset.ommake)}});
 function omModal(){const m=S.mstate,on=m&&m.connected,sk=(S.mskip||[]).slice().sort((a,b)=>String(a.addr).localeCompare(String(b.addr)));
   $('#modalHost').innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="omh"><div class="box"><h2 id="omh">חיבור המייל</h2>
-  <p class="note">האפליקציה רק קוראת את המייל. היא לא שולחת, לא מוחקת ולא מזיזה. שם השולח והנושא של כל מייל חדש יופיעו למנהל ולמשרד, חוץ ממה שנמצא בתיקייה "פרטי".</p>
+  <p class="note">האפליקציה רק קוראת את המייל. היא לא שולחת, לא מוחקת ולא מזיזה. שם השולח והנושא של כל מייל חדש יופיעו למנהל ולמשרד, חוץ ממה שנמצא בתיקייה "פרטי". מה שבתיקייה "לא רלוונטי" לא יהפוך למשימה.</p>
   ${on?`<p>מחובר: <b dir="ltr">${esc(m.account||'')}</b></p>`:''}
   <div class="grid"><div class="field wide"><label for="omC">מזהה אפליקציה ממיקרוסופט (Application client ID)</label><input id="omC" dir="ltr" autocomplete="off"></div>
   <div class="field"><label for="omF">לקלוט מיילים מתאריך</label><input id="omF" type="date" value="${on?locISO(new Date()):'2026-12-25'}"></div></div>
@@ -6441,6 +6450,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798182916"></script>
+<script type="module" src="fb.js?v=1798194334"></script>
 </body>
 </html>

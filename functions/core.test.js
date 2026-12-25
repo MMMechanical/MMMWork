@@ -4,7 +4,7 @@ function fakeDb() {
   const D = new Map(), c = x => JSON.parse(JSON.stringify(x));
   const ref = p => ({ path: p, get: async () => snap(p), set: async d => { D.set(p, c(d)); }, update: async d => { if (!D.has(p)) throw new Error('missing'); D.set(p, { ...D.get(p), ...c(d) }); }, delete: async () => { D.delete(p); } });
   const snap = p => ({ exists: D.has(p), data: () => D.has(p) ? c(D.get(p)) : undefined, ref: ref(p), id: p.split('/').pop() });
-  const q = (n, f = () => true) => ({ get: async () => ({ docs: [...D.keys()].filter(k => k.startsWith(n + '/') && k.split('/').length === 2 && f(D.get(k))).map(snap) }), where: (a, _, v) => q(n, x => x[a] === v) });
+  const q = (n, f = () => true) => ({ get: async () => ({ docs: [...D.keys()].filter(k => k.startsWith(n + '/') && k.split('/').length === 2 && f(D.get(k))).map(snap) }), where: (a, o, v) => q(n, x => o === '<' ? x[a] < v : x[a] === v) });
   return { D, doc: ref, collection: n => q(n), runTransaction: async f => { const w = []; const r = await f({ get: r => r.get(), set: (r, d) => w.push(() => r.set(d)), update: (r, d) => w.push(() => r.update(d)) }); for (const x of w) await x(); return r; } };
 }
 function world() {
@@ -17,7 +17,11 @@ function world() {
     if (w.down) return J({}, 403);
     if (u.includes('/me?')) return J({ mail: 'x@live.com' });
     const wk = u.match(/mailFolders\/(sentitems|drafts|junkemail|deleteditems)\?/); if (wk) return J({ id: wk[1] });
-    if (u.includes('/me/mailFolders?')) return J({ value: [{ id: 'P', displayName: 'פרטי' }, { id: 'in', displayName: 'Inbox' }] });
+    if (u.includes('/me/mailFolders?')) return J({ value: [{ id: 'in', displayName: 'Inbox', childFolderCount: 2 }] });
+    if (u.includes('/in/childFolders')) return J({ value: [{ id: 'P', displayName: 'פרטי', childFolderCount: 0 }, { id: 'O', displayName: 'משרד', childFolderCount: 1 }] });
+    if (u.includes('/O/childFolders')) return J({ value: [{ id: 'X', displayName: 'לא רלוונטי', childFolderCount: 0 }] });
+    if (u.includes('/junkemail/messages')) return J({ value: w.inbox.filter(m => m.parentFolderId === 'junkemail') });
+    const one = u.match(/\/me\/messages\/([^?]+)\?/); if (one) { const m = w.inbox.find(x => x.id === one[1]); return m ? J(m) : J({}, 404); }
     if (u.includes('page=2')) return J({ value: w.page2 });
     const since = decodeURIComponent(u).match(/ge (\S+?)&/)[1], S = u.includes('/sentitems/messages');
     const v = (S ? w.sent : w.inbox).filter(m => (S ? m.sentDateTime : m.receivedDateTime) >= since);
@@ -63,4 +67,23 @@ test('revoked access, lock, bad input', async () => {
   const w = world(); assert.deepEqual(await w.m.run(), { connected: false }); await assert.rejects(w.m.start({ clientId: 'x', from: '2026-12-25' })); await w.connect();
   w.grant = false; await assert.rejects(w.m.run()); assert.match(w.get('mailState/status').err, /לחבר מחדש/);
   w.grant = true; await w.db.doc('meta/mailLock').set({ until: w.t.getTime() + 1000 }); assert.deepEqual(await w.m.run(), { busy: true });
+});
+
+test('irrelevant folder, list for the office, private details stay out', async () => {
+  const w = world(); await w.connect(); const p = M({ parentFolderId: 'P', subject: 'סודי' }), q = M({ subject: 'אישי' }); w.inbox = [M({ parentFolderId: 'X' }), p, q];
+  await w.m.run(); const L = () => [...w.db.D].filter(([k]) => k.startsWith('mailList/')).map(x => x[1]);
+  assert.deepEqual(L().map(x => x.kind).sort(), ['filed', 'filed', 'task']); assert.ok(!JSON.stringify(L()).includes('סודי'));
+  q.parentFolderId = 'P'; await w.m.run(); assert.ok(![...w.db.D.values()].some(v => JSON.stringify(v).includes('אישי'))); assert.equal(w.tasks()[0].status, 'drop'); assert.equal(w.get('mailRuns/auto-2026-12-25').total, 3);
+});
+test('mail taken out of junk becomes a task, same day and later; deleted one is filed', async () => {
+  const w = world(); await w.connect(); const J = () => M({ parentFolderId: 'junkemail' }), a = J(), b = J(), c = J(); w.inbox = [a, b, c]; await w.m.run(); assert.equal(w.tasks().length, 0);
+  a.parentFolderId = 'in'; await w.m.run(); assert.equal(w.tasks().length, 1);
+  w.t = new Date('2026-12-29T08:00:00Z'); await w.m.run(); b.parentFolderId = 'in'; w.inbox = [a, b]; await w.m.run(); await w.m.run(); assert.equal(w.tasks().length, 2);
+  const r = w.get('mailRuns/auto-2026-12-25'); assert.deepEqual([r.total, r.tasks, r.filed, r.unsure], [3, 2, 1, 0]);
+});
+test('task made by a person from the list is kept and counted; records made before this version get a list row', async () => {
+  const w = world(); await w.connect(); const a = M({ parentFolderId: 'junkemail' }), b = M(); w.inbox = [a, b]; await w.m.run(); const k = hash(a.internetMessageId);
+  await w.db.doc('officeTasks/mail-' + k).set({ id: 'mail-' + k, status: 'open', owner: 'מעיין', title: 'x', createdAt: 'z' }); await w.db.doc('mailList/' + k).update({ kind: 'task' });
+  a.parentFolderId = 'in'; await w.m.run(); assert.equal(w.get('officeTasks/mail-' + k).owner, 'מעיין'); assert.equal(w.get('mailRuns/auto-2026-12-25').tasks, 2);
+  await w.db.doc('mailList/' + hash(b.internetMessageId)).delete(); await w.m.run(); assert.equal(w.get('mailList/' + hash(b.internetMessageId)).kind, 'task'); assert.equal(w.tasks().length, 2);
 });

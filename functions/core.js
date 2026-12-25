@@ -19,6 +19,7 @@ class UserError extends Error {}
 function make({ db, fetch, now = () => new Date() }) {
   const auth = () => db.doc('meta/mailAuth'), state = () => db.doc('mailState/status');
   const seen = id => db.doc('meta/mail/seen/' + id);
+  const listed = id => db.doc('mailList/' + id);
   const log = text => ({ t: now().toISOString(), by: 'מייל אוטומטי', text });
 
   async function form(url, body) {
@@ -72,13 +73,23 @@ function make({ db, fetch, now = () => new Date() }) {
   // Put one incoming mail somewhere: a task, a filed record, or "unsure" (junk folder).
   async function place(m, ctx) {
     const key = hash(m.internetMessageId || m.id), addr = String(m.from?.emailAddress?.address || '').toLowerCase(), name = String(m.from?.emailAddress?.name || '');
-    const day = dayIL(m.receivedDateTime), rec = kind => ({ kind, day, at: m.receivedDateTime });
-    if ((await seen(key).get()).exists) return;
-    if (m.parentFolderId === ctx.junk) { await seen(key).set(rec('unsure')); return; }
-    if (m.parentFolderId === ctx.deleted || ctx.priv.has(m.parentFolderId) || addr === 'noreply@misradit.com' || ctx.skip.has(addr)) { await seen(key).set(rec('filed')); return; }
+    const day = dayIL(m.receivedDateTime), rec = kind => ({ kind, day, at: m.receivedDateTime }), f = m.parentFolderId, priv = ctx.priv.has(f);
+    const was = (await seen(key).get()).data()?.kind, have = (await listed(key).get()).data();
+    // what the office sees in "all mail"; a mail in the private folder is shown without sender and subject
+    const show = (kind, why) => listed(key).set({ id: key, day, at: m.receivedDateTime, kind, why, title: priv ? 'מייל פרטי' : String(m.subject || '').trim().slice(0, 300) || '(מייל ללא נושא)', from: priv ? '' : (name && name.toLowerCase() !== addr ? name + ' ' : '').slice(0, 120) + (addr ? `(${addr})` : ''), addr: priv ? '' : addr, mailUrl: priv ? '' : String(m.webLink || '').slice(0, 900), conv: priv ? '' : m.conversationId || '', mid: m.id, private: priv });
+    const why = f === ctx.junk ? 'דואר זבל' : f === ctx.deleted ? 'נמחק' : priv ? 'פרטי' : ctx.irr.has(f) ? 'תיקיית לא רלוונטי' : addr === 'noreply@misradit.com' ? 'העתק ממשרדית' : ctx.skip.has(addr) ? 'שולח שמדלגים עליו' : '';
+    if (was && priv && !have?.private) { // moved to the private folder after it was recorded: take its details out of the app
+      const r = db.doc('officeTasks/mail-' + key), t = (await r.get()).data();
+      if (t && t.status === 'sug') { await r.update({ title: 'מייל פרטי', from: '', addr: '', mailUrl: '', conv: '', status: 'drop', updatedAt: now().toISOString() }); }
+      await show(was, why); return;
+    }
+    if (have?.kind === 'task' && was && was !== 'task') { await seen(key).set(rec('task')); return; } // a person turned it into a task
+    if (was && !(was === 'unsure' && f !== ctx.junk)) { if (!have) await show(was, was === 'task' ? '' : why); return; }
+    if (why) { const kind = f === ctx.junk ? 'unsure' : 'filed'; await seen(key).set(rec(kind)); await show(kind, why); return; }
     const conv = m.conversationId || '', live = conv ? (await db.collection('officeTasks').where('conv', '==', conv).get()).docs.find(d => ['sug', 'open', 'wait'].includes(d.data().status)) : null;
     await db.runTransaction(async t => {
-      if ((await t.get(seen(key))).exists) return;
+      const cur0 = (await t.get(seen(key))).data(); if (cur0 && cur0.kind !== 'unsure') return;
+      if ((await t.get(db.doc('officeTasks/mail-' + key))).exists) { t.set(seen(key), rec('task')); return; }
       if (live) {
         const cur = await t.get(live.ref), o = cur.exists && cur.data();
         if (o && ['sug', 'open', 'wait'].includes(o.status)) {
@@ -91,6 +102,7 @@ function make({ db, fetch, now = () => new Date() }) {
       t.set(db.doc('officeTasks/mail-' + key), { id: 'mail-' + key, status: 'sug', title: String(m.subject || '').trim().slice(0, 300) || '(מייל ללא נושא)', from: (name && name.toLowerCase() !== addr ? name + ' ' : '') .slice(0, 120) + (addr ? `(${addr})` : ''), addr, src: 'מייל', owner: '', due: '', at: day, note: '', mailUrl: String(m.webLink || '').slice(0, 900), conv, createdAt: at, updatedAt: at, log: [log('נקלט מהמייל')] });
       t.set(seen(key), rec('task'));
     });
+    await show('task', '');
   }
   // A reply that was sent is only written in the task's history; a person still decides that it is done.
   async function sent(m) {
@@ -115,19 +127,35 @@ function make({ db, fetch, now = () => new Date() }) {
       const since = dayStart(day0).toISOString();
       const well = async n => (await graph(tok, `${GRAPH}/me/mailFolders/${n}?$select=id`)).id;
       const [sentId, draftId, junk, deleted] = await Promise.all(['sentitems', 'drafts', 'junkemail', 'deleteditems'].map(well));
-      const priv = new Set((await all(tok, `${GRAPH}/me/mailFolders?$top=100&$select=id,displayName`)).filter(f => String(f.displayName).trim() === 'פרטי').map(f => f.id));
+      const folders = []; // the office folders sit inside the inbox, so walk the whole tree
+      const walk = async (url, depth) => { for (const f of await all(tok, url + '?$top=100&$select=id,displayName,childFolderCount')) { folders.push(f); if (f.childFolderCount && depth < 4 && f.id !== deleted) await walk(`${GRAPH}/me/mailFolders/${f.id}/childFolders`, depth + 1); } };
+      await walk(`${GRAPH}/me/mailFolders`, 0);
+      const named = n => new Set(folders.filter(f => String(f.displayName).trim() === n).map(f => f.id));
+      const priv = named('פרטי'), irr = named('לא רלוונטי');
       const skip = new Set((await db.collection('mailSkip').get()).docs.map(d => String(d.data().addr || '').toLowerCase()).filter(Boolean));
       const inc = (await list(tok, '/me/messages', 'receivedDateTime', since)).filter(m => !m.isDraft && m.parentFolderId !== sentId && m.parentFolderId !== draftId);
-      let fail = 0;
-      for (const m of inc) try { await place(m, { junk, deleted, priv, skip }); } catch (e) { fail++; console.error('place failed', e.message); }
+      let fail = 0; const ctx = { junk, deleted, priv, irr, skip };
+      // a mail that was taken out of junk on a later day is handled like a new one
+      const inJunk = new Set((await list(tok, '/me/mailFolders/junkemail/messages', 'receivedDateTime', new Date(began - 31 * 864e5).toISOString())).map(m => hash(m.internetMessageId || m.id))), here = new Set(inc.map(m => hash(m.internetMessageId || m.id)));
+      for (const d of (await db.collection('mailList').where('kind', '==', 'unsure').get()).docs) {
+        const x = d.data(); if (inJunk.has(d.id) || here.has(d.id) || began - new Date(x.at) > 30 * 864e5) continue;
+        try {
+          let m = null; try { m = await graph(tok, `${GRAPH}/me/messages/${encodeURIComponent(x.mid)}?$select=id,internetMessageId,conversationId,subject,from,receivedDateTime,webLink,parentFolderId,isDraft`); } catch (e) { if (e.message !== 'graph 404') throw e; }
+          if (m) await place(m, ctx); else { await seen(d.id).set({ kind: 'filed', day: x.day, at: x.at }); await listed(d.id).update({ kind: 'filed', why: 'נמחק' }); }
+          const k = (await seen(d.id).get()).data()?.kind, r = db.doc('mailRuns/auto-' + x.day), o = (await r.get()).data();
+          if (o && (k === 'task' || k === 'filed')) await r.update({ unsure: Math.max(0, o.unsure - 1), [k === 'task' ? 'tasks' : 'filed']: o[k === 'task' ? 'tasks' : 'filed'] + 1 });
+        } catch (e) { console.error('junk recheck failed', e.message); }
+      }
+      for (const m of inc) try { await place(m, ctx); } catch (e) { fail++; console.error('place failed', e.message); }
       for (const m of await list(tok, '/me/mailFolders/sentitems/messages', 'sentDateTime', since)) try { await sent(m); } catch (e) { console.error('sent failed', e.message); }
       // daily count: what is in the mailbox against what was recorded
       const days = {}, uniq = new Set();
       for (const m of inc) { const k = hash(m.internetMessageId || m.id); if (uniq.has(k)) continue; uniq.add(k); const d = days[dayIL(m.receivedDateTime)] ||= { total: 0, task: 0, filed: 0, unsure: 0 }; d.total++; const s = await seen(k).get(); if (s.exists) d[s.data().kind]++; }
       days[dayIL(began)] ||= { total: 0, task: 0, filed: 0, unsure: 0 };
-      for (const [d, c] of Object.entries(days)) await db.doc('mailRuns/auto-' + d).set({ id: 'auto-' + d, auto: true, at: d === dayIL(began) ? began.toISOString() : new Date(dayStart(d).getTime() + 86399e3).toISOString(), from: d, total: c.total, tasks: c.task, filed: c.filed, unsure: c.unsure, note: c.unsure ? '"לא בטוח" = נמצא בתיקיית דואר זבל, כדאי להציץ.' : '' });
+      for (const [d, c] of Object.entries(days)) await db.doc('mailRuns/auto-' + d).set({ id: 'auto-' + d, auto: true, at: d === dayIL(began) ? began.toISOString() : new Date(dayStart(d).getTime() + 86399e3).toISOString(), from: d, total: c.total, tasks: c.task, filed: c.filed, unsure: c.unsure, note: c.unsure ? '"לא בטוח" = דואר זבל. אפשר לראות אותם בלשונית "כל המיילים".' : '' });
       // the cursor moves only when every mail was placed, so a failed one is tried again next time
       if (!fail) await auth().update({ cursor: began.toISOString(), cursor0: a.cursor0 || a.cursor });
+      for (const d of (await db.collection('mailList').where('day', '<', dayIL(began - 60 * 864e5)).get()).docs) await d.ref.delete();
       await state().set({ connected: true, account: a.account, lastOk: fail ? '' : began.toISOString(), err: fail ? fail + ' מיילים לא נקלטו. ננסה שוב בבדיקה הבאה.' : '' });
       return { total: inc.length, fail };
     } catch (e) {

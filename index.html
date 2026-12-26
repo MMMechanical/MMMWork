@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 10:58</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 11:09</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2762,7 +2762,11 @@ function defSec(j){return j&&j.kind==='field'?'field':'shop'}
 function syncPriceItems(j){const c=costCalc(j);const rows=priceRows(j,c);j.quote.items=(j.quote.items||[]).filter(i=>i.pid==='disc'||String(i.pid||'').startsWith('lg:')||String(i.pid||'').startsWith('rp:')||String(i.pid||'').startsWith('wd:')?true:i.pid==='labor'?(String(i.price||'').trim()||String(i.cost||'').trim()):i.pid?rows.some(r=>r.p.id===i.pid):(num(i.price)>0&&!rows.some(r=>normT(r.p.item)===normT(i.desc))));
   rows.forEach(r=>{let it=j.quote.items.find(i=>i.pid===r.p.id);if(!it){it={pid:r.p.id,sec:defSec(j),desc:r.p.item,qty:r.qty,price:''};j.quote.items.push(it)}if(j.kind==='field'&&it.sec==='shop'&&!it.secSet)it.sec='field';it.desc=r.p.item;it.qty=r.qty;if(it.manual&&!String(it.price??'').trim()&&r.u!=null)it.manual=false;if(!it.manual)it.price=r.cp!=null?String(r.cp):''});
   rpSync(j);autoLabor(j);discItem(j);try{qBuild(j)}catch(e){console.warn(e)}}
-function discAmt(j){const q=j.quote||{};const v=num(q.disc);if(!(v>0))return 0;const base=(q.items||[]).filter(i=>i.pid!=='disc').reduce((s,i)=>s+(num(i.qty)||1)*num(i.price),0);return Math.round(q.discType==='%'?base*v/100:Math.min(v,base))}
+function discAmt(j){const q=j.quote||{};const v=num(q.disc);if(!(v>0))return 0;const base=(q.items||[]).filter(i=>i.pid!=='disc').reduce((s,i)=>s+(num(i.qty)||1)*num(i.price),0);return Math.round((q.discType==='%'?base*Math.min(v,100)/100:Math.min(v,base))*100)/100}
+// the summary block of a quote, as on the company's quotes: before discount, discount, taxable, VAT, total
+function qTot(j,g){const L=((j.quote||{}).items||[]).filter(i=>i.pid!=='disc'&&String(i.desc||'').trim()),R=n=>Math.round(n*100)/100,v=i=>(num(i.qty)||1)*num(i.price),all=L.reduce((a,i)=>a+v(i),0);const gross=R(g!=null?g:all),disc=Math.min(discAmt(j),gross),net=R(gross-disc);
+  const fr=vat0Job(j)&&all?L.filter(i=>vat0Item(j,i)).reduce((a,i)=>a+v(i),0)/all:0,free=R(net*fr),base=R(net-free),p=vatR(),vat=R(base*p/100);return {gross,disc,net,free,base,p,vat,total:R(net+vat),dl:'הנחה'+((j.quote||{}).discType==='%'||!disc?' '+(disc?num(j.quote.disc):0)+'%':'')}}
+function money2(n){return (Number(n)||0).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function discItem(j){j.quote=j.quote||{};let items=j.quote.items=(j.quote.items||[]).filter(i=>i.pid!=='disc');const a=discAmt(j);
   if(a>0)items.push({pid:'disc',sec:defSec(j),desc:'הנחה'+(j.quote.discType==='%'?' '+num(j.quote.disc)+'%':''),qty:1,price:String(-a)});j.quote.items=items}
 const FIELD_K=[['fieldRemove','פירוק בשטח'],['fieldInstall','התקנה בשטח'],['urgentShip','הובלה דחופה'],['laserAlign','שיוור בלייזר']];
@@ -2800,7 +2804,7 @@ function priceTable(j,c){discItem(j);
       <td class="num">${r.cp!=null?money(r.cp*r.qty):''}</td></tr>`).join('')}${fieldRows(j)}${laborRow(j)}
     <tr><td colspan="3"><b>סה״כ</b></td><td class="num"><b>${money(tc)}</b></td><td></td><td class="num"><b>${money(tp)}</b></td></tr>
     <tr class="discrow"><td colspan="4"><b>הנחה</b> <span class="note">(אופציונלי)</span></td><td><div class="curin"><input data-disc="1" inputmode="decimal" value="${esc((j.quote||{}).disc||'')}" placeholder="0" aria-label="הנחה"><select data-disct="1" aria-label="סוג הנחה"><option value="₪" ${(j.quote||{}).discType!=='%'?'selected':''}>₪</option><option value="%" ${(j.quote||{}).discType==='%'?'selected':''}>%</option></select></div></td><td class="num">${discAmt(j)?'<bdi dir="ltr">−'+money(discAmt(j))+'</bdi>':''}</td></tr>
-    ${discAmt(j)?`<tr><td colspan="5"><b>סה״כ אחרי הנחה</b></td><td class="num"><b>${money(tp-discAmt(j))}</b></td></tr>`:''}</tbody></table></div>
+    ${(T=>[...(T.free?[['פטור ממע״מ',T.free]]:[]),['חייב במע״מ',T.base],['מע״מ '+T.p+'%',T.vat],['סה״כ כולל מע״מ',T.total]].map(([l,v])=>`<tr><td colspan="5"><b>${l}</b></td><td class="num"><b>${money(v)}</b></td></tr>`).join(''))(qTot(j,tp))}</tbody></table></div>
     <p class="note">מחיר ללקוח מחושב לבד (עלות + ${Math.round(c.mk*100)}% רווח), ואפשר לשנות אותו ידנית. רווח משוער: <b>${money(tp-discAmt(j)-tc)}</b>${discAmt(j)?' (אחרי הנחה)':''}.${estTotal(j)?` הערכת מחיר עבודה מהבדיקה (לא כולל חלקים): <b>${money(estTotal(j))}</b>.`:''}</p>`;
 }
 function sumSupplied(j){return (j.supplied||[]).reduce((s,i)=>s+num(i.qty||1)*num(i.cost)*entRate(i,expCur(i)),0)}
@@ -5403,7 +5407,7 @@ function custQuoteDoc(j,logo,photos){const c=S.settings||{},q=j.quote||{};const 
   const rem=items.filter(isRem),ins=items.filter(isIns),cab=items.filter(isCab),ref=items.filter(i=>!isRem(i)&&!isIns(i)&&!isCab(i));
   const base=ref.find(i=>/^rp:\d+:base$/.test(P(i)));const inc=ref.filter(i=>i!==base&&P(i)!=='labor'&&cqClean(i.desc));
   const subj=unitsOf(j).map(U=>[U.equipType==='טבולה'?'משאבה טבולה':(/^אחר$/.test(eqName(U)||'')?'':(eqName(U)||'')),U.maker,U.model,U.kw?String(U.kw).replace(/\s*kw/i,'kW'):''].filter(Boolean).join(' ')).join(' ; ');
-  const no=q.extNo||j.no;const dt=fmtD(q.date||today());const da=Math.round(discAmt(j));const total=Math.round(sumQuote(j));
+  const no=q.extNo||j.no;const dt=fmtD(q.date||today());const T=qTot(j);
   const row=(t,v,sub)=>`<tr><td class="d">${t}${sub||''}</td><td class="p">${v!=null?money(Math.round(v)):''}</td></tr>`;
   let n=0;const R=[];
   if(rem.length)R.push(row(esc(cqClean(rem[0].desc)),amt(rem)));
@@ -5431,9 +5435,8 @@ function custQuoteDoc(j,logo,photos){const c=S.settings||{},q=j.quote||{};const 
       const id=[U.serial&&'מס״ד '+U.serial,U.tag&&'מס׳ ציוד '+U.tag].filter(Boolean).join(' | ');
       R.push(`<tr class="un"><td class="d"><b>פריט ${n+1}: ${field?'':'שיפוץ '}${esc(uName(U)||'פריט '+(n+1))}</b>${id?`<div class="uid">${esc(id)}</div>`:''}</td><td class="p">${split&&val[n]>0?money(Math.round(val[n])):''}</td></tr>`,...sp,...lines(L,n))});
     const rl=lines(rest.filter(i=>P(i)!=='labor'&&cqClean(i.desc)),null);if(rl.length)R.push('<tr class="un"><td class="d"><b>כללי</b></td><td class="p"></td></tr>',...rl);
-    if(!split&&(rem.length||ins.length||cab.length||da>0))R.push(`<tr class="un"><td class="d"><b>מחיר ${field?'העבודות':'השיפוץ'} לכל הפריטים</b></td><td class="p">${money(Math.round(amt(ref)))}</td></tr>`)}
+    if(!split&&(rem.length||ins.length||cab.length))R.push(`<tr class="un"><td class="d"><b>מחיר ${field?'העבודות':'השיפוץ'} לכל הפריטים</b></td><td class="p">${money(Math.round(amt(ref)))}</td></tr>`)}
   if(ins.length)R.push(row(esc(ins.map(i=>cqClean(i.desc)).join(', ')),amt(ins)));
-  if(da>0)R.push(row('הנחה',-da));
   return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>הצעת מחיר ${esc(no)} – ${esc(j.customer||'')}</title>
   <style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:14px;margin:0 auto;max-width:182mm;line-height:1.55}
   .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #771514;padding-bottom:10px;margin-bottom:14px}.hd img{height:78px}.hd .co{font-size:12px;color:#333;line-height:1.6}.hd .co b{font-size:16px;color:#771514}
@@ -5442,7 +5445,7 @@ function custQuoteDoc(j,logo,photos){const c=S.settings||{},q=j.quote||{};const 
   tr.un td{border-top:1px solid #ccc;padding-top:10px;padding-bottom:4px}tr.un td.d b{font-size:15px;color:#771514}tr.un .uid{font-size:12px;color:#555}tr{page-break-inside:avoid}tr.un{page-break-after:avoid}
   .subj{font-size:15px;margin:10px 0 4px}.subj b{text-decoration:underline}
   table{width:100%;border-collapse:collapse;margin-top:8px}td{vertical-align:top;padding:6px 0}td.p{width:130px;text-align:left;font-weight:bold;white-space:nowrap}tr.sub td{padding:1px 0}tr.sub td.d{padding-inline-start:22px}tr.sub td.p{font-weight:normal}ul{margin:4px 0 0;padding-inline-start:26px;font-weight:normal}ul li{padding:1px 0}
-  .tot{margin-top:12px;border-top:2px solid #771514;padding-top:10px;display:flex;justify-content:space-between;font-size:17px}.tot b{font-size:20px;color:#771514}
+  .tot{margin-top:12px;border-top:2px solid #771514;padding-top:12px;break-inside:avoid}.tot table{width:310px;margin:0 auto 0 0;border-collapse:collapse;font-size:14px}.tot td{padding:5px 8px;vertical-align:middle}.tot td:first-child{font-weight:bold}.tot td:last-child{width:150px;border:1px solid #777}.tot td:last-child span{float:right}.tot td:last-child bdi{float:left}.tot tr.last td{font-size:16px;font-weight:bold;color:#771514}
   .terms{margin-top:14px;font-size:13px;color:#333}.sig{display:flex;gap:30px;margin-top:46px}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;font-size:12px}.ft{margin-top:26px;font-size:11px;color:#777;text-align:center}</style></head><body>
   <div class="hd"><div class="co"><b>${esc(c.company||'')}</b><br>${[c.address,c.phone&&'טל׳ '+c.phone].filter(Boolean).map(esc).join(' | ')}<br>${[c.email,c.taxId&&'ח.פ '+c.taxId].filter(Boolean).map(esc).join(' | ')}</div>${logo?`<img src="${logo}" alt="">`:''}</div>
   <div class="meta"><div><div class="ttl">הצעת מחיר מס׳ ${esc(no)}</div>תאריך: ${dt}<br>מס׳ טופס עבודה: <b>${esc(j.no)}</b> <span style="font-size:12px;color:#555">(נא לציין מספר זה בהזמנה)</span></div><div style="text-align:left">לכבוד: <b>${esc(j.customer||'')}</b>${j.site?'<br>'+esc(j.site):''}${j.contact?'<br>לידי: '+esc(j.contact):''}</div></div>
@@ -5450,7 +5453,7 @@ function custQuoteDoc(j,logo,photos){const c=S.settings||{},q=j.quote||{};const 
   <p style="margin:8px 0 2px">${j.kind==='field'?'בהמשך לבדיקת הציוד באתר,':'בהמשך לפירוק ובדיקת הציוד במעבדתנו,'} הרינו להגיש את הצעתנו לביצוע העבודות הבאות:</p>
   <table>${R.join('')}</table>
   ${(()=>{const nt=unitsOf(j).map((U,n)=>{const t=String((U.wo||{}).notes||'').trim();return t&&multi?'פריט '+(n+1)+': '+t:t}).filter(Boolean).join('\n');return nt?`<div style="margin-top:10px"><b>הערות:</b><div style="white-space:pre-line">${esc(nt)}</div></div>`:''})()}
-  <div class="tot"><span>סה״כ:</span><span><b>${money(total)}</b> + מע״מ</span></div>
+  <div class="tot"><table>${[['סה״כ לפני הנחה',T.gross],[T.dl,T.disc?-T.disc:0],...(T.free?[['פטור ממע״מ',T.free]]:[]),['חייב במע״מ',T.base],['מע״מ '+T.p+'%',T.vat],['סה״כ',T.total]].map(([l,v],i,a)=>`<tr class="${i===a.length-1?'last':''}"><td>${l}</td><td><span>₪</span><bdi dir="ltr">${money2(v)}</bdi></td></tr>`).join('')}</table></div>
   <div class="terms">חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>אחריות: 6 חודשים על העבודה והחלקים שהוחלפו.<br>${String(q.lead||'').trim()?`זמן אספקה: ${esc(String(q.lead).trim())} ימי עבודה מקבלת הזמנה.<br>`:''}${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):'30 יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
   <div class="sig"><div>אישור הלקוח – שם</div><div>חתימה וחותמת</div><div>תאריך</div></div>
   <div class="ft">${esc(c.company||'')}${c.phone?' · '+esc(c.phone):''}${c.email?' · '+esc(c.email):''}</div>${(photos||[]).length?`<div class="cqph">${cqPhotoPages(photos,j.no)}</div>`:''}</body></html>`}
@@ -6099,7 +6102,7 @@ $('#settingsBtn').addEventListener('click',openSettings);
 document.addEventListener('focusout',()=>{if(!S._pendRD)return;setTimeout(()=>{if(S._pendRD&&S.draft&&!drawerFocused()){S._pendRD=false;renderDrawer(true)}},150)});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='amRepM'){S.amRepM=e.target.value;renderMain()}if(e.target&&e.target.id==='amCust'){S.amCust=e.target.value;renderMain()}if(e.target&&e.target.id==='dashM'){S.dashM=e.target.value;renderMain()}if(e.target&&e.target.id==='bcRepM'){S.bcRepM=e.target.value;renderMain()}});
 document.addEventListener('change',e=>{const x=e.target;if(x&&x.dataset&&x.dataset.lgq&&S.draft){S.draft.logiQty=S.draft.logiQty||{};S.draft.logiQty[x.dataset.lgq]=String(Math.max(1,num(x.value)||1));fieldItems(S.draft);discItem(S.draft);schedSave();renderDrawer(true)}});
-document.addEventListener('change',e=>{const x=e.target;if(x&&x.dataset&&(x.dataset.disc||x.dataset.disct)&&S.draft){S.draft.quote=S.draft.quote||{};if(x.dataset.disc)S.draft.quote.disc=String(x.value).trim();else S.draft.quote.discType=x.value;discItem(S.draft);schedSave();renderDrawer(true)}});
+document.addEventListener('change',e=>{const x=e.target;if(x&&x.dataset&&(x.dataset.disc||x.dataset.disct)&&S.draft){S.draft.quote=S.draft.quote||{};if(x.dataset.disc)S.draft.quote.disc=String(x.value).replace(/[,₪%\s]/g,'');else S.draft.quote.discType=x.value;discItem(S.draft);schedSave();renderDrawer(true)}});
 document.addEventListener('change',e=>{const x=e.target;if(x&&x.dataset&&x.dataset.lgn&&S.draft){S.draft.logiNote=S.draft.logiNote||{};S.draft.logiNote[x.dataset.lgn]=String(x.value).trim();fieldItems(S.draft);discItem(S.draft);schedSave();renderDrawer(true)}});
 document.addEventListener('change',e=>{const x=e.target;if(x&&x.dataset&&x.dataset.lgp&&S.draft){S.draft.logiPrice=S.draft.logiPrice||{};S.draft.logiPrice[x.dataset.lgp]=String(x.value).trim();fieldItems(S.draft);if(typeof syncPriceItems==='function')syncPriceItems(S.draft);schedSave();renderDrawer(true)}});
 document.addEventListener('change',async e=>{const el=e.target;if(!el||!el.dataset||el.dataset.f!=='quote.extNo'||!S.draft||!$('#drawerHost').contains(el))return;const j=S.draft;if(!String(el.value||'').trim()||!['intake','inspect','field','quote_prep'].includes(j.stage)||S.me.role==='worker'||closeChecks(j).order)return;
@@ -6967,6 +6970,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798275527"></script>
+<script type="module" src="fb.js?v=1798276195"></script>
 </body>
 </html>

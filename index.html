@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 11:09</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 11:10</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2765,7 +2765,7 @@ function syncPriceItems(j){const c=costCalc(j);const rows=priceRows(j,c);j.quote
 function discAmt(j){const q=j.quote||{};const v=num(q.disc);if(!(v>0))return 0;const base=(q.items||[]).filter(i=>i.pid!=='disc').reduce((s,i)=>s+(num(i.qty)||1)*num(i.price),0);return Math.round((q.discType==='%'?base*Math.min(v,100)/100:Math.min(v,base))*100)/100}
 // the summary block of a quote, as on the company's quotes: before discount, discount, taxable, VAT, total
 function qTot(j,g){const L=((j.quote||{}).items||[]).filter(i=>i.pid!=='disc'&&String(i.desc||'').trim()),R=n=>Math.round(n*100)/100,v=i=>(num(i.qty)||1)*num(i.price),all=L.reduce((a,i)=>a+v(i),0);const gross=R(g!=null?g:all),disc=Math.min(discAmt(j),gross),net=R(gross-disc);
-  const fr=vat0Job(j)&&all?L.filter(i=>vat0Item(j,i)).reduce((a,i)=>a+v(i),0)/all:0,free=R(net*fr),base=R(net-free),p=vatR(),vat=R(base*p/100);return {gross,disc,net,free,base,p,vat,total:R(net+vat),dl:'הנחה'+((j.quote||{}).discType==='%'||!disc?' '+(disc?num(j.quote.disc):0)+'%':'')}}
+  const fr=vat0Job(j)&&all?L.filter(i=>vat0Item(j,i)).reduce((a,i)=>a+v(i),0)/all:0,free=R(net*fr),base=R(net-free),p=vatR(),vat=R(base*p/100);return {gross,disc,net,free,base,p,vat,total:R(net+vat),dl:'הנחה'+((j.quote||{}).discType==='%'?' '+num(j.quote.disc)+'%':'')}}
 function money2(n){return (Number(n)||0).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function discItem(j){j.quote=j.quote||{};let items=j.quote.items=(j.quote.items||[]).filter(i=>i.pid!=='disc');const a=discAmt(j);
   if(a>0)items.push({pid:'disc',sec:defSec(j),desc:'הנחה'+(j.quote.discType==='%'?' '+num(j.quote.disc)+'%':''),qty:1,price:String(-a)});j.quote.items=items}
@@ -5453,7 +5453,7 @@ function custQuoteDoc(j,logo,photos){const c=S.settings||{},q=j.quote||{};const 
   <p style="margin:8px 0 2px">${j.kind==='field'?'בהמשך לבדיקת הציוד באתר,':'בהמשך לפירוק ובדיקת הציוד במעבדתנו,'} הרינו להגיש את הצעתנו לביצוע העבודות הבאות:</p>
   <table>${R.join('')}</table>
   ${(()=>{const nt=unitsOf(j).map((U,n)=>{const t=String((U.wo||{}).notes||'').trim();return t&&multi?'פריט '+(n+1)+': '+t:t}).filter(Boolean).join('\n');return nt?`<div style="margin-top:10px"><b>הערות:</b><div style="white-space:pre-line">${esc(nt)}</div></div>`:''})()}
-  <div class="tot"><table>${[['סה״כ לפני הנחה',T.gross],[T.dl,T.disc?-T.disc:0],...(T.free?[['פטור ממע״מ',T.free]]:[]),['חייב במע״מ',T.base],['מע״מ '+T.p+'%',T.vat],['סה״כ',T.total]].map(([l,v],i,a)=>`<tr class="${i===a.length-1?'last':''}"><td>${l}</td><td><span>₪</span><bdi dir="ltr">${money2(v)}</bdi></td></tr>`).join('')}</table></div>
+  <div class="tot"><table>${[...(T.disc?[['סה״כ לפני הנחה',T.gross],[T.dl,-T.disc]]:[]),...(T.free?[['פטור ממע״מ',T.free]]:[]),[T.disc||T.free?'חייב במע״מ':'סה״כ לפני מע״מ',T.base],['מע״מ '+T.p+'%',T.vat],['סה״כ',T.total]].map(([l,v],i,a)=>`<tr class="${i===a.length-1?'last':''}"><td>${l}</td><td><span>₪</span><bdi dir="ltr">${money2(v)}</bdi></td></tr>`).join('')}</table></div>
   <div class="terms">חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>אחריות: 6 חודשים על העבודה והחלקים שהוחלפו.<br>${String(q.lead||'').trim()?`זמן אספקה: ${esc(String(q.lead).trim())} ימי עבודה מקבלת הזמנה.<br>`:''}${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):'30 יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
   <div class="sig"><div>אישור הלקוח – שם</div><div>חתימה וחותמת</div><div>תאריך</div></div>
   <div class="ft">${esc(c.company||'')}${c.phone?' · '+esc(c.phone):''}${c.email?' · '+esc(c.email):''}</div>${(photos||[]).length?`<div class="cqph">${cqPhotoPages(photos,j.no)}</div>`:''}</body></html>`}
@@ -6970,6 +6970,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798276195"></script>
+<script type="module" src="fb.js?v=1798276248"></script>
 </body>
 </html>

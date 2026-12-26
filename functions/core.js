@@ -8,6 +8,7 @@ const GRAPH = 'https://graph.microsoft.com/v1.0';
 const SCOPE = 'offline_access User.Read Mail.Read', SEND = SCOPE + ' Mail.Send';
 const B = require('./billing');
 const I = require('./imports');
+const Q = require('./quotes');
 const LOGO = require('node:fs').readFileSync(require('node:path').join(__dirname, 'logo.png')).toString('base64');
 const { find, pdfText } = require('./scan');
 const LOCK_MS = 6 * 60 * 1000;
@@ -85,7 +86,7 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
     const was = (await seen(key).get()).data()?.kind, have = (await listed(key).get()).data();
     // what the office sees in "all mail"; a mail in the private folder is shown without sender and subject
     const show = (kind, why) => listed(key).set({ id: key, day, at: m.receivedDateTime, kind, why, title: priv ? 'מייל פרטי' : String(m.subject || '').trim().slice(0, 300) || '(מייל ללא נושא)', from: priv ? '' : (name && name.toLowerCase() !== addr ? name + ' ' : '').slice(0, 120) + (addr ? `(${addr})` : ''), addr: priv ? '' : addr, mailUrl: priv ? '' : String(m.webLink || '').slice(0, 900), conv: priv ? '' : m.conversationId || '', mid: m.id, private: priv });
-    const why = f === ctx.junk ? 'דואר זבל' : f === ctx.deleted ? 'נמחק' : priv ? 'פרטי' : ctx.irr.has(f) ? 'תיקיית לא רלוונטי' : addr === 'noreply@misradit.com' ? 'העתק ממשרדית' : ctx.skip.has(addr) ? 'שולח שמדלגים עליו' : '';
+    const why = f === ctx.junk ? 'דואר זבל' : f === ctx.deleted ? 'נמחק' : priv ? 'פרטי' : ctx.irr.has(f) ? 'תיקיית לא רלוונטי' : addr === 'noreply@misradit.com' ? 'העתק ממשרדית' : ctx.rcpt.has(m.id) ? 'אישור מסירה או קריאה של הצעת מחיר' : ctx.skip.has(addr) ? 'שולח שמדלגים עליו' : '';
     if (was && priv && !have?.private) { // moved to the private folder after it was recorded: take its details out of the app
       const r = db.doc('officeTasks/mail-' + key), t = (await r.get()).data();
       if (t && t.status === 'sug') { await r.update({ title: 'מייל פרטי', from: '', addr: '', mailUrl: '', mid: '', conv: '', qn: [], inn: [], po: '', files: [], status: 'drop', updatedAt: now().toISOString() }); }
@@ -175,7 +176,9 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
       const priv = named('פרטי'), irr = named('לא רלוונטי');
       const skip = new Set((await db.collection('mailSkip').get()).docs.map(d => String(d.data().addr || '').toLowerCase()).filter(Boolean));
       const inc = (await list(tok, '/me/messages', 'receivedDateTime', since)).filter(m => !m.isDraft && m.parentFolderId !== sentId && m.parentFolderId !== draftId);
-      let fail = 0; const ctx = { junk, deleted, priv, irr, skip };
+      const out = await list(tok, '/me/mailFolders/sentitems/messages', 'sentDateTime', since);
+      let rcpt = new Set(); try { rcpt = await quoteTrack(tok, inc.filter(m => !priv.has(m.parentFolderId)), out, a.account); } catch (e) { console.error('quote tracking failed', e.message); }
+      let fail = 0; const ctx = { junk, deleted, priv, irr, skip, rcpt };
       // a mail that was taken out of junk on a later day is handled like a new one
       const inJunk = new Set((await list(tok, '/me/mailFolders/junkemail/messages', 'receivedDateTime', new Date(began - 31 * 864e5).toISOString())).map(m => hash(m.internetMessageId || m.id))), here = new Set(inc.map(m => hash(m.internetMessageId || m.id)));
       for (const d of (await db.collection('mailList').where('kind', '==', 'unsure').get()).docs) {
@@ -188,7 +191,7 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
         } catch (e) { console.error('junk recheck failed', e.message); }
       }
       for (const m of inc) try { await place(m, ctx); } catch (e) { fail++; console.error('place failed', e.message); }
-      for (const m of await list(tok, '/me/mailFolders/sentitems/messages', 'sentDateTime', since)) try { await sent(m); } catch (e) { console.error('sent failed', e.message); }
+      for (const m of out) try { await sent(m); } catch (e) { console.error('sent failed', e.message); }
       await scanNew(tok);
       try { await impSync(tok, { sentId, draftId, junk, deleted, priv }); } catch (e) { console.error('imports failed', e.message); }
       // daily count: what is in the mailbox against what was recorded
@@ -238,6 +241,45 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
     const walk = async (u, d) => { for (const f of await all(tok, u + '?$top=100&$select=id,displayName,childFolderCount')) { F.push(f); if (f.childFolderCount && d < 4 && f.id !== deleted) await walk(`${GRAPH}/me/mailFolders/${f.id}/childFolders`, d + 1); } }; await walk(`${GRAPH}/me/mailFolders`, 0);
     return { added: await impSync(tok, { sentId, draftId, junk, deleted, priv: new Set(F.filter(f => String(f.displayName).trim() === 'פרטי').map(f => f.id)) }, taskId) };
   }
+  // ---- a quote that is sent to a customer from the app, and what came back: receipts, a bounce, a reply, the customer's click ----
+  async function quoteSend({ taskId, to, subject, text, pdf, pdfName, detail, by }) {
+    const j = /^[\w-]{3,60}$/.test(taskId || '') ? (await db.doc('jobs/' + taskId).get()).data() : null; if (!j) throw new UserError('העבודה לא נמצאה.');
+    const list = [...new Set((Array.isArray(to) ? to : []).map(x => String(x).trim()).filter(Boolean))]; if (!list.length || list.length > 6 || list.some(x => !Q.MAIL.test(x))) throw new UserError('כתובת המייל לא תקינה.');
+    if (typeof pdf !== 'string' || !/^JVBER[A-Za-z0-9+/]+=*$/.test(pdf)) throw new UserError('קובץ ההצעה לא תקין.'); if (pdf.length > 4.0e6) throw new UserError('קובץ ההצעה גדול מדי למייל. סמנו פחות תמונות.');
+    const { tok } = await sender(), set = (await db.doc('settings/app').get()).data() || {}, id = require('node:crypto').randomBytes(16).toString('hex'), no = String((j.quote || {}).extNo || j.no || ''), ref = db.doc('quoteMail/' + id);
+    const s = String(subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 200) || 'הצעת מחיר ' + no;
+    // written before sending, so the link in the mail always works and nothing is sent without a trace
+    await ref.set({ id, job: taskId, jobNo: String(j.no || ''), no, to: list, subject: s, by: by || '', detail: detail === true, status: 'sending', sentAt: now().toISOString(), open: true, conv: '', ackAt: '', dlvAt: '', readAt: '', replyAt: '', bounceAt: '', url: '' });
+    const st = await post(tok, list, { subject: s, html: Q.letter(String(text || '').slice(0, 5000), id, B.signature(set)), receipts: true, files: [{ name: (String(pdfName || '').replace(/[\\/:*?"<>|\r\n]+/g, '-').replace(/\.pdf$/i, '').slice(0, 80) || 'quote') + '.pdf', type: 'application/pdf', b64: pdf }] });
+    await ref.update({ status: st, open: st !== 'error' }); if (st === 'error') throw new UserError('המייל לא נשלח. נסו שוב.');
+    return { id, status: st, to: list };
+  }
+  // Marks the waiting quotes from the mails of this run. Returns the ids of receipt mails: they are filed and do not become office tasks.
+  async function quoteTrack(tok, inc, out, account) {
+    const rc = new Set(), L = (await db.collection('quoteMail').where('open', '==', true).get()).docs; if (!L.length) return rc; const own = String(account || '').toLowerCase();
+    for (const d of L) {
+      const q = d.data(), t0 = new Date(q.sentAt).getTime(), up = {}; if (now() - t0 > 45 * 864e5) { await d.ref.update({ open: false }); continue; }
+      let conv = q.conv; if (!conv) { const m = out.filter(m => String(m.subject || '').trim() === q.subject && Math.abs(new Date(m.sentDateTime) - t0) < 6 * 60e3).sort((a, b) => Math.abs(new Date(a.sentDateTime) - t0) - Math.abs(new Date(b.sentDateTime) - t0))[0]; if (m && m.conversationId) { conv = up.conv = m.conversationId; if (q.status === 'check') up.status = 'sent'; } }
+      for (const m of inc) {
+        const at = m.receivedDateTime, from = String(m.from?.emailAddress?.address || '').toLowerCase(); if (new Date(at).getTime() < t0 - 60e3 || from === own) continue;
+        const kind = Q.kind(m.subject, from), same = (conv && m.conversationId === conv) || String(m.subject || '').includes(q.subject);
+        if (!same) { if (kind !== 'bounce' || q.bounceAt || new Date(at) - t0 > 5 * 864e5) continue; const b = await graph(tok, `${GRAPH}/me/messages/${encodeURIComponent(m.id)}?$select=body,subject`); const x = String(b.body?.content || '').toLowerCase(); if (!q.to.some(a => x.includes(a.toLowerCase())) || !x.includes(q.no)) continue; }
+        // two sendings with one subject: a receipt belongs to the latest one before it
+        if (L.some(o => o.id !== d.id && o.data().subject === q.subject && new Date(o.data().sentAt).getTime() > t0 && new Date(o.data().sentAt) <= new Date(at))) continue;
+        if (kind === 'delivered' || kind === 'read') rc.add(m.id); const f = { delivered: 'dlvAt', read: 'readAt', bounce: 'bounceAt', reply: 'replyAt' }[kind]; if (!f || q[f] || up[f]) continue;
+        up[f] = at; if (kind === 'reply') up.url = String(m.webLink || '').slice(0, 900);
+      }
+      if (Object.keys(up).length) await d.ref.update(up);
+    }
+    return rc;
+  }
+  // The page behind the link in the mail. Opening it changes nothing (mail scanners open links); only the button does.
+  async function quoteAck({ method, token: t }) {
+    const ref = /^[a-f0-9]{32}$/.test(String(t || '')) ? db.doc('quoteMail/' + t) : null, q = ref && (await ref.get()).data(), set = (await db.doc('settings/app').get()).data() || {};
+    if (!q) return { status: 404, html: Q.page(set, 'none') };
+    if (method === 'POST' && !q.ackAt) { q.ackAt = now().toISOString(); await ref.update({ ackAt: q.ackAt }); }
+    return { status: 200, html: Q.page(set, q.ackAt ? 'done' : 'ask', q) };
+  }
   // ---- monthly letters: what the customer has to pay this month. Off until a manager turns it on ----
   async function billState(x) { const ref = db.doc('mailState/bill'); await ref.set({ on: false, canSend: false, ...((await ref.get()).data() || {}), ...x }); }
   const cfg = async () => (await db.doc('meta/billing').get()).data() || {};
@@ -246,7 +288,7 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
   const okYm = ym => { if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(ym || '')) throw new UserError('חודש לא תקין.'); return ym; };
   const mailId = (ym, party) => ym + '_' + hash(B.key(party)).slice(0, 20);
   async function post(tok, to, l) {
-    let r; try { r = await fetch(GRAPH + '/me/sendMail', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify({ message: { subject: l.subject, body: { contentType: 'HTML', content: l.html }, toRecipients: to.map(address => ({ emailAddress: { address } })), attachments: [{ '@odata.type': '#microsoft.graph.fileAttachment', name: 'logo.png', contentType: 'image/png', contentBytes: LOGO, isInline: true, contentId: 'mmmlogo' }] }, saveToSentItems: true }), signal: AbortSignal.timeout(30000) }); } catch (e) { return 'check'; } // no answer: it may have gone out
+    let r; try { r = await fetch(GRAPH + '/me/sendMail', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify({ message: { subject: l.subject, body: { contentType: 'HTML', content: l.html }, toRecipients: to.map(address => ({ emailAddress: { address } })), attachments: [{ '@odata.type': '#microsoft.graph.fileAttachment', name: 'logo.png', contentType: 'image/png', contentBytes: LOGO, isInline: true, contentId: 'mmmlogo' }, ...(l.files || []).map(f => ({ '@odata.type': '#microsoft.graph.fileAttachment', name: f.name, contentType: f.type, contentBytes: f.b64 }))], ...(l.receipts ? { isDeliveryReceiptRequested: true, isReadReceiptRequested: true } : {}) }, saveToSentItems: true }), signal: AbortSignal.timeout(l.files ? 90000 : 30000) }); } catch (e) { return 'check'; } // no answer: it may have gone out
     return r.ok ? 'sent' : r.status >= 500 ? 'check' : 'error';
   }
   async function sender() { const a = (await auth().get()).data(); if (!a) throw new UserError('המייל לא מחובר.'); if (!a.send) throw new UserError('אין עדיין הרשאת שליחה. צריך לחבר את המייל מחדש.'); return { a, tok: await token(a) }; }
@@ -282,6 +324,6 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
     try { const r = await billSend({ ym }); if (!r.bad) await db.doc('meta/billing').update({ done: ym }); return r; }
     catch (e) { await billState({ err: 'השליחה החודשית ללקוחות לא יצאה: ' + (e instanceof UserError ? e.message : 'תקלה. ננסה שוב מחר בבוקר.') }); throw e; }
   }
-  return { start, poll, run, disconnect, files, billPreview, billSet, billTest, billSend, billMonthly, impScan };
+  return { start, poll, run, disconnect, files, billPreview, billSet, billTest, billSend, billMonthly, impScan, quoteSend, quoteAck };
 }
 module.exports = { make, UserError, dayStart, dayIL, hash };

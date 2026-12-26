@@ -68,4 +68,4 @@ function letter(g, ym, settings, bank) {
 <table dir="rtl" style="border-collapse:collapse"><tr style="background:#eee"><th ${td}>חשבונית</th><th ${td}>תאריך</th><th ${td}>לתשלום עד</th><th ${td}>סכום כולל מע״מ</th></tr>${g.docs.map(d => `<tr><td ${td}>${esc(d.no || 'יתרה קודמת')}</td><td ${td}>${d.open && !d.no ? '' : dmy(d.date)}</td><td ${td}>${dmy(d.due)}</td><td ${td}>${money(d.left)}</td></tr>`).join('')}<tr><td ${td} colspan="3"><b>סה״כ לתשלום</b></td><td ${td}><b>${money(g.sum)}</b></td></tr></table>
 ${bank ? `<p><b>פרטים להעברה:</b><br>${esc(bank).replace(/\n/g, '<br>')}</p>` : ''}<p>אם כבר שילמתם, נשמח לקבל אישור העברה בתשובה למייל הזה.</p><p>תודה,</p>${signature(settings)}</div>` };
 }
-module.exports = { openDocs, plan, letter, due, terms, key, ymName, mails };
+module.exports = { signature, esc, openDocs, plan, letter, due, terms, key, ymName, mails };

@@ -14,7 +14,7 @@ function world() {
   w.fetch = async (u, o = {}) => {
     w.calls.push([o.method || 'GET', u]);
     if (u.endsWith('/devicecode')) return J({ user_code: 'ABCD', device_code: 'dc', verification_uri: 'https://microsoft.com/devicelogin', expires_in: 900, interval: 5 });
-    if (u.endsWith('/sendMail')) { const s = w.sendStatus.shift(); if (s === 'drop') throw new Error('timeout'); if (s) return J({}, s); const m = JSON.parse(o.body).message; w.mail.push({ to: m.toRecipients.map(x => x.emailAddress.address), subject: m.subject, html: m.body.content, files: m.attachments || [] }); return J({}, 202); }
+    if (u.endsWith('/sendMail')) { const s = w.sendStatus.shift(); if (s === 'drop') throw new Error('timeout'); if (s) return J({}, s); const m = JSON.parse(o.body).message; w.mail.push({ to: m.toRecipients.map(x => x.emailAddress.address), subject: m.subject, html: m.body.content, files: m.attachments || [], rcpt: !!(m.isDeliveryReceiptRequested && m.isReadReceiptRequested) }); return J({}, 202); }
     if (u.endsWith('/token')) { w.scopes.push(new URLSearchParams(o.body).get('scope') || ''); if (o.body.includes('device_code')) return w.pend-- > 0 ? J({ error: 'authorization_pending' }, 400) : J({ access_token: 'a', refresh_token: 'r0', scope: w.canSend ? 'Mail.Read Mail.Send' : 'Mail.Read' }); return w.grant ? J({ access_token: 'a', refresh_token: 'r' + ++w.rt }) : J({ error: 'invalid_grant' }, 400); }
     if (w.down) return J({}, 403);
     if (u.includes('/me?')) return J({ mail: 'x@live.com' });

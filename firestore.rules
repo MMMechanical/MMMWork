@@ -25,11 +25,13 @@ service cloud.firestore {
     match /custDebt/{id} { allow read, write: if office(); }
     // written only by the server: what was sent to customers
     match /custMail/{id} { allow read: if office(); }
+    // written only by the server: quotes that were sent by mail, and what came back
+    match /quoteMail/{id} { allow read: if office(); }
     // written only by the server: mails about purchases from abroad
     match /importMail/{id} { allow read: if office(); }
     // all other business data: any active user
     match /{col}/{id} {
-      allow read, write: if active() && !(col in ['users', 'meta', 'supInvoices', 'custDocs', 'payments', 'custDebt', 'custMail', 'importMail']);
+      allow read, write: if active() && !(col in ['users', 'meta', 'supInvoices', 'custDocs', 'payments', 'custDebt', 'custMail', 'importMail', 'quoteMail']);
     }
     match /settings/{id} {
       allow read, write: if active();

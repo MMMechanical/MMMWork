@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 14:28</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 14:33</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5483,7 +5483,7 @@ const CAB_S=[0.5,0.75,1,1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240],CAB_C=
 function cabTxt(d,qty){d=String(d||'').trim();let mt=num(qty)>1?num(qty):0;const L=d.match(/[,\s]*(\d+(?:\.\d+)?)\s*(?:מטרים|מטר|מ['׳]|m)(?![A-Za-z\u05d0-\u05ea²])\s*$/i);if(L){mt=mt||num(L[1]);d=d.slice(0,L.index).trim()}
   const m=d.match(/(\d+(?:[.,]\d+)?)\s*[xX×*Gg]\s*(\d+(?:[.,]\d+)?)/);
   if(m&&!/גיד/.test(d)){const a=num(m[1].replace(',','.')),b=num(m[2].replace(',','.')),ok=(c,x)=>CAB_C.includes(c)&&CAB_S.includes(x);let c=0,x=0;if(ok(a,b)){c=a;x=b}else if(ok(b,a)){c=b;x=a}
-    if(c){const rest=(d.slice(0,m.index)+' '+d.slice(m.index+m[0].length)).replace(/ממ[״"]?ר|קוו?[״"]?ט|mm2|mm²/gi,'').replace(/\s+/g,' ').replace(/^[\s,–-]+|[\s,–-]+$/g,'');d=x+' קוו״ט על '+(c===1?'גיד אחד':c+' גידים')+(rest?', \u2068'+rest+'\u2069':'')}}
+    if(c){const rest=(d.slice(0,m.index)+' '+d.slice(m.index+m[0].length)).replace(/ממ[״"]?ר|קוו?[״"]?ט|mm2|mm²/gi,'').replace(/\s+/g,' ').replace(/^[\s,–-]+|[\s,–-]+$/g,'');d=(rest?'\u2068'+rest+'\u2069 ':'')+x+' קוו״ט על '+(c===1?'גיד אחד':c+' גידים')}}
   return 'כבל חשמלי'+(d?' '+d:'')+(mt?', '+mt+' מטר':'')}
 function cqItem(j,i){const m=String(i.pid||'').match(/^(?:w|wd|rp):(\d+):(.+)$/);if(!m||i.manual)return {t:cqClean(i.desc)};const U=unitsOf(j)[num(m[1])]||j,k=m[2],w=U.wo||{};let d=cqClean(String((w.d&&w.d[k])||'').trim());
   const qt=WO_PARTKEYS[k]||/^[px]:/.test(k)?woPartInfo(j,k,num(m[1])).qty:1,Q=cqQ(qt);const sub=U.equipType==='טבולה'||/טבול/.test(String(U.equipSub||''));
@@ -7149,6 +7149,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798288102"></script>
+<script type="module" src="fb.js?v=1798288411"></script>
 </body>
 </html>

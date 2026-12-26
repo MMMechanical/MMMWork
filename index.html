@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 00:56</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 01:04</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -961,11 +961,11 @@ async function sharePdf(html,fname,caption){
   if(/<img data-nc /.test(html)){toast('עוד אין הרשאה להכניס את התמונות ל-PDF ישיר. נפתח חלון הדפסה: בחרו "שמירה כ-PDF", והתמונות יהיו בפנים.');await printFile(html,fname);return}
   toast('מכין PDF…');let blob;try{blob=await htmlToPdf(html)}catch(e){console.warn('pdf',e);toast('יצירת PDF ישירה לא זמינה כאן. מוריד קובץ להדפסה / שמירה כ-PDF.');await printFile(html,fname);return}
   const name=fname.replace(/\.html?$/,'')+'.pdf';const file=new File([blob],shareName(name),{type:'application/pdf'});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:caption||''});return}}catch(e){if(e&&e.name==='AbortError')return}
-  if(downloads){try{await downloads.save({filename:name,data:blob});toast('ה-PDF הורד. צרף אותו בוואטסאפ או במייל.')}catch(e){}}
-  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('ה-PDF הורד. צרף אותו בוואטסאפ או במייל.')}
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:caption||''});return true}}catch(e){if(e&&e.name==='AbortError')return}
+  if(downloads){try{await downloads.save({filename:name,data:blob});toast('ה-PDF הורד. צרף אותו בוואטסאפ או במייל.');return true}catch(e){}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('ה-PDF הורד. צרף אותו בוואטסאפ או במייל.');return true}
 }
-function openDocView(title,html,fname){
+function openDocView(title,html,fname,after){
   const h=document.createElement('div');h.className='modal';h.style.zIndex=35;
   h.innerHTML=`<div class="box wide" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="rhead" style="margin-bottom:10px;flex-wrap:wrap"><h2 style="margin:0">${esc(title)}</h2>
     <span class="sendbtns"><button class="btn small primary" data-v="pdf">PDF לשליחה</button><button class="btn small" data-v="print">${/class="cq(ph|np)"/.test(html)?'הדפס (בלי תמונות)':'הדפס'}</button><button class="btn small" data-v="dl">הורד</button><button class="btn small" data-v="close">סגור</button></span></div>
@@ -974,7 +974,7 @@ function openDocView(title,html,fname){
   document.body.appendChild(h);const fr=h.querySelector('iframe');fr.srcdoc=html;
   h.addEventListener('click',async e=>{e.stopPropagation();const b=e.target.closest('[data-v]');if(!b&&e.target!==h)return;const v=b?b.dataset.v:'close';let html0=html;
     if(v==='close'){h.remove();return}
-    if(v==='pdf'){b.disabled=true;await sharePdf(html,fname,title);b.disabled=false;return}
+    if(v==='pdf'){b.disabled=true;const ok=await sharePdf(html,fname,title);b.disabled=false;if(ok&&after)after(()=>h.remove());return}
     if(v==='print'){const np=/class="cq(ph|np)"/.test(html);if(np){fr.contentDocument.documentElement.classList.add('noph');const back=()=>{try{fr.contentDocument.documentElement.classList.remove('noph')}catch(e){}};fr.contentWindow.addEventListener('afterprint',()=>setTimeout(back,300),{once:true});setTimeout(back,60000);html0=html.replace('<html ','<html class="noph" ');toast('מדפיס בלי התמונות. עם תמונות: "PDF לשליחה".')}if(window.FILE_BASE){try{fr.contentWindow.focus();fr.contentWindow.print();return}catch(err){}}await printFile(html0,fname||'מסמך.html');return}
     if(v==='dl'){const withPrint=html.replace('</body>','<script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body>');
       if(downloads){try{await downloads.save({filename:fname,data:withPrint})}catch(err){}}else{const w=window.open('','_blank');if(w){w.document.write(withPrint);w.document.close()}}}
@@ -1508,7 +1508,7 @@ function delivTarget(j){j.delivered=j.delivered||today();setTimeout(()=>closeSup
 function fieldTarget(j){const c=closeChecks(j);if(j.urgency==='critical'||logiOn(j,'noQuote')||c.order)return 'field';if(quotedOk(j))return 'quote_sent';return inspected(j)?'quote_prep':(techsOf(j).length?'field':'intake')}
 function quotedOk(j){const q=j.quote||{};return closeChecks(j).price||!!(q.sentAt||q.approvedAt)}
 function closeChecks(j){const q=j.quote||{};return {price:!!String(q.extNo||'').trim(),order:!!(j.hasOrder||String(j.custRef||'').trim()||String(q.po||'').trim()),dn:dnList(j).length>0,inv:!!String(j.invoiceNo||'').trim()}}
-function checksLine(j){const c=closeChecks(j);const it=(ok,l)=>`<span class="ck ${ok?'ok':'no'}">${ok?'✓':'✗'} ${l}</span>`;const qf=['field','shop'].includes(j.kind)&&!j.noQuoteFirst&&!logiOn(j,'noQuote');const insp=qf&&(inspected(j)||['quote_prep','quote_sent','approval','in_work','ready','post_quote','invoice','closed'].includes(j.stage)||c.price);return (qf?it(insp,'בדיקה'):'')+it(c.price,'הצעת מחיר')+it(c.order,'הזמנה')+it(c.dn,'תעודה')+it(c.inv,'חשבונית')+qmPill(j)}
+function checksLine(j){const c=closeChecks(j);const it=(ok,l)=>`<span class="ck ${ok?'ok':'no'}">${ok?'✓':'✗'} ${l}</span>`;const qf=['field','shop'].includes(j.kind)&&!j.noQuoteFirst&&!logiOn(j,'noQuote');const insp=qf&&(inspected(j)||['quote_prep','quote_sent','approval','in_work','ready','post_quote','invoice','closed'].includes(j.stage)||c.price);return (qf?it(insp,'בדיקה'):'')+it(quotedOk(j),'הצעת מחיר')+it(c.order,'הזמנה')+it(c.dn,'תעודה')+it(c.inv,'חשבונית')+qmPill(j)}
 function pathOf(j){return PATH[j.kind]||PATH.shop}
 function stageTab(j){
   const m=showMoney();
@@ -2705,8 +2705,8 @@ function renderDrawer(keepScroll){if(S.tab==='repair')S.tab='inspect';
     if(j.kind==='field'&&i!==gi&&l==='בדיקה ופירוק'&&(inspected(j)||j.delivered))cls='done';
     if(j.kind==='field'&&i<gi&&l==='שיפוץ'&&!j.delivered&&cls==='skip')cls='done';
     if(i!==gi&&l==='פירוק ובדיקה'&&j.kind!=='field'&&inspected(j)&&(i<gi||cls===''))cls='done';
-    if(l==='הצעת מחיר'&&closeChecks(j).price)cls='done';
-    if(l==='הצעת מחיר והזמנה'&&i!==gi)cls=closeChecks(j).price&&closeChecks(j).order?'done':(i<gi&&!hasLog?'done':cls);
+    if(l==='הצעת מחיר'&&quotedOk(j))cls='done';
+    if(l==='הצעת מחיר והזמנה'&&i!==gi)cls=quotedOk(j)&&closeChecks(j).order?'done':(i<gi&&!hasLog?'done':cls);
     if(l===DNL)cls=dnList(j).length?'done':(i<gi?'skip':'');
     if(j.stage==='closed')cls=cls==='skip'?'skip':'done';
     const lg=(j.stageLog||[]).find(x=>st.includes(x.stage));const dd=l===DNL?((dnList(j)[0]||{}).date||''):lg?lg.t:'';const ds=i===gi?'עכשיו':cls==='done'&&dd?new Date(dd).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'}):'';
@@ -3075,6 +3075,9 @@ function moveStage(to,text){
   clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);
 }
 
+async function cqSent(id,shut){const can=()=>S.draft&&S.draft.id===id&&S.me.role!=='worker'&&!quotedOk(S.draft)&&(S.draft.stage==='quote_prep'||(['inspect','field'].includes(S.draft.stage)&&inspected(S.draft)&&!closeChecks(S.draft).order&&!dnList(S.draft).length));
+  if(!can())return;S._hold=true;const y=await ask('ההצעה נשלחה ללקוח? אם כן, העבודה תעבור ל"ממתין להזמנת לקוח".','כן, נשלחה','עוד לא');S._hold=false;if(!y||!can())return;shut();
+  if(S.draft.stage!=='quote_prep')moveStage('quote_prep','הבדיקה הסתיימה');doAct('markSent')}
 async function doAct(a){
   const j=S.draft;
   const go=(to,text,tab)=>{if(tab)S.tab=tab;moveStage(to,text)};
@@ -3090,9 +3093,9 @@ async function doAct(a){
     case 'fieldDone':if(j.kind==='field'&&!j.noQuoteFirst&&!logiOn(j,'noQuote')&&!quotedOk(j)&&!closeChecks(j).order&&!dnList(j).length){if(!inspected(j)){toast('סמן בטופס הבדיקה מה צריך לעשות לפני ההעברה למשרד');S.tab='inspect';renderDrawer();return}go('quote_prep','הבדיקה בשטח הסתיימה, נשלח למשרד להצעת מחיר');break}
       if(!(await needDn(j)))return;
       go(delivTarget(j),'העבודה בשטח הסתיימה'+(dnList(j).length?', דוח שירות '+dnList(j).map(d=>d.no).join(', '):''),needsPost(j)?'quote':'ship');break;
-    case 'quoteSent':if(!String(j.quote.extNo||'').trim()&&!(await ask('לא נרשם מספר הצעה מהמשרדית. להמשיך בכל זאת?','המשך')))return;
+    case 'quoteSent':
       openMsg('quote');break;
-    case 'sendQuote':flushSave();if(!String(j.quote.extNo||'').trim()&&!(await ask('לא נרשם מספר הצעה מהמשרדית. להמשיך בכל זאת?','המשך')))return;openMsg('quote');break;
+    case 'sendQuote':flushSave();openMsg('quote');break;
     case 'sendMsg':openMsg('general');break;
     case 'markSent':j.quote.sentAt=j.quote.sentAt||today();if(!closeChecks(j).order){go('quote_sent','הצעת מחיר'+(j.quote.extNo?' '+j.quote.extNo:'')+' נשלחה ללקוח'+(sumQuote(j)?' ('+money(sumQuote(j))+')':''));break}
       addHist(j,'הצעת מחיר'+(j.quote.extNo?' '+j.quote.extNo:'')+' נשלחה ללקוח. כבר רשומה הזמנה '+(j.custRef||'')+', ממשיך כאילו אושרה');/* falls through */
@@ -3115,7 +3118,7 @@ async function doAct(a){
       if(!(await ask(`להחזיר את עבודה ${j.no} מ"${ST[cur].label}" ל"${ST[prev].label}"?`+(autoP.length?` ${autoP.length} בקשות רכש שנפתחו אוטומטית יבוטלו.`:''),'החזר')))return;
       autoP.forEach(p0=>{const p=clone(p0);p.status='cancelled';p.notes=[p.notes,'בוטל בהחזרת שלב'].filter(Boolean).join(' | ');savePurchase(p)});
       j.stageLog=log.slice(0,-1);j.stage=prev;addHist(j,`הוחזר מ"${ST[cur].label}" ל"${ST[prev].label}"`);clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));S.tab=stageTab(j);renderDrawer();toast('העבודה הוחזרה לשלב הקודם');break;}
-    case 'custQuote':flushSave();try{syncPriceItems(j)}catch(e){}if(cqPhotos(j).length)toast('טוען תמונות…');Promise.all([logoData(),cqPhotoData(j)]).then(([lg,ph])=>{openDocView('הצעת מחיר ללקוח – עבודה '+j.no,custQuoteDoc(j,lg,ph.src,ph.np),'הצעת-מחיר-'+(j.quote&&j.quote.extNo||j.no)+'.html')});break;
+    case 'custQuote':flushSave();try{syncPriceItems(j)}catch(e){}if(cqPhotos(j).length)toast('טוען תמונות…');Promise.all([logoData(),cqPhotoData(j)]).then(([lg,ph])=>{openDocView('הצעת מחיר ללקוח – עבודה '+j.no,custQuoteDoc(j,lg,ph.src,ph.np),'הצעת-מחיר-'+(j.quote&&j.quote.extNo||j.no)+'.html',shut=>cqSent(j.id,shut))});break;
     case 'fullDoc':flushSave();openDocView('טופס תיקון – עבודה '+j.no,fullDoc(j),'טופס-תיקון-'+j.no+'.html');break;
     case 'inspDoc':flushSave();openDocView('טופס בדיקה – עבודה '+j.no,inspDoc(withPrices(j)),'טופס-בדיקה-'+j.no+'.html');break;
     case 'extDn':openExtDn();break;
@@ -7175,6 +7178,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798325800"></script>
+<script type="module" src="fb.js?v=1798326253"></script>
 </body>
 </html>

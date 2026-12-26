@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 10:55</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 10:58</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -972,10 +972,10 @@ function openDocView(title,html,fname){
     <iframe class="docframe" title="${esc(title)}" sandbox="allow-same-origin allow-modals"></iframe>
     <p class="note" style="margin:8px 0 0">לשמירה כ-PDF: "הדפס / שמור PDF", ובחלון ההדפסה לבחור "שמירה כ-PDF". אם ההדפסה חסומה כאן, "הורד", לפתוח את הקובץ ולהדפיס ממנו.</p></div>`;
   document.body.appendChild(h);const fr=h.querySelector('iframe');fr.srcdoc=html;
-  h.addEventListener('click',async e=>{e.stopPropagation();const b=e.target.closest('[data-v]');if(!b&&e.target!==h)return;const v=b?b.dataset.v:'close';
+  h.addEventListener('click',async e=>{e.stopPropagation();const b=e.target.closest('[data-v]');if(!b&&e.target!==h)return;const v=b?b.dataset.v:'close';let html0=html;
     if(v==='close'){h.remove();return}
     if(v==='pdf'){b.disabled=true;await sharePdf(html,fname,title);b.disabled=false;return}
-    if(v==='print'){if(window.FILE_BASE){try{fr.contentWindow.focus();fr.contentWindow.print();return}catch(err){}}await printFile(html,fname||'מסמך.html');return}
+    if(v==='print'){const np=html.includes('class="cqph"');if(np){fr.contentDocument.documentElement.classList.add('noph');const back=()=>{try{fr.contentDocument.documentElement.classList.remove('noph')}catch(e){}};fr.contentWindow.addEventListener('afterprint',()=>setTimeout(back,300),{once:true});setTimeout(back,60000);html0=html.replace('<html ','<html class="noph" ');toast('מדפיס בלי התמונות. עם תמונות: "PDF לשליחה".')}if(window.FILE_BASE){try{fr.contentWindow.focus();fr.contentWindow.print();return}catch(err){}}await printFile(html0,fname||'מסמך.html');return}
     if(v==='dl'){const withPrint=html.replace('</body>','<script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body>');
       if(downloads){try{await downloads.save({filename:fname,data:withPrint})}catch(err){}}else{const w=window.open('','_blank');if(w){w.document.write(withPrint);w.document.close()}}}
   });
@@ -5438,7 +5438,7 @@ function custQuoteDoc(j,logo,photos){const c=S.settings||{},q=j.quote||{};const 
   <style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:14px;margin:0 auto;max-width:182mm;line-height:1.55}
   .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #771514;padding-bottom:10px;margin-bottom:14px}.hd img{height:78px}.hd .co{font-size:12px;color:#333;line-height:1.6}.hd .co b{font-size:16px;color:#771514}
   .meta{display:flex;justify-content:space-between;gap:16px;margin-bottom:12px}.meta div{line-height:1.7}.ttl{font-size:22px;font-weight:bold;color:#771514;margin:6px 0 2px}
-  .pgb{height:0;break-after:page;page-break-after:always}.pt{font-size:18px;font-weight:bold;color:#771514;border-bottom:2px solid #771514;padding:28px 0 6px;margin-bottom:12px}.pg{display:flex;flex-wrap:wrap;gap:12px}.pc{width:calc(50% - 6px);height:275px;box-sizing:border-box;border:1px solid #ddd;display:flex;align-items:center;justify-content:center;background:#fafafa;break-inside:avoid}.pc img{display:block;max-width:100%;max-height:273px}@media print{.pt{padding-top:0}}
+  .noph .cqph{display:none}.pgb{height:0;break-after:page;page-break-after:always}.pt{font-size:18px;font-weight:bold;color:#771514;border-bottom:2px solid #771514;padding:28px 0 6px;margin-bottom:12px}.pg{display:flex;flex-wrap:wrap;gap:12px}.pc{width:calc(50% - 6px);height:275px;box-sizing:border-box;border:1px solid #ddd;display:flex;align-items:center;justify-content:center;background:#fafafa;break-inside:avoid}.pc img{display:block;max-width:100%;max-height:273px}@media print{.pt{padding-top:0}}
   tr.un td{border-top:1px solid #ccc;padding-top:10px;padding-bottom:4px}tr.un td.d b{font-size:15px;color:#771514}tr.un .uid{font-size:12px;color:#555}tr{page-break-inside:avoid}tr.un{page-break-after:avoid}
   .subj{font-size:15px;margin:10px 0 4px}.subj b{text-decoration:underline}
   table{width:100%;border-collapse:collapse;margin-top:8px}td{vertical-align:top;padding:6px 0}td.p{width:130px;text-align:left;font-weight:bold;white-space:nowrap}tr.sub td{padding:1px 0}tr.sub td.d{padding-inline-start:22px}tr.sub td.p{font-weight:normal}ul{margin:4px 0 0;padding-inline-start:26px;font-weight:normal}ul li{padding:1px 0}
@@ -5453,7 +5453,7 @@ function custQuoteDoc(j,logo,photos){const c=S.settings||{},q=j.quote||{};const 
   <div class="tot"><span>סה״כ:</span><span><b>${money(total)}</b> + מע״מ</span></div>
   <div class="terms">חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>אחריות: 6 חודשים על העבודה והחלקים שהוחלפו.<br>${String(q.lead||'').trim()?`זמן אספקה: ${esc(String(q.lead).trim())} ימי עבודה מקבלת הזמנה.<br>`:''}${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):'30 יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
   <div class="sig"><div>אישור הלקוח – שם</div><div>חתימה וחותמת</div><div>תאריך</div></div>
-  <div class="ft">${esc(c.company||'')}${c.phone?' · '+esc(c.phone):''}${c.email?' · '+esc(c.email):''}</div>${cqPhotoPages(photos||[],j.no)}</body></html>`}
+  <div class="ft">${esc(c.company||'')}${c.phone?' · '+esc(c.phone):''}${c.email?' · '+esc(c.email):''}</div>${(photos||[]).length?`<div class="cqph">${cqPhotoPages(photos,j.no)}</div>`:''}</body></html>`}
 function quoteDoc(j,logo){
   const c=S.settings,q=j.quote||{};const ck=v=>v?'☑':'☐';
   const eqTypes=['משאבה','טבולה','גיר','מפוח','צנטריפוגה','דיקנטר','מערבל','מנוע חשמלי'];
@@ -6967,6 +6967,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798275320"></script>
+<script type="module" src="fb.js?v=1798275527"></script>
 </body>
 </html>

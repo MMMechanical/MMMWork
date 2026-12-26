@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 14:33</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 14:42</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -3106,7 +3106,7 @@ async function doAct(a){
       if(!(await ask(`להחזיר את עבודה ${j.no} מ"${ST[cur].label}" ל"${ST[prev].label}"?`+(autoP.length?` ${autoP.length} בקשות רכש שנפתחו אוטומטית יבוטלו.`:''),'החזר')))return;
       autoP.forEach(p0=>{const p=clone(p0);p.status='cancelled';p.notes=[p.notes,'בוטל בהחזרת שלב'].filter(Boolean).join(' | ');savePurchase(p)});
       j.stageLog=log.slice(0,-1);j.stage=prev;addHist(j,`הוחזר מ"${ST[cur].label}" ל"${ST[prev].label}"`);clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));S.tab=stageTab(j);renderDrawer();toast('העבודה הוחזרה לשלב הקודם');break;}
-    case 'custQuote':cqAsk(()=>{const j=S.draft;flushSave();try{syncPriceItems(j)}catch(e){}if(cqPhotos(j).length)toast('טוען תמונות…');Promise.all([logoData(),cqPhotoData(j)]).then(([lg,ph])=>{openDocView('הצעת מחיר ללקוח – עבודה '+j.no,custQuoteDoc(j,lg,ph.src,ph.np),'הצעת-מחיר-'+(j.quote&&j.quote.extNo||j.no)+'.html')})});break;
+    case 'custQuote':flushSave();try{syncPriceItems(j)}catch(e){}if(cqPhotos(j).length)toast('טוען תמונות…');Promise.all([logoData(),cqPhotoData(j)]).then(([lg,ph])=>{openDocView('הצעת מחיר ללקוח – עבודה '+j.no,custQuoteDoc(j,lg,ph.src,ph.np),'הצעת-מחיר-'+(j.quote&&j.quote.extNo||j.no)+'.html')});break;
     case 'fullDoc':flushSave();openDocView('טופס תיקון – עבודה '+j.no,fullDoc(j),'טופס-תיקון-'+j.no+'.html');break;
     case 'inspDoc':flushSave();openDocView('טופס בדיקה – עבודה '+j.no,inspDoc(withPrices(j)),'טופס-בדיקה-'+j.no+'.html');break;
     case 'extDn':openExtDn();break;
@@ -5501,25 +5501,24 @@ function cqKey(j,i){const p=String(i.pid||''),us=unitsOf(j);let m=p.match(/^(?:w
   return {ui:us.length>1?null:0,k:''}}
 // photos the office marked for the customer's quote: each group of six on its own page after the quote
 const isImgF=f=>/^image\//.test(f.type||'')||/\.(jpe?g|png|webp)$/i.test(f.name||'');
-function cqPhotos(j){const D=j.docs||[];return ((j.quote||{}).photos||[]).map(id=>D.find(f=>f.id===id)).filter(f=>f&&isImgF(f))}
+// photos in the quote: what was marked, and until something is marked - all the photos of the equipment
+function cqSel(j){const q=j.quote||{};return Array.isArray(q.photos)?q.photos:(j.docs||[]).filter(f=>isImgF(f)&&['equip','after'].includes(f.cat)&&!(replOn(j)&&j.repl.photo===f.id)).map(f=>f.id)}
+function cqPhotos(j){const D=j.docs||[];return cqSel(j).map(id=>D.find(f=>f.id===id)).filter(f=>f&&isImgF(f))}
 async function cqPhotoData(j){let bad=0;const one=async f=>{try{const r=await fileFetch(f.id);if(!r.ok)throw 0;const u=URL.createObjectURL(await r.blob());try{const im=new Image();im.src=u;await im.decode();const k=Math.min(1,1300/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.86)}finally{URL.revokeObjectURL(u)}}catch(e){bad++;return fileUrl(f.id)}};const out=await Promise.all(cqPhotos(j).map(one)),o=replOn(j)&&j.repl.photo;return {src:out,np:o?await one({id:o}):'',bad}}
 function cqPhotoPages(P,no){let h='';for(let i=0;i<P.length;i+=6)h+=`<div class="pgb"></div><div class="pt">תמונות – עבודה ${esc(no)}</div><div class="pg">${P.slice(i,i+6).map(x=>`<div class="pc"><img ${x.startsWith('data:')?'':'data-nc '}src="${esc(x)}" alt=""></div>`).join('')}</div>`;return h}
-// before the first quote of a job: which photos go in. Photos of the equipment are already marked, and nothing goes out without being seen
-function cqAsk(go){const j=S.draft;if(!j)return;const L=(j.docs||[]).filter(isImgF),q=j.quote=j.quote||{};if(Array.isArray(q.photos)||!L.length){if(L.length&&!cqPhotos(j).length)toast('ההצעה בלי תמונות. יש בעבודה '+L.length+' תמונות, אפשר לבחור ב"תמונות להצעה".');go();return}
-  S.cqGo={id:j.id,go};cqSet(L.filter(f=>f.cat==='equip'||f.cat==='after').map(f=>f.id))}
-function cqPick(){const j=S.draft;if(!j)return;const L=(j.docs||[]).filter(isImgF),sel=new Set(((j.quote||{}).photos||[]).filter(id=>L.some(f=>f.id===id)));let h=$('#cqpk');if(!h){h=document.createElement('div');h.id='cqpk';h.className='modal';h.style.zIndex=34;document.body.appendChild(h)}
+function cqPick(){const j=S.draft;if(!j)return;const L=(j.docs||[]).filter(isImgF),sel=new Set(cqSel(j).filter(id=>L.some(f=>f.id===id)));let h=$('#cqpk');if(!h){h=document.createElement('div');h.id='cqpk';h.className='modal';h.style.zIndex=34;document.body.appendChild(h)}
   h.innerHTML=`<div class="box wide" role="dialog" aria-modal="true" aria-label="תמונות להצעת המחיר"><h2>תמונות להצעת המחיר – עבודה ${esc(j.no)}</h2><p class="note">לחצו על תמונה כדי לסמן אותה. רק תמונות מסומנות נכנסות להצעה.</p>
   ${L.length?`<div class="cqpg">${L.map(f=>`<button type="button" data-cqph="${esc(f.id)}" aria-pressed="${sel.has(f.id)}" aria-label="${esc(f.name||'תמונה')}"><img src="${esc(fileUrl(f.id))}" alt="" loading="lazy"><span class="ck">✓</span></button>`).join('')}</div>`:'<p class="reading">אין עדיין תמונות בעבודה הזאת.</p>'}
-  <div class="sendbtns" style="margin-top:12px;flex-wrap:wrap"><button class="btn primary" data-cqdone>${S.cqGo?'המשך להצעה':'סיום'}${sel.size?' ('+sel.size+')':''}</button>${L.length?`<button class="btn" data-cqall>${sel.size===L.length?'נקה הכול':'סמן הכול'}</button>`:''}<label class="btn filebtn">📷 הוסף תמונה<input type="file" accept="image/*" multiple data-cqup hidden></label></div></div>`}
+  <div class="sendbtns" style="margin-top:12px;flex-wrap:wrap"><button class="btn primary" data-cqdone>סיום${sel.size?' ('+sel.size+')':''}</button>${L.length?`<button class="btn" data-cqall>${sel.size===L.length?'נקה הכול':'סמן הכול'}</button>`:''}<label class="btn filebtn">📷 הוסף תמונה<input type="file" accept="image/*" multiple data-cqup hidden></label></div></div>`}
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-cqdet]')||!S.draft)return;S.draft.quote=S.draft.quote||{};S.draft.quote.detail=t.checked;schedSave();const n=t.checked?cqNoPrice(S.draft):0;if(n)toast(S.draft.kind==='supply'?n+' פריטים עוד בלי מחיר':n+' חלקים עוד בלי מחיר. בהצעה יופיע לידם "כלול".')});
 // parts that would show "included" because no price was written for them
 function cqDet(j){const q=j.quote||{};return j.kind==='supply'?q.detail!==false:!!q.detail}
 function cqNoPrice(j){if(j.kind==='supply')return ((j.quote||{}).items||[]).filter(i=>/^s:/.test(String(i.pid||''))&&!num(i.price)).length;return ((j.quote||{}).items||[]).filter(i=>{const p=String(i.pid||'');return (((S.purchases||[]).some(x=>x.id===p&&x.jobId===j.id))||/^w:\d+:/.test(p))&&!num(i.price)}).length}
 function cqSet(ids){const j=S.draft;j.quote=j.quote||{};j.quote.photos=ids;schedSave();cqPick()}
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cqpick],[data-cqph],[data-cqall],[data-cqdone]');if(!t){if(e.target.id==='cqpk'){if(S.cqGo&&S.draft&&S.draft.quote){delete S.draft.quote.photos;schedSave()}cqClose()}return}e.stopPropagation();if(!S.draft)return;const d=t.dataset,cur=((S.draft.quote||{}).photos||[]).slice();
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cqpick],[data-cqph],[data-cqall],[data-cqdone]');if(!t){if(e.target.id==='cqpk')cqClose();return}e.stopPropagation();if(!S.draft)return;const d=t.dataset,cur=cqSel(S.draft).slice();
   if(d.cqpick!=null)cqPick();else if(d.cqph){const i=cur.indexOf(d.cqph);if(i>=0)cur.splice(i,1);else cur.push(d.cqph);const b=$('#cqpk .box'),y=b?b.scrollTop:0;cqSet(cur);const n=$('#cqpk .box');if(n)n.scrollTop=y}
-  else if(d.cqall!=null){const L=(S.draft.docs||[]).filter(isImgF).map(f=>f.id);cqSet(L.every(x=>cur.includes(x))?[]:L)}else{const G=S.cqGo;cqClose();if(G&&G.id===S.draft.id)G.go()}},true);
-document.addEventListener('change',async e=>{const t=e.target;if(!t.matches||!t.matches('[data-cqup]')||!S.draft)return;e.stopPropagation();const id=S.draft.id,had=new Set((S.draft.docs||[]).map(f=>f.id)),F=[...t.files];if(!F.length)return;flushSave();await attachFiles(F,'equip',id);if(!S.draft||S.draft.id!==id||!$('#cqpk'))return;const nw=(S.draft.docs||[]).filter(f=>!had.has(f.id)&&isImgF(f)).map(f=>f.id);cqSet([...((S.draft.quote||{}).photos||[]),...nw])},true);
+  else if(d.cqall!=null){const L=(S.draft.docs||[]).filter(isImgF).map(f=>f.id);cqSet(L.every(x=>cur.includes(x))?[]:L)}else cqClose()},true);
+document.addEventListener('change',async e=>{const t=e.target;if(!t.matches||!t.matches('[data-cqup]')||!S.draft)return;e.stopPropagation();const id=S.draft.id,had=new Set((S.draft.docs||[]).map(f=>f.id)),F=[...t.files];if(!F.length)return;flushSave();await attachFiles(F,'equip',id);if(!S.draft||S.draft.id!==id||!$('#cqpk'))return;const nw=(S.draft.docs||[]).filter(f=>!had.has(f.id)&&isImgF(f)).map(f=>f.id);cqSet([...new Set([...cqSel(S.draft),...nw])])},true);
 /* ---------- the quote by mail, from the app: the server sends it (functions/quotes.js) and writes what came back to quoteMail ---------- */
 function qmOf(j){return j?(S.qmail||[]).filter(q=>q.job===j.id).sort((a,b)=>String(b.sentAt).localeCompare(String(a.sentAt))):[]}
 function qmSt(q){return q.status==='error'?['לא נשלח','late']:q.bounceAt?['המייל חזר, לא נמסר','late']:q.ackAt?['הלקוח אישר קבלה','ok']:q.replyAt?['הלקוח ענה במייל','ok']:q.readAt?['נקרא','ok']:q.dlvAt?['נמסר','ok']:q.status==='check'?['לבדוק בדואר היוצא','late']:q.status==='sending'?['בשליחה','high']:['נשלח, אין עדיין אישור','high']}
@@ -5547,9 +5546,9 @@ async function qmSend(){const X=S.qm,id=X&&X.job;if(!X||X.busy||!S.draft||S.draf
     const no=(j.quote||{}).extNo||j.no,r=await omCall('quoteSend',{taskId:id,to,subject:X.subject,text:X.text,pdf:b64,pdfName:'הצעת-מחיר-'+no+'.pdf',detail:cqDet(j)});S.qm=null;qmRender();
     const line='הצעת מחיר '+no+' נשלחה במייל אל '+to.join(', ');if(S.draft&&S.draft.id===id){addHist(S.draft,line);clearTimeout(saveTimer);saveTimer=null;saveJob(clone(S.draft));if(S.draft.stage==='quote_prep')doAct('markSent');else renderDrawer(true)}else withJob(id,x=>addHist(x,line));toast(r&&r.status==='check'?'לא התקבלה תשובה מהשרת. בדוק בדואר היוצא לפני ששולחים שוב.':'ההצעה נשלחה')}
   catch(e){X.busy='';X.err=/לא מוכרת/.test(e.message)?'השרת עוד לא עודכן. צריך להריץ את פקודת העדכון.':e.message||'השליחה נכשלה.';if(S.qm===X)qmRender()}}
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-qmopen],[data-qmsend],[data-qmclose]');if(!t)return;e.stopPropagation();const d=t.dataset;if(d.qmopen!=null){if($('#modalHost .box'))closeModal();cqAsk(qmOpen)}else if(d.qmsend!=null)qmSend();else{S.qm=null;qmRender()}},true);
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-qmopen],[data-qmsend],[data-qmclose]');if(!t)return;e.stopPropagation();const d=t.dataset;if(d.qmopen!=null){if($('#modalHost .box'))closeModal();qmOpen()}else if(d.qmsend!=null)qmSend();else{S.qm=null;qmRender()}},true);
 document.addEventListener('input',e=>{const d=e.target.dataset||{};if(!S.qm)return;if(d.qmr!=null)S.qm.R[num(d.qmr)].on=e.target.checked;else if(d.qmk)S.qm[d.qmk]=e.target.value});
-function cqClose(){S.cqGo=null;const h=$('#cqpk');if(h)h.remove();const n=S.draft?cqPhotos(S.draft).length:0;document.querySelectorAll('[data-cqpick]').forEach(b=>b.textContent='📷 תמונות להצעה'+(n?' ('+n+')':''))}
+function cqClose(){const h=$('#cqpk');if(h)h.remove();const n=S.draft?cqPhotos(S.draft).length:0;document.querySelectorAll('[data-cqpick]').forEach(b=>b.textContent='📷 תמונות להצעה'+(n?' ('+n+')':''))}
 function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};const sup=j.kind==='supply',all0=(q.items||[]).filter(i=>i.pid!=='disc'&&String(i.desc||'').trim()),items=sup?[]:all0;
   const P=i=>String(i.pid||''),amt=a=>a.reduce((s,i)=>s+(num(i.qty)||1)*num(i.price),0);
   const isRem=i=>/^(lg|wd:f):fieldRemove$/.test(P(i))||P(i)==='lg:fieldRemove',isIns=i=>['lg:fieldInstall','wd:f:fieldInstall','wd:f:test'].includes(P(i)),isCab=i=>/^w:\d+:cable$/.test(P(i));
@@ -7149,6 +7148,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798288411"></script>
+<script type="module" src="fb.js?v=1798288963"></script>
 </body>
 </html>

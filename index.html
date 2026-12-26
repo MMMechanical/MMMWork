@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 25.12 15:09</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 10:20</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5330,13 +5330,19 @@ function bd(t){const s=String(t??''),re=/([A-Za-z0-9Ø][A-Za-z0-9Ø\-.\/×x ]*[A
 function cqClean(t){return String(t||'').replace(/\s*\+\s*מושב[^,|]*/g,'').replace(/\s*\(כולל חלקים רגילים\)/g,'').replace(/^\d+\.\s*/,'').trim()}
 
 const CQ_T={strip:'פירוק לגורמים, ניקוי ושטיפת כל החלקים',shaft:'בדיקת יושר הציר וליטוש אזורי המיסבים והאטמים',shaftfill:'מילוי וחריטת הציר באזורי הבלאי',balance:'איזון דינמי לרוטור / מאיץ',housing:'שיפוץ בית מיסב',bush:'חריטות לפי הצורך (תותבים / טבעות)',weld:'שחזור חלקים בריתוך / התזה',ceramic:'ציפוי קרמי לחלקים שחוקים',rewind:'ליפוף מחדש של המנוע',impreg:'ייבוש סטטור כולל אימפרגנציה בלכה',sealhouse:'שיפוץ בית האטם',klinger:'ייצור והתקנת אטם קלינגרית',assembly:['הרכבת היחידה המושלמת','ביצוע בדיקות חשמליות ומכאניות','צביעה'],transport:'הובלה',pro:'שירותי איש מקצוע',laserAlign:'שיוור מנוע–משאבה בלייזר'};
-const CQ_G={bear:'החלפת מיסבים',mseal:'החלפת אטמים מכניים',oilseal:'החלפת מחזירי שמן',oring:'החלפת אורינגים'};
+const CQ_SR='אספקה והחלפה של ';const CQ_G={bear:'מיסבים',mseal:'אטמים מכניים',oilseal:'מחזירי שמן',oring:'אורינגים'};
 function cqItem(j,i){const m=String(i.pid||'').match(/^(?:w|wd|rp):(\d+):(.+)$/);if(!m||i.manual)return {t:cqClean(i.desc)};const U=unitsOf(j)[num(m[1])]||j,k=m[2],w=U.wo||{};let d=cqClean(String((w.d&&w.d[k])||'').trim());
   const sub=U.equipType==='טבולה'||/טבול/.test(String(U.equipSub||''));
-  if(/^oring\d$/.test(k)&&sub)return {t:'החלפת סט גומיות אטימה'};
-  const g=k.match(/^(bear|mseal|oilseal|oring)\d$/);if(g)return {g:g[1],d:d,t:(g[1]==='bear'?'החלפת מיסב':g[1]==='mseal'?'החלפת אטם מכני':g[1]==='oilseal'?'החלפת מחזיר שמן':'החלפת אורינג')+(d?' '+d:'')};
-  if(k==='cable')return {t:'החלפת כבל חשמלי'+(d?' '+d:'')};if(k==='oil')return {t:'החלפת שמן'+(d?' ('+d+')':'')};
-  if(CQ_T[k])return {t:CQ_T[k]};return {t:cqClean(i.desc)}}
+  if(/^oring\d$/.test(k)&&sub)return {t:CQ_SR+'סט גומיות אטימה'};
+  const g=k.match(/^(bear|mseal|oilseal|oring)\d$/);if(g)return {g:g[1],d:d,t:CQ_SR+(g[1]==='bear'?'מיסב':g[1]==='mseal'?'אטם מכני':g[1]==='oilseal'?'מחזיר שמן':'אורינג')+(d?' '+d:'')};
+  if(k==='cable')return {t:CQ_SR+'כבל חשמלי'+(d?' '+d:'')};if(k==='oil')return {t:'החלפת שמן'+(d?' ('+d+')':'')};
+  if(CQ_T[k])return {t:CQ_T[k]};if(/^[px]:/.test(k)){const x=k[0]==='x'?(w.xp||[]).find(x=>'x:'+x.id===k)||{}:null;return {t:x&&x.t==='הובלה דחופה'?'הובלה דחופה: '+(x.d||''):CQ_SR+(x?[x.t&&x.t!=='אחר'&&!(x.t==='קיט'&&/^קיט/.test(x.d||''))?x.t:'',x.d].filter(Boolean).join(' '):k.slice(2))}}return {t:cqClean(i.desc)}}
+// which unit and which line of the inspection form a quote line belongs to; ui null = the whole job
+function cqKey(j,i){const p=String(i.pid||''),us=unitsOf(j);let m=p.match(/^(?:w|wd|rp):(\d+):(.+)$/);if(m)return {ui:num(m[1]),k:m[2],form:true};
+  const src=(S.purchases||[]).find(x=>x.id===p&&x.jobId===j.id)||(j.parts||[]).find(x=>x.id===p);
+  if(src&&src.woKey){const w=String(src.woKey),ix=us.findIndex((U,n)=>n&&w.startsWith(U.id+':')),k=ix>0?w.slice(us[ix].id.length+1):w;if(WO_PARTKEYS[k]||/^[px]:/.test(k))return {ui:ix>0?ix:0,k}}
+  if(us.length>1){const l=us.map((U,n)=>n).filter(n=>String(i.desc||'').trim().endsWith('('+unitLabel(j,n)+')'));if(l.length===1)return {ui:l[0],k:''}}
+  return {ui:us.length>1?null:0,k:''}}
 function custQuoteDoc(j,logo){const c=S.settings||{},q=j.quote||{};const items=(q.items||[]).filter(i=>i.pid!=='disc'&&String(i.desc||'').trim());
   const P=i=>String(i.pid||''),amt=a=>a.reduce((s,i)=>s+(num(i.qty)||1)*num(i.price),0);
   const isRem=i=>/^(lg|wd:f):fieldRemove$/.test(P(i))||P(i)==='lg:fieldRemove',isIns=i=>['lg:fieldInstall','wd:f:fieldInstall','wd:f:test'].includes(P(i)),isCab=i=>/^w:\d+:cable$/.test(P(i));
@@ -5347,28 +5353,48 @@ function custQuoteDoc(j,logo){const c=S.settings||{},q=j.quote||{};const items=(
   const row=(t,v,sub)=>`<tr><td class="d">${t}${sub||''}</td><td class="p">${v!=null?money(Math.round(v)):''}</td></tr>`;
   let n=0;const R=[];
   if(rem.length)R.push(row(esc(cqClean(rem[0].desc)),amt(rem)));
-  if(ref.length||cab.length){const ttlS=subj.replace(/^[\s;]+|[\s;]+$/g,'');R.push(row(`<b>${esc(base?cqClean(base.desc).replace(/^שיפוץ /,'שיפוץ כללי ל'):j.kind==='field'?'עבודות בשטח'+(ttlS?' – '+ttlS:''):'שיפוץ כללי'+(ttlS?' – '+ttlS:''))}</b>, ${j.kind==='field'?'הכוללות':'הכולל'}:`,amt(ref)));
-    String((unitsOf(j)[0].wo||{}).special||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).forEach(x=>R.push(`<tr class="sub"><td class="d">• ${esc(x)}</td><td class="p"></td></tr>`));
-    const subs=[...inc];cab.forEach(c0=>{const ix=subs.findIndex(i=>/assembly$/.test(P(i)));if(ix>=0)subs.splice(ix,0,c0);else subs.push(c0)});
-    const isPrt=i=>!/^(w|wd|rp|lg):/.test(P(i))&&P(i)!=='labor'&&((j.parts||[]).some(p=>p.id===P(i))||/^s:/.test(P(i))||!i.manual);
-    const out=[];subs.forEach(i=>{const x=isPrt(i)?{t:(j.kind==='field'?'אספקה והתקנה של ':'אספקת ')+cqClean(i.desc)}:cqItem(j,i);const last=out[out.length-1];if(x.g&&last&&last.g===x.g&&!isCab(i)){last.ds.push(x.d);last.n++;return}out.push({g:x.g,t:x.t,ds:[x.d],n:1,price:isCab(i)?amt([i]):null})});
-    out.forEach(o=>{if(Array.isArray(o.t)){o.t.forEach(x=>R.push(`<tr class="sub"><td class="d">• ${esc(x)}</td><td class="p"></td></tr>`));return}const t=o.n>1?CQ_G[o.g]+(o.ds.filter(Boolean).length?' '+o.ds.filter(Boolean).map(x=>'\u2068'+x+'\u2069').join(', '):''):o.t;R.push(`<tr class="sub"><td class="d">• ${esc(t)}</td><td class="p">${o.price!=null?money(Math.round(o.price)):''}</td></tr>`)})}
+  const us=unitsOf(j),multi=us.length>1,field=j.kind==='field';
+  const uName=U=>[U.equipType==='טבולה'?'משאבה טבולה':(/^אחר$/.test(eqName(U)||'')?'':(eqName(U)||'')),U.maker,U.model,U.kw?String(U.kw).replace(/\s*kw/i,'kW'):''].filter(Boolean).join(' ');
+  const li=(t,v)=>`<tr class="sub"><td class="d">• ${esc(t)}</td><td class="p">${v!=null?money(Math.round(v)):''}</td></tr>`;
+  const isPrt=i=>!/^(w|wd|rp|lg):/.test(P(i))&&P(i)!=='labor'&&((j.parts||[]).some(p=>p.id===P(i))||/^s:/.test(P(i))||!i.manual);
+  // the lines of one unit: a part that the form marks for replacement is one line, "supply and replace", and not two
+  const lines=(L,ui)=>{const K=new Map(L.map(i=>[i,cqKey(j,i)])),form=new Set(L.filter(i=>K.get(i).form).map(i=>K.get(i).k)),work=[],parts=[];
+    L.forEach(i=>{if(!isPrt(i)){work.push(isCab(i)?Object.assign(cqItem(j,i),{price:amt([i])||null}):cqItem(j,i));return}
+      const k=K.get(i).k;if(k&&(form.has(k)||k==='rewind'))return;let t=cqClean(i.desc);if(multi&&ui!=null)t=t.replace(' ('+unitLabel(j,ui)+')','').trim();
+      if(k.startsWith('x:')){const r=((us[ui||0].wo||{}).xp||[]).find(x=>'x:'+x.id===k)||{};if(r.t==='הובלה דחופה'){parts.push({t:'הובלה דחופה: '+r.d});return}if(r.t==='מנוע חשמלי'&&form.has('newMotor')){const n=L.find(x=>K.get(x).k==='newMotor'),w=work.find(x=>x.t===cqItem(j,n).t);if(w){w.t=CQ_SR+t;return}}}
+      parts.push({t:(k?CQ_SR:field?'אספקה והתקנה של ':'אספקת ')+t})});
+    const ix=work.findIndex(x=>Array.isArray(x.t)),all=ix>=0?[...work.slice(0,ix),...parts,...work.slice(ix)]:[...work,...parts],out=[];
+    all.forEach(x=>{const last=out[out.length-1];if(x.g&&last&&last.g===x.g){last.ds.push(x.d);last.n++;return}out.push({g:x.g,t:x.t,ds:[x.d],n:1,price:x.price})});
+    return out.flatMap(o=>Array.isArray(o.t)?o.t.map(x=>li(x)):[li(o.n>1?CQ_SR+CQ_G[o.g]+(o.ds.filter(Boolean).length?' '+o.ds.filter(Boolean).map(x=>'\u2068'+x+'\u2069').join(', '):''):o.t,o.price)])};
+  const special=U=>String((U.wo||{}).special||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).map(x=>li(x));
+  const withCab=L=>{const o=L.filter(i=>!isCab(i)),c0=L.filter(isCab),ix=o.findIndex(i=>/assembly$/.test(P(i)));o.splice(ix>=0?ix:o.length,0,...c0);return o};
+  if(!multi&&(ref.length||cab.length)){const ttlS=subj.replace(/^[\s;]+|[\s;]+$/g,'');R.push(row(`<b>${esc(base?cqClean(base.desc).replace(/^שיפוץ /,'שיפוץ כללי ל'):field?'עבודות בשטח'+(ttlS?' – '+ttlS:''):'שיפוץ כללי'+(ttlS?' – '+ttlS:''))}</b>, ${field?'הכוללות':'הכולל'}:`,amt(ref)));
+    R.push(...special(us[0]),...lines(withCab([...inc,...cab]),0))}
+  if(multi&&(ref.length||cab.length)){const isB=i=>/^rp:\d+:base$/.test(P(i)),G=us.map(()=>[]),rest=[];[...ref,...cab].forEach(i=>{const u=cqKey(j,i).ui;(u!=null&&G[u]&&P(i)!=='labor'?G[u]:rest).push(i)});
+    // a price next to each unit only when every price really belongs to one of them; otherwise one price for all
+    const val=G.map(L=>amt(L.filter(i=>!isCab(i)))),split=amt(rest)===0&&val.every((v,n)=>v>0||!G[n].length)&&val.some(v=>v>0);
+    us.forEach((U,n)=>{const L=withCab(G[n].filter(i=>!isB(i)&&cqClean(i.desc))),sp=special(U);if(!L.length&&!sp.length&&!G[n].length)return;
+      const id=[U.serial&&'מס״ד '+U.serial,U.tag&&'מס׳ ציוד '+U.tag].filter(Boolean).join(' | ');
+      R.push(`<tr class="un"><td class="d"><b>פריט ${n+1}: ${field?'':'שיפוץ '}${esc(uName(U)||'פריט '+(n+1))}</b>${id?`<div class="uid">${esc(id)}</div>`:''}</td><td class="p">${split&&val[n]>0?money(Math.round(val[n])):''}</td></tr>`,...sp,...lines(L,n))});
+    const rl=lines(rest.filter(i=>P(i)!=='labor'&&cqClean(i.desc)),null);if(rl.length)R.push('<tr class="un"><td class="d"><b>כללי</b></td><td class="p"></td></tr>',...rl);
+    if(!split&&(rem.length||ins.length||cab.length||da>0))R.push(`<tr class="un"><td class="d"><b>מחיר ${field?'העבודות':'השיפוץ'} לכל הפריטים</b></td><td class="p">${money(Math.round(amt(ref)))}</td></tr>`)}
   if(ins.length)R.push(row(esc(ins.map(i=>cqClean(i.desc)).join(', ')),amt(ins)));
   if(da>0)R.push(row('הנחה',-da));
   return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>הצעת מחיר ${esc(no)} – ${esc(j.customer||'')}</title>
   <style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:14px;margin:0 auto;max-width:182mm;line-height:1.55}
   .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #771514;padding-bottom:10px;margin-bottom:14px}.hd img{height:78px}.hd .co{font-size:12px;color:#333;line-height:1.6}.hd .co b{font-size:16px;color:#771514}
   .meta{display:flex;justify-content:space-between;gap:16px;margin-bottom:12px}.meta div{line-height:1.7}.ttl{font-size:22px;font-weight:bold;color:#771514;margin:6px 0 2px}
+  tr.un td{border-top:1px solid #ccc;padding-top:10px;padding-bottom:4px}tr.un td.d b{font-size:15px;color:#771514}tr.un .uid{font-size:12px;color:#555}tr{page-break-inside:avoid}tr.un{page-break-after:avoid}
   .subj{font-size:15px;margin:10px 0 4px}.subj b{text-decoration:underline}
   table{width:100%;border-collapse:collapse;margin-top:8px}td{vertical-align:top;padding:6px 0}td.p{width:130px;text-align:left;font-weight:bold;white-space:nowrap}tr.sub td{padding:1px 0}tr.sub td.d{padding-inline-start:22px}tr.sub td.p{font-weight:normal}ul{margin:4px 0 0;padding-inline-start:26px;font-weight:normal}ul li{padding:1px 0}
   .tot{margin-top:12px;border-top:2px solid #771514;padding-top:10px;display:flex;justify-content:space-between;font-size:17px}.tot b{font-size:20px;color:#771514}
   .terms{margin-top:14px;font-size:13px;color:#333}.sig{display:flex;gap:30px;margin-top:46px}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;font-size:12px}.ft{margin-top:26px;font-size:11px;color:#777;text-align:center}</style></head><body>
   <div class="hd"><div class="co"><b>${esc(c.company||'')}</b><br>${[c.address,c.phone&&'טל׳ '+c.phone].filter(Boolean).map(esc).join(' | ')}<br>${[c.email,c.taxId&&'ח.פ '+c.taxId].filter(Boolean).map(esc).join(' | ')}</div>${logo?`<img src="${logo}" alt="">`:''}</div>
   <div class="meta"><div><div class="ttl">הצעת מחיר מס׳ ${esc(no)}</div>תאריך: ${dt}<br>מס׳ טופס עבודה: <b>${esc(j.no)}</b> <span style="font-size:12px;color:#555">(נא לציין מספר זה בהזמנה)</span></div><div style="text-align:left">לכבוד: <b>${esc(j.customer||'')}</b>${j.site?'<br>'+esc(j.site):''}${j.contact?'<br>לידי: '+esc(j.contact):''}</div></div>
-  <div class="subj">הנדון: <b>${(()=>{const t=subj.replace(/^[\s;]+|[\s;]+$/g,'');const w=j.kind==='field'?'עבודות בשטח':'שיפוץ';return esc(w+(t?' – '+t:(j.site?' – '+j.site:'')))})()}</b>${j.serial?` | מס״ד ${esc(j.serial)}`:''}${j.tag?` | מס׳ ציוד ${esc(j.tag)}`:''}</div>
+  <div class="subj">הנדון: <b>${(()=>{const t=subj.replace(/^[\s;]+|[\s;]+$/g,'');const w=j.kind==='field'?'עבודות בשטח':'שיפוץ';if(unitsOf(j).length>1)return esc(w+' – '+unitsOf(j).map((U,n)=>unitLabel(j,n)).join(' + '));return esc(w+(t?' – '+t:(j.site?' – '+j.site:'')))})()}</b>${!multi&&j.serial?` | מס״ד ${esc(j.serial)}`:''}${!multi&&j.tag?` | מס׳ ציוד ${esc(j.tag)}`:''}</div>
   <p style="margin:8px 0 2px">${j.kind==='field'?'בהמשך לבדיקת הציוד באתר,':'בהמשך לפירוק ובדיקת הציוד במעבדתנו,'} הרינו להגיש את הצעתנו לביצוע העבודות הבאות:</p>
   <table>${R.join('')}</table>
-  ${(()=>{const nt=unitsOf(j).map(U=>String((U.wo||{}).notes||'').trim()).filter(Boolean).join('\n');return nt?`<div style="margin-top:10px"><b>הערות:</b><div style="white-space:pre-line">${esc(nt)}</div></div>`:''})()}
+  ${(()=>{const nt=unitsOf(j).map((U,n)=>{const t=String((U.wo||{}).notes||'').trim();return t&&multi?'פריט '+(n+1)+': '+t:t}).filter(Boolean).join('\n');return nt?`<div style="margin-top:10px"><b>הערות:</b><div style="white-space:pre-line">${esc(nt)}</div></div>`:''})()}
   <div class="tot"><span>סה״כ:</span><span><b>${money(total)}</b> + מע״מ</span></div>
   <div class="terms">חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>אחריות: 6 חודשים על העבודה והחלקים שהוחלפו.<br>${String(q.lead||'').trim()?`זמן אספקה: ${esc(String(q.lead).trim())} ימי עבודה מקבלת הזמנה.<br>`:''}${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):'30 יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
   <div class="sig"><div>אישור הלקוח – שם</div><div>חתימה וחותמת</div><div>תאריך</div></div>
@@ -6884,6 +6910,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798204154"></script>
+<script type="module" src="fb.js?v=1798273220"></script>
 </body>
 </html>

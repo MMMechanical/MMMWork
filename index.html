@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 16:01</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 00:05</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5249,7 +5249,7 @@ function stageTimeline(j){
 
 /* ---------- work order form (paper form) ---------- */
 const WO_R=[['strip','פירוק לגורמים וניקיון'],['transport','הובלות','למפעל / לבית הלקוח, משאית מנוף'],['rewind','ליפוף מנוע'],['impreg','ייבוש סטטור כולל אימפרגנציה בלכה'],['shaft','בדיקת יושר ציר + ליטוש'],['balance','איזון דינמי למאיץ/עוגן'],
-  ['cable','החלפת כבל','קוו״ט x גידים, 2.5x4'],['shaftfill','מילוי וחריטת ציר המקום'],['bear1','החלפת מיסבים','דגם, למשל 6310-2Z/C3'],['bear2','החלפת מיסבים','דגם, למשל 6310-2Z/C3'],['housing','שיפוץ בית מיסב'],
+  ['cable','החלפת כבל','למשל 2.5x4'],['shaftfill','מילוי וחריטת ציר המקום'],['bear1','החלפת מיסבים','דגם, למשל 6310-2Z/C3'],['bear2','החלפת מיסבים','דגם, למשל 6310-2Z/C3'],['housing','שיפוץ בית מיסב'],
   ['bush','חריטות לפי צורך (תותבים/טבעות)'],['weld','שיחזור חלקים בריתוך/התזה']];
 const WO_L=[['ceramic','ציפוי חלקים בחומרים קרמיים'],['assembly','הרכבה מושלמת כולל בדיקות מכאניות וצבע'],['oring1','החלפת אורינג','קוטר x עובי, למשל 50x3'],['oring2','החלפת אורינג','קוטר x עובי, למשל 50x3'],['klinger','ייצור אטם קלינגרית'],
   ['oilseal1','החלפת מחזירי שמן','פנימי x חיצוני x רוחב, למשל 40x62x8'],['oilseal2','החלפת מחזירי שמן','פנימי x חיצוני x רוחב, למשל 40x62x8'],['mseal1','החלפת אטם מכני','דגם-קוטר, למשל MG1-60'],['mseal2','החלפת אטם מכני','דגם-קוטר, למשל MG1-60'],['sealhouse','שיפוץ בית אטם','כמות יח׳, כולל חריטה וכירסום'],['oil','החלפת שמן','סוג וכמות, למשל ISO VG 68 – 2 ליטר'],
@@ -7143,18 +7143,23 @@ if ('serviceWorker' in navigator) {
       t.textContent = 'יש גרסה חדשה – לחץ לרענון'; t.onclick = () => location.reload(); document.body.appendChild(t);
     }
   };
-  navigator.serviceWorker.addEventListener('message', e => { if (!e.data || e.data.type !== 'updated') return;
+  // only a page that is really newer than the open one counts: a slow network or a second server copy of the same version does not
+  const verOf = t => Number((String(t).match(/fb\.js\?v=(\d+)"/) || [])[1] || 0);
+  const mine = () => verOf((document.querySelector('script[src^="fb.js"]') || {}).outerHTML);
+  const isNewer = async get => { try { const r = await get(); return !!r && r.ok && !!mine() && verOf(await r.text()) > mine(); } catch (e) { return false; } };
+  navigator.serviceWorker.addEventListener('message', async e => { if (!e.data || e.data.type !== 'updated') return;
+    if (!await isNewer(() => caches.match(new URL('index.html', location.href).pathname))) return;
     let busy = true; try { busy = !!S.draft || performance.now() > 30000 || Date.now() - Number(sessionStorage.getItem('mmm_rl') || 0) < 600000; if (!busy) sessionStorage.setItem('mmm_rl', String(Date.now())); } catch (x) { busy = true; }
     if (busy) newVer(); else location.reload(); });
   // the app often stays open all day: look for a newer version every 10 minutes and when returning to the window
   let seen = '', last = 0;
   const look = async () => {
     if (Date.now() - last < 60000) return; last = Date.now();
-    try { const r = await fetch('index.html', { method: 'HEAD', cache: 'no-store' }), m = r.ok && r.headers.get('last-modified'); if (!m) return; if (seen && m !== seen) newVer(); seen = seen || m; } catch (e) {}
+    try { const r = await fetch('index.html', { method: 'HEAD', cache: 'no-store' }), m = r.ok && r.headers.get('last-modified'); if (!m) return; if (m === seen) return; if (seen && await isNewer(() => fetch('index.html', { cache: 'no-store' }))) newVer(); seen = m; } catch (e) {}
   };
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798293666"></script>
+<script type="module" src="fb.js?v=1798322718"></script>
 </body>
 </html>

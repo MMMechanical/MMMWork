@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 13:38</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 14:21</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1038,7 +1038,7 @@ function fullDoc(j){
     <table><tr><td class="k">לקוח</td><td style="font-weight:800;font-size:1.08em;color:#1d4ed8;-webkit-print-color-adjust:exact;print-color-adjust:exact">${esc(j.customer||'')}${j.site?` | אתר: ${esc(j.site)}`:''}</td><td class="k">מס׳ עבודה</td><td>${esc(j.no)}</td></tr>
     <tr><td class="k">סוג</td><td>${esc(KIND[j.kind]||'')}${logiTxt(j)?' | '+esc(logiTxt(j)):''}</td><td class="k">שלב נוכחי</td><td>${esc((ST[j.stage]||{}).label||'')}</td></tr>
     <tr><td class="k">איש קשר</td><td>${esc([j.contact,j.phone].filter(Boolean).join(' | '))}</td><td class="k">הזמנת לקוח</td><td>${j.hasOrder?esc(j.custRef||'יש'):'<b>ללא הזמנה</b>'}</td></tr>${(j.siteMgr||j.siteMgrPhone)?`<tr><td class="k">מנהל אתר</td><td colspan="3" style="font-weight:800;font-size:1.08em;color:#1d4ed8;-webkit-print-color-adjust:exact;print-color-adjust:exact">${esc([j.siteMgr,j.siteMgrPhone].filter(Boolean).join(' | '))}</td></tr>`:''}
-    <tr><td class="k">התקבל</td><td>${fmtD(j.received)}</td><td class="k">אחראי</td><td>${esc(j.assignee||'')}</td></tr>
+    <tr><td class="k">התקבל</td><td>${fmtD(j.received)}</td><td class="k">טכנאי</td><td>${esc(techsTxt(j))}</td></tr>
     <tr><td class="k">נבדק</td><td>${tdate('quote_prep')}</td><td class="k">נמסר</td><td>${dns.length?fmtD(dns[dns.length-1].date):''}</td></tr>${j.kind==='supply'&&j.tag?`<tr><td class="k">מס׳ ציוד / מיקום</td><td colspan="3">${bd(ISO(j.tag))}</td></tr>`:''}</table>${dns.length?`<div style="border:2px solid #C00000;color:#C00000;border-radius:6px;padding:6px 10px;margin:8px 0;font-weight:bold;-webkit-print-color-adjust:exact;print-color-adjust:exact">קיימת תעודת משלוח: ${dns.map(d=>esc(d.no)+(d.date?' ('+fmtD(d.date)+')':'')).join(', ')}</div>`:''}
     ${j.kind==='supply'?`${replDoc(j)}${j.fault?`<p><b>תיאור התקלה / הבקשה:</b> ${esc(j.fault)}</p>`:''}${j.jobNotes?`<div style="border:2px solid #C00000;border-radius:6px;padding:6px 10px;margin:8px 0;white-space:pre-wrap;-webkit-print-color-adjust:exact;print-color-adjust:exact"><b style="color:#C00000">הערות:</b> ${esc(j.jobNotes)}</div>`:''}<h2 class="sec">ציוד שסופק</h2>${sup.length?`<table><tr><th>פריט</th>${m?'<th>ספק</th>':''}<th style="width:60px">כמות</th>${m?'<th style="width:100px">עלות ליח׳</th>':''}</tr>${sup.map(i=>`<tr><td>${bd(i.desc)}</td>${m?`<td>${esc(i.supplier||'')}</td>`:''}<td>${num(i.qty)||1}</td>${m?`<td>${i.cost!==''&&i.cost!=null?(expCur(i)!=='ILS'?`<bdi dir="ltr">${fmtCur(num(i.cost),expCur(i))}</bdi><div style="font-size:11px;color:#666">= ${money(Math.round(num(i.cost)*entRate(i,expCur(i))*100)/100)} (${esc(rateNote(i,expCur(i)))})</div>`:money(i.cost)):''}</td>`:''}</tr>`).join('')}</table>`:'<p>לא נרשמו פריטים</p>'}${j.workDone||labor.length?`<h2 class="sec">התקנה ועבודה שבוצעה</h2>${j.workDone?`<p style="white-space:pre-wrap"><b>עבודה שבוצעה:</b> ${esc(j.workDone)}</p>`:''}${labor.length?`<h3>שעות עבודה (סה״כ ${sumHours(j)})</h3><table><tr><th>תאריך</th><th>שעות פעילות</th><th>טכנאי</th><th style="width:60px">שעות</th></tr>${labor.map(l=>`<tr><td>${fmtD(l.date)}</td><td>${l.start&&l.end?`<span dir="ltr">${esc(l.start)}–${esc(l.end)}</span>`:''}</td><td>${esc(l.tech||'')}</td><td>${esc(l.hours)}</td></tr>`).join('')}</table>`:''}`:''}`
       :`<h2 class="sec">בדיקה ועבודות</h2>${units}
@@ -1095,7 +1095,7 @@ function inspDoc(j){
     <table><tr><td class="k">לקוח</td><td>${esc(custLine(j))}</td><td class="k">מס׳ עבודה</td><td>${esc(j.no)}</td></tr>
     <tr><td class="k">איש קשר</td><td>${esc([j.contact,j.phone].filter(Boolean).join(' | '))}</td><td class="k">הזמנת לקוח</td><td>${esc(j.custRef||'')}</td></tr>${(j.siteMgr||j.siteMgrPhone)?`<tr><td class="k">מנהל אתר</td><td colspan="3">${esc([j.siteMgr,j.siteMgrPhone].filter(Boolean).join(' | '))}</td></tr>`:''}
     <tr><td class="k">התקבל</td><td>${fmtD(j.received)}</td><td class="k">דחיפות</td><td>${esc((URG[j.urgency]||{}).label||'')}</td></tr>
-    <tr><td class="k">בודק</td><td>${esc(j.assignee||(insp&&insp.by)||'')}</td><td class="k">תאריך בדיקה</td><td>${done?fmtD(done.t):''}</td></tr></table>
+    <tr><td class="k">בודק</td><td>${esc(j.inspBy||j.assignee||(insp&&insp.by)||'')}</td><td class="k">תאריך בדיקה</td><td>${done?fmtD(done.t):''}</td></tr></table>
     ${units}
     ${j.findings?`<h3>ממצאים ועבודה מומלצת</h3><p style="white-space:pre-wrap">${esc(j.findings)}</p>`:''}${j.recommended?`<h3>עבודה מומלצת</h3><p style="white-space:pre-wrap">${esc(j.recommended)}</p>`:''}
     ${photos?`<h3>תמונות מהבדיקה</h3><div class="ph">${photos}</div>`:''}
@@ -1184,17 +1184,27 @@ function ask(msg,ok,cancel){return new Promise(res=>{
   h.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target.closest('.askok'))done(true);else if(ev.target.closest('.askno')||ev.target===h)done(false)});
   document.addEventListener('keydown',kd,true);document.body.appendChild(h);h.querySelector('.askok').focus();
 })}
-function pickTech(j,title){return new Promise(res=>{
-  const W=(S.settings.team||[]).filter(t=>t.role==='worker').map(t=>t.name);
-  const cur=W.includes(j.assignee)?j.assignee:'';
-  const h=document.createElement('div');h.className='modal ask';
-  h.innerHTML=`<div class="box" role="alertdialog" aria-modal="true"><p style="font-size:17px;font-weight:600;margin:0 0 10px">${esc(title||'לאיזה טכנאי להעביר את העבודה?')}</p>
-    <select class="pt_s" style="width:100%;font-size:16px;padding:8px"><option value="">בחר טכנאי</option>${W.map(n=>`<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('')}</select>
-    <div class="foot"><button class="btn primary ptok">העבר לטכנאי</button><button class="btn ptno">ביטול</button></div></div>`;
+/* who does the work: nobody has to be chosen when a job is opened. Technicians are picked together with a date, or are written down by themselves when they do the work */
+function techsOf(j){return j?[...new Set([j.assignee,...((j.plan&&j.plan.techs)||[])].map(x=>String(x||'').trim()).filter(Boolean))]:[]}
+function techsTxt(j){return techsOf(j).join(', ')}
+function mineT(j){return techsOf(j).some(isMe)}
+function setTechs(j,L){L=[...new Set(L.filter(Boolean))];j.plan=j.plan||{};j.plan.techs=L;j.assignee=L[0]||''}
+function noTech(j){return !techsOf(j).length&&!!planD(j)&&['inspect','in_work','field'].includes(j.stage)}
+function techNames(j){return [...new Set([...(S.settings.team||[]).filter(t=>t.role==='worker'),...(S.settings.team||[]).filter(t=>t.role==='manager')].map(t=>t.name).concat(techsOf(j)))].filter(Boolean)}
+function techChips(j,attr){const T=techsOf(j);return techNames(j).map(n=>`<label><input type="checkbox" ${attr} value="${esc(n)}" ${T.includes(n)?'checked':''}>${esc(n)}</label>`).join('')}
+// whoever writes that he did the repair, or has hours in it, is written as the one who did it
+function regDoers(j,to){if(!['in_work','field'].includes(j.stage)||['intake','inspect','in_work','field'].includes(to))return;const T=techsOf(j),st=((j.stageLog||[]).filter(x=>['in_work','field'].includes(x.stage)).pop()||{}).t||'',add=[];
+  if(S.me.role==='worker'&&S.me.name&&!mineT(j))add.push(S.me.name);(j.labor||[]).forEach(l=>{const n=String(l.tech||'').trim();if(n&&num(l.hours)>0&&String(l.date||'')>=st.slice(0,10)&&!T.includes(n)&&!add.includes(n))add.push(n)});
+  if(add.length){setTechs(j,[...T,...add]);addHist(j,'נרשם כמבצע: '+add.join(', '))}}
+function pickTechs(j,title,ok,date){return new Promise(res=>{const h=document.createElement('div');h.className='modal ask';
+  h.innerHTML=`<div class="box" role="alertdialog" aria-modal="true"><p style="font-size:17px;font-weight:600;margin:0 0 10px">${esc(title)}</p>
+    ${date?`<div class="field" style="margin-bottom:10px"><label for="pt_d">תאריך לביצוע (לא חובה)</label><input id="pt_d" type="date" value="${esc(planD(j))}"></div>`:''}
+    <div class="field"><label>${date?'טכנאי אחד או יותר (לא חובה)':'אפשר לסמן כמה (לא חובה)'}</label><div class="kinds">${techChips(j,'class="pt_c"')}</div></div>
+    <div class="foot"><button class="btn primary ptok">${esc(ok)}</button><button class="btn ptno">ביטול</button></div></div>`;
   const done=v=>{h.remove();res(v)};
-  h.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target.closest('.ptok')){const v=h.querySelector('.pt_s').value;if(!v){h.querySelector('.pt_s').focus();return}done(v)}else if(ev.target.closest('.ptno')||ev.target===h)done(null)});
-  document.body.appendChild(h);
-})}
+  h.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target.closest('.ptok'))done({date:date?h.querySelector('#pt_d').value:planD(j),techs:[...h.querySelectorAll('.pt_c:checked')].map(x=>x.value)});else if(ev.target.closest('.ptno')||ev.target===h)done(null)});
+  document.body.appendChild(h)})}
+function applyPick(j,v){const a=techsTxt(j)+'|'+planD(j);setTechs(j,v.techs);j.plan.start=v.date||'';if(techsTxt(j)+'|'+planD(j)!==a&&(techsTxt(j)||planD(j)))addHist(j,'ביצוע: '+[planD(j)&&fmtD(planD(j)),techsTxt(j)].filter(Boolean).join(' | '))}
 function toast(msg){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3600)}
 function who(){return S.me.name||ROLES[S.me.role]||''}
 function showMoney(){return S.me.role!=='worker'}
@@ -1365,11 +1375,11 @@ function modelHay(j){return [j.equipType,j.maker,j.model,j.tag,j.serial,...(j.un
 function filtered(){
   const q=S.q.trim().toLowerCase();const nx=numExact(q);
   return S.jobs.filter(j=>{
-    if(S.me.role==='worker'&&(!['inspect','in_work','field'].includes(j.stage)||(j.assignee&&S.me.name&&!isMe(j.assignee))))return false;
+    if(S.me.role==='worker'&&(!['inspect','in_work','field'].includes(j.stage)||(techsOf(j).length&&S.me.name&&!mineT(j))))return false;
     if(S.fUrg&&effUrg(j)!==S.fUrg)return false;
     if(S.fKind&&j.kind!==S.fKind)return false;
-    if(S.fAs==='__none'&&j.assignee)return false;
-    if(S.fAs&&S.fAs!=='__none'&&j.assignee!==S.fAs)return false;
+    if(S.fAs==='__none'&&techsOf(j).length)return false;if(S.fStage&&S.fStage.notech&&!noTech(j)&&j.stage!=='intake')return false;
+    if(S.fAs&&S.fAs!=='__none'&&!techsOf(j).includes(S.fAs))return false;
     if(S.fLate&&!isLate(j))return false;
     if(S.fStage){if(S.fStage.supplyall&&!(j.kind==='supply'&&['supply','quote_prep','quote_sent'].includes(j.stage)))return false;if(S.fStage.shop&&!(ACTIVE.includes(j.stage)&&j.kind!=='field'&&j.kind!=='supply'))return false;if(S.fStage.stage&&j.stage!==S.fStage.stage)return false;if(S.fStage.stages&&!S.fStage.stages.includes(j.stage))return false;if(S.fStage.exec&&inspVisit(j))return false;if(S.fStage.insp&&j.stage==='field'&&!inspVisit(j))return false;if(S.fStage.dlv!=null&&!!(j.delivered||(j.dns||[]).length)!==S.fStage.dlv)return false;if(S.fStage.ord!=null&&!!(j.hasOrder||String(j.custRef||'').trim()||String((j.quote||{}).po||'').trim())!==S.fStage.ord)return false}
     if(q&&nx){if(!numToks(j).includes(nx))return false}else if(q){const hay=[numHay(j),j.customer,j.contact,modelHay(j),j.fault,j.custRef,j.quote&&j.quote.po,j.invoiceNo,j.site].join(' ').toLowerCase();if(!hay.includes(q))return false}
@@ -1382,10 +1392,10 @@ function myJobs(){
   const r=S.me.role;if(!r)return [];
   return S.jobs.filter(j=>{
     const o=ST[j.stage].role;if(!o)return false;
-    if(r==='manager')return o==='manager'||(o==='worker'&&!j.assignee);
-    if(r==='worker')return o==='worker'&&(!j.assignee||!S.me.name||isMe(j.assignee));
+    if(r==='manager')return o==='manager'||noTech(j);
+    if(r==='worker')return o==='worker'&&(!techsOf(j).length||!S.me.name||mineT(j));
     return o==='office'||(j.stage==='intake'&&!j.assignee);
-  }).sort((a,b)=>r==='worker'&&S.me.name?(isMe(b.assignee)-isMe(a.assignee))||sortJobs(a,b):sortJobs(a,b));
+  }).sort((a,b)=>r==='worker'&&S.me.name?(mineT(b)-mineT(a))||((isMe(b.inspBy)?1:0)-(isMe(a.inspBy)?1:0))||sortJobs(a,b):sortJobs(a,b));
 }
 function officePurch(){
   return S.purchases.filter(p=>{if(p.bcId||purchStale(p)||purchInvoiced(p))return false;
@@ -1467,7 +1477,7 @@ function renderHeader(){
 }
 function renderFilters(){
   const cur=S.fAs;
-  $('#fAs').innerHTML='<option value="">כל האחראים</option><option value="__none">לא משויך</option>'+(S.settings.team||[]).map(t=>`<option>${esc(t.name)}</option>`).join('');
+  $('#fAs').innerHTML='<option value="">כל הטכנאים</option><option value="__none">בלי טכנאי</option>'+(S.settings.team||[]).map(t=>`<option>${esc(t.name)}</option>`).join('');
   $('#fAs').value=cur;
   $('#jobFilters').classList.toggle('worker',S.me.role==='worker');
   $('#jobFilters').classList.toggle('hidden',['purch','inv','cust','mine','periodic','forms','sup','close','equip','maint','dash','amaint','leads','veh','imp','rprice','otask','led'].includes(S.view));
@@ -1475,11 +1485,11 @@ function renderFilters(){
 function renderAlerts(){
   if(S.me.role==='worker'||['purch','inv','cust','mine','periodic','forms','sup','close','equip','maint','dash','amaint','leads','rprice','otask','led'].includes(S.view)){$('#alerts').innerHTML='';return}
   const act=S.jobs.filter(j=>ACTIVE.includes(j.stage));
-  const crit=act.filter(j=>effUrg(j)==='critical').length,un=act.filter(j=>!j.assignee&&['inspect','in_work','field'].includes(j.stage)).length,late=act.filter(isLate).length;
+  const crit=act.filter(j=>effUrg(j)==='critical').length,un=act.filter(noTech).length,late=act.filter(isLate).length;
   let h='';
   if(crit)h+=`<button class="alert critical" data-a="crit">עבודה דחופה<b class="num">${crit}</b></button>`;
   if(late)h+=`<button class="alert warn" data-a="late">באיחור<b class="num">${late}</b></button>`;
-  if(un)h+=`<button class="alert info" data-a="un">ללא אחראי<b class="num">${un}</b></button>`;
+  if(un)h+=`<button class="alert info" data-a="un">יש תאריך ואין טכנאי<b class="num">${un}</b></button>`;
   const ncl=S.jobs.filter(j=>['closed','rejected'].includes(j.stage)).length;if(ncl&&S.view==='list')h+=`<button class="alert info" data-a="closed">עבודות שנסגרו<b class="num">${ncl}</b></button>`;
   $('#alerts').innerHTML=h;
 }
@@ -1495,7 +1505,7 @@ function inspected(j){return unitsOf(j).some(U=>{const w=U.wo||{};return Object.
 function nextLbl(j){const c=closeChecks(j);return !c.price?', שלח למשרד להצעת מחיר':!c.order?', ממתין להזמנת לקוח':', העבר לסגירה'}
 async function needDn(j){if(dnList(j).length)return true;const r=await ask(j.kind==='field'?'לא נרשם דוח שירות או תעודת משלוח לעבודה. להפיק דוח שירות עכשיו (עם חתימת הלקוח), או לרשום תעודה קיימת?':'לא נרשמה תעודת משלוח. לרשום או להפיק תעודה עכשיו?',j.kind==='field'?'הפק דוח שירות':'רשום תעודה','המשך בלי');if(r){j.kind==='field'?openSign(null):openExtDn();return false}return true}
 function delivTarget(j){j.delivered=j.delivered||today();setTimeout(()=>closeSupplyPurch(j),50);const c=closeChecks(j);return quotedOk(j)?(c.order?'invoice':'quote_sent'):'quote_prep'}
-function fieldTarget(j){const c=closeChecks(j);if(j.urgency==='critical'||logiOn(j,'noQuote'))return String(j.assignee||'').trim()?'field':'intake';if(c.order)return String(j.assignee||'').trim()?'field':'quote_sent';if(quotedOk(j))return 'quote_sent';return inspected(j)?'quote_prep':(String(j.assignee||'').trim()?'field':'intake')}
+function fieldTarget(j){const c=closeChecks(j);if(j.urgency==='critical'||logiOn(j,'noQuote')||c.order)return 'field';if(quotedOk(j))return 'quote_sent';return inspected(j)?'quote_prep':(techsOf(j).length?'field':'intake')}
 function quotedOk(j){const q=j.quote||{};return closeChecks(j).price||!!(q.sentAt||q.approvedAt)}
 function closeChecks(j){const q=j.quote||{};return {price:!!String(q.extNo||'').trim(),order:!!(j.hasOrder||String(j.custRef||'').trim()||String(q.po||'').trim()),dn:dnList(j).length>0,inv:!!String(j.invoiceNo||'').trim()}}
 function checksLine(j){const c=closeChecks(j);const it=(ok,l)=>`<span class="ck ${ok?'ok':'no'}">${ok?'✓':'✗'} ${l}</span>`;const qf=['field','shop'].includes(j.kind)&&!j.noQuoteFirst&&!logiOn(j,'noQuote');const insp=qf&&(inspected(j)||['quote_prep','quote_sent','approval','in_work','ready','post_quote','invoice','closed'].includes(j.stage)||c.price);return (qf?it(insp,'בדיקה'):'')+it(c.price,'הצעת מחיר')+it(c.order,'הזמנה')+it(c.dn,'תעודה')+it(c.inv,'חשבונית')+qmPill(j)}
@@ -1516,25 +1526,25 @@ function homeHead(n){const hr=new Date().getHours();const g=hr<12?'בוקר טו
   const d=new Date().toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'});
   const sub=S.me.role==='worker'?(n?`${n} עבודות אצלך`:'אין עבודות שממתינות לך כרגע'):S.me.role==='manager'?(n?`${n} דברים מחכים להחלטה שלך.`:'אין כרגע דברים שמחכים לך.'):(n?`עבודות שממתינות לטיפולך: ${n}`:'אין עבודות שממתינות לך כרגע.');
   return `<div class="homehead"><div><h2 class="hello">${g}, ${esc(nm)}</h2><span class="note">${esc(d)}. ${sub}</span></div><div class="avatar" aria-hidden="true">${esc(String(nm).trim().charAt(0))}</div></div>`}
-function mgrKpis(act){const crit=act.filter(j=>effUrg(j)==='critical').length;const na=act.filter(j=>(['inspect','in_work','field'].includes(j.stage)&&!j.assignee)||j.stage==='intake').length;
+function mgrKpis(act){const crit=act.filter(j=>effUrg(j)==='critical').length;const na=act.filter(j=>noTech(j)||j.stage==='intake').length;
   const stuck=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&!j.perOnly).filter(j=>{const d=stAgeDays(j);return d!=null&&d>=14}).length;const inv=act.filter(j=>j.stage==='invoice').length;
   const t=(go,cls,l,n,sub,ic)=>`<button class="kpi ktone ${n?cls:''}" data-kpi="${go}"><div class="kl">${l}<span class="kic" aria-hidden="true">${ic}</span></div><div class="kv num">${n}</div><div class="ks">${sub}</div></button>`;
   return `<div class="kpis k4">${t('crit','kred','עבודה דחופה',crit,'דורשות טיפול מיידי','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>')}
-  ${t('st:unassigned','kamb','ממתינות לשיבוץ',na,'עבודות חדשות או בלי טכנאי','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M22 11h-6"/></svg>')}
+  ${t('st:unassigned','kamb','ממתינות לשיבוץ',na,'עבודות חדשות, או עם תאריך ובלי טכנאי','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M22 11h-6"/></svg>')}
   ${t('dash','kamb','תקועות מעבר לזמן',stuck,'14 ימים ומעלה באותו שלב','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>')}
   ${t('close','kgrn','מוכנות לחשבונית',inv,'אצל המשרד','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>')}</div>${bldCard()?`<div class="owners">${bldCard()}</div>`:''}`}
 const HOME_GR=[['קבלה',['intake']],['פירוק ובדיקה',['inspect','field']],['הצעת מחיר',['quote_prep']],['אצל לקוח',['quote_sent']],['אישור ושיבוץ',['approval']],['בעבודה',['in_work']],['משלוח',['ready','supply']],['חשבונית',['post_quote','invoice']]];
 function mgrGrid(mine){S.mgrF=S.mgrF||'';const st=[...new Set(mine.map(j=>j.stage))];const L=S.mgrF?mine.filter(j=>j.stage===S.mgrF):mine;
   const act=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&!j.perOnly);const gc=HOME_GR.map(([l,ss])=>[l,ss,act.filter(j=>ss.includes(j.stage)).length]);const gm=Math.max(1,...gc.map(x=>x[2]));
-  const techs=(S.settings.team||[]).filter(t=>t.role==='worker');const load=techs.map(t=>[t.name,act.filter(j=>j.assignee===t.name&&['inspect','in_work','field'].includes(j.stage)).length]);
+  const techs=(S.settings.team||[]).filter(t=>t.role==='worker');const load=techs.map(t=>[t.name,act.filter(j=>techsOf(j).includes(t.name)&&['inspect','in_work','field'].includes(j.stage)).length]);
   const row=j=>{const eu=effUrg(j);const a=stAgeDays(j);return `<div class="wrow"><span class="wno num">${esc(j.no)}</span><div class="wc"><b>${esc(custLine(j))}</b><span class="note">${esc(eqLine(j)||KIND[j.kind]||'')}</span></div>
-    <span class="pill ${eu}">${eu==='normal'?'רגיל':esc(URG[eu].label)}</span><span class="wst">${esc(ST[j.stage].label)}${!j.assignee&&['inspect','in_work','field'].includes(j.stage)?' | חסר טכנאי':''}</span><span class="note num">${a==null?'':a===0?'היום':a===1?'יום':a+' ימים'}</span>
+    <span class="pill ${eu}">${eu==='normal'?'רגיל':esc(URG[eu].label)}</span><span class="wst">${esc(ST[j.stage].label)}${noTech(j)?' | חסר טכנאי':''}</span><span class="note num">${a==null?'':a===0?'היום':a===1?'יום':a+' ימים'}</span>
     <button class="btn small primary" data-open="${esc(j.id)}" data-opentab="${stageTab(j)}">${esc(ctaFor(j)||'פתח')}</button></div>`};
   return `<div class="mgrid"><section class="dcard"><div class="dch"><h3>מחכה לך</h3><div class="segs"><button class="seg ${!S.mgrF?'on':''}" data-mgrf="">הכל ${mine.length}</button>${st.map(x=>`<button class="seg ${S.mgrF===x?'on':''}" data-mgrf="${x}">${esc(ST[x].label)} ${mine.filter(j=>j.stage===x).length}</button>`).join('')}</div></div>
     ${L.length?L.map(row).join(''):'<p class="note">אין דברים שמחכים לך כרגע.</p>'}</section>
   <div class="mside"><section class="dcard"><h3>איפה העבודות עכשיו</h3>${gc.map(([l,ss,n])=>`<button class="hbar hbtn" data-kpi="${ss.length===1?'st:'+ss[0]:ss.includes('in_work')?'st:exec':'st:'+ss[0]}"><span>${l}</span><span class="tr"><span class="fl" style="display:block;width:${Math.round(n/gm*100)}%"></span></span><span class="vl num">${n}</span></button>`).join('')}<p style="margin:8px 0 0"><button class="linkbtn" data-view="board">ללוח העבודה המלא</button></p></section>
   ${techs.length?`<section class="dcard"><h3>עומס טכנאים</h3>${load.map(([n,c])=>`<div class="tload"><span class="avatar sm" aria-hidden="true">${esc(String(n).charAt(0))}</span><span>${esc(n)}</span><span class="dots" aria-label="${c} עבודות פתוחות">${[...Array(Math.max(4,Math.min(8,c)))].map((_,i)=>`<i class="${i<c?(c>=5?'hi':'on'):''}"></i>`).join('')}</span><b class="num">${c}</b></div>`).join('')}<p class="note" style="margin:6px 0 0">עבודות פתוחות בפירוק, בעבודה ובשטח</p></section>`:''}</div></div>`}
-function workerSoon(){return S.jobs.filter(j=>(['intake','approval','supply'].includes(j.stage)||(['quote_prep','quote_sent'].includes(j.stage)&&(closeChecks(j).order||logiOn(j,'noQuote'))))&&j.assignee&&(!S.me.name||isMe(j.assignee))&&!j.delivered&&!dnList(j).length&&!(j.stageLog||[]).some(l=>['in_work','ready','field'].includes(l.stage))).sort(sortJobs)}
+function workerSoon(){return S.jobs.filter(j=>(['intake','approval','supply'].includes(j.stage)||(['quote_prep','quote_sent'].includes(j.stage)&&(closeChecks(j).order||logiOn(j,'noQuote'))))&&techsOf(j).length&&(!S.me.name||mineT(j))&&!j.delivered&&!dnList(j).length&&!(j.stageLog||[]).some(l=>['in_work','ready','field'].includes(l.stage))).sort(sortJobs)}
 function fieldLinks(j){if(j.kind!=='field'&&!j.siteAddress)return '';const ad=String(j.siteAddress||(custOf(j)||{}).address||'').trim();const ph=String(j.siteMgrPhone||j.phone||'').replace(/[^\d+]/g,'');if(!ad&&!ph)return '';
   return `<div class="flinks" style="display:flex;gap:8px;margin:6px 0">${ad?`<a class="btn small" href="https://waze.com/ul?q=${encodeURIComponent(ad)}&navigate=yes" target="_blank" rel="noopener">🧭 ניווט</a>`:''}${ph?`<a class="btn small" href="tel:${esc(ph)}">📞 חייג${j.siteMgr||j.contact?' ל'+esc(j.siteMgr||j.contact):''}</a>`:''}</div>`}
 function techCard(j){const eu=effUrg(j);const c=ctaFor(j)||'פתח';const td=todoNow(j);const pd=(j.plan&&j.plan.start)||'';
@@ -1548,8 +1558,8 @@ function eqSpecLine(j){
   const U=[j].concat(j.units||[]);return U.map(u=>[u.maker&&!eqLine(j).includes(u.maker)?u.maker:'',u.model&&!eqLine(j).includes(u.model)?u.model:'',u.kw?(/^[\d.]+$/.test(String(u.kw).trim())?u.kw+'kW':u.kw):'',u.rpm?u.rpm+' סל״ד':'',u.serial?'מס״ד '+u.serial:''].filter(Boolean).map(x=>'\u2068'+x+'\u2069').join(' | ')).filter(Boolean).join(' • ')}
 function taskRow(j){
   const c=ctaFor(j)||'פתח';const eu=effUrg(j);const u=eu!=='normal'?`<span class="pill ${eu}">${URG[eu].label}</span> `:'';
-  const tags=[!j.assignee&&['inspect','in_work','field'].includes(j.stage)&&S.me.role!=='worker'?'<span class="pill late">⚠ חסר טכנאי</span>':'',j.delivered&&['quote_prep','quote_sent'].includes(j.stage)?'<span class="pill ok">כבר סופק ללקוח</span>':'',S.me.role!=='worker'?checksLine(j):'',j.extraWork&&String(j.extraWork).trim()&&S.me.role!=='worker'?'<span class="pill late">עבודה נוספת</span>':''].join('');
-  return `<div class="formrow trow u-${esc(effUrg(j))}"><div>${u}<b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(eqLine(j)||KIND[j.kind]||'')}${tagLine(j)?` | <b>מיקום: ${bd(tagLine(j))}</b>`:''} | ${esc(ST[j.stage].label)}${j.assignee?' | '+esc(j.assignee):''}${j.received?' | התקבלה '+esc(fmtD(j.received)):''}</div>${['quote_prep','quote_sent'].includes(j.stage)&&eqSpecLine(j)?`<div class="eqspec">${esc(eqSpecLine(j))}</div>`:''}${tags?`<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">${tags}</div>`:''}</div>
+  const tags=[noTech(j)&&S.me.role!=='worker'?'<span class="pill late">⚠ חסר טכנאי</span>':'',j.delivered&&['quote_prep','quote_sent'].includes(j.stage)?'<span class="pill ok">כבר סופק ללקוח</span>':'',S.me.role!=='worker'?checksLine(j):'',j.extraWork&&String(j.extraWork).trim()&&S.me.role!=='worker'?'<span class="pill late">עבודה נוספת</span>':''].join('');
+  return `<div class="formrow trow u-${esc(effUrg(j))}"><div>${u}<b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(eqLine(j)||KIND[j.kind]||'')}${tagLine(j)?` | <b>מיקום: ${bd(tagLine(j))}</b>`:''} | ${esc(ST[j.stage].label)}${techsOf(j).length?' | '+esc(techsTxt(j)):''}${j.received?' | התקבלה '+esc(fmtD(j.received)):''}</div>${['quote_prep','quote_sent'].includes(j.stage)&&eqSpecLine(j)?`<div class="eqspec">${esc(eqSpecLine(j))}</div>`:''}${tags?`<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">${tags}</div>`:''}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small primary" data-open="${esc(j.id)}" data-opentab="${stageTab(j)}">${esc(c)}</button>${j.stage==='quote_sent'&&S.me.role!=='worker'?`<button class="btn small" data-jcancel="${esc(j.id)}">העבודה בוטלה</button>`:''}</div></div>`;
 }
 async function cancelJob(id){const j0=S.jobs.find(x=>x.id===id);if(!j0)return;
@@ -1560,7 +1570,7 @@ async function cancelJob(id){const j0=S.jobs.find(x=>x.id===id);if(!j0)return;
   if(cp)op.forEach(p0=>{const p=clone(p0);p.status='cancelled';p.notes=[p.notes,'בוטל: העבודה '+j0.no+' בוטלה'].filter(Boolean).join(' | ');savePurchase(p)});
   toast('עבודה '+j0.no+' בוטלה ונסגרה');renderMain()}
 function card(j,showStage,cta){
-  const as=j.assignee?`<span class="pill">${esc(j.assignee)}</span>`:'<span class="pill none">לא משויך</span>';
+  const as=techsOf(j).length?`<span class="pill">${esc(techsTxt(j))}</span>`:'';
   const u=effUrg(j)!=='normal'?`<span class="pill ${effUrg(j)}">${URG[effUrg(j)].label}</span>`:'';
   const due='';
   const own=ST[j.stage].role?`<span class="owner r-${ST[j.stage].role}">${showStage?esc(ST[j.stage].label)+' | ':''}אצל ${ROLES[ST[j.stage].role]}</span>`:'';
@@ -1570,7 +1580,7 @@ function card(j,showStage,cta){
     <span class="no">${esc(j.no)}</span>
     <span class="cust">${esc(j.customer||'לקוח לא צוין')}</span>${j.site?`<span class="eq" style="color:var(--ink);font-weight:600">אתר: ${esc(j.site)}</span>`:''}
     <span class="eq">${esc(eqLine(j)||KIND[j.kind]||'')}</span>
-    <span class="row">${u}${as}${due}${j.sentToOffice&&j.stage==='quote_prep'&&!sumQuote(j)?'<span class="pill ok">מחכה להצעה</span>':''}${!j.assignee&&['inspect','in_work','field'].includes(j.stage)&&S.me.role!=='worker'?'<span class="pill late">⚠ חסר טכנאי</span>':''}${S.me.role!=='worker'&&ACTIVE.includes(j.stage)?checksLine(j):''}${logiPills(j)}${j.extraWork&&String(j.extraWork).trim()&&S.me.role!=='worker'?'<span class="pill late">עבודה נוספת</span>':''}${['approval','in_work'].includes(j.stage)?partsPill(j):''}</span>${own}${c?`<span class="cta">${esc(c)} ←</span>`:''}
+    <span class="row">${u}${as}${due}${j.sentToOffice&&j.stage==='quote_prep'&&!sumQuote(j)?'<span class="pill ok">מחכה להצעה</span>':''}${noTech(j)&&S.me.role!=='worker'?'<span class="pill late">⚠ חסר טכנאי</span>':''}${S.me.role!=='worker'&&ACTIVE.includes(j.stage)?checksLine(j):''}${logiPills(j)}${j.extraWork&&String(j.extraWork).trim()&&S.me.role!=='worker'?'<span class="pill late">עבודה נוספת</span>':''}${['approval','in_work'].includes(j.stage)?partsPill(j):''}</span>${own}${c?`<span class="cta">${esc(c)} ←</span>`:''}
   </button>`;
 }
 function purchTable(list,withJob=true){
@@ -2178,7 +2188,7 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
       const cnt=st=>act.filter(j=>st.includes(j.stage)).length;const EXEC=['in_work','ready','supply','field'];
       const K_IN=['התקבלו (לשיוך)',cnt(['intake']),'st:intake','r-manager'],K_INS=['בבדיקה',act.filter(j=>j.stage==='inspect'||inspVisit(j)).length,'st:inspect','r-worker'],K_Q=['להצעת מחיר',cnt(['quote_prep']),'st:quote_prep','r-office'],K_W=['ממתינות להזמנת לקוח',cnt(['quote_sent']),'st:quote_sent','r-office'],
         K_EX=['בביצוע (שיפוץ, שטח ואספקה)',act.filter(j=>EXEC.includes(j.stage)&&!inspVisit(j)).length,'st:exec','r-worker'],K_CL=['לסגירה',cnt(['invoice']),'st:invoice','r-manager'],
-        PER=['התראות לשיפוץ תקופתי',perDue().length,'periodic','r-office'],K_NA=['ללא טכנאי',act.filter(j=>['inspect','in_work','field'].includes(j.stage)&&!j.assignee).length,'st:unassigned','r-manager'],K_CR=['עבודה דחופה',act.filter(j=>effUrg(j)==='critical').length,'crit','r-manager'];
+        PER=['התראות לשיפוץ תקופתי',perDue().length,'periodic','r-office'],K_NA=['יש תאריך ואין טכנאי',act.filter(noTech).length,'st:unassigned','r-manager'],K_CR=['עבודה דחופה',act.filter(j=>effUrg(j)==='critical').length,'crit','r-manager'];
       const dlv=j=>!!(j.delivered||(j.dns||[]).length);const K_QA=['הצעות מחיר – לפני ביצוע',act.filter(j=>j.stage==='quote_prep'&&!dlv(j)).length,'st:qbefore','r-office'],K_QB=['הצעות מחיר – אחרי ביצוע/אספקה',act.filter(j=>j.stage==='quote_prep'&&dlv(j)).length,'st:qafter','r-office'];
       const card=([t,n,go,c])=>`<button class="ocard ${n&&go==='crit'?'crit':c}" data-kpi="${go}" style="cursor:pointer;text-align:start;font:inherit;color:inherit"><span>${t}</span><b class="num">${n}</b></button>`;
       if(S.me.role==='office'){K_QA[0]='הצעות מחיר – לפני ביצוע עבודה';K_QB[0]='הצעות מחיר – אחרי ביצוע עבודה';K_EX[0]='בביצוע';
@@ -2195,18 +2205,18 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
       const gA=mine.filter(j=>isQ(j)&&!dl(j)),gB=mine.filter(j=>isQ(j)&&dl(j)),gW=mine.filter(j=>j.stage==='quote_sent'&&!dl(j)),gW2=mine.filter(j=>j.stage==='quote_sent'&&dl(j)),gS=mine.filter(j=>j.stage==='supply'),gR=mine.filter(j=>j.stage==='ready'),gI=mine.filter(j=>j.stage==='intake'),gC=mine.filter(j=>!isQ(j)&&!['quote_sent','supply','ready','intake'].includes(j.stage));
       S.gOpen=S.gOpen||{};const byCust=(k,arr)=>{const m=new Map();arr.forEach(j=>{const c=String(j.customer||'').trim()||'ללא לקוח';if(!m.has(c))m.set(c,[]);m.get(c).push(j)});return [...m.entries()].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'he')).map(([c,js])=>{const gk=k+':'+c;return `<details class="gfold cfold" data-gk="${esc(gk)}" ${S.gOpen[gk]?'open':''}><summary><h3>${esc(c)}<span class="num">${js.length}</span></h3><span class="gfold-hint">${S.gOpen[gk]?'סגור ▲':'פתח ▼'}</span></summary><div class="formlist">${js.map(taskRow).join('')}</div></details>`}).join('')};
       const grp=(k,t,n,arr,cust)=>arr.length?`<details class="group gfold" data-gk="${k}" ${S.gOpen[k]?'open':''}><summary><h2>${t}<span class="num">${arr.length}</span></h2><span class="gfold-hint">${S.gOpen[k]?'סגור ▲':'פתח ▼'}</span></summary>${n?`<p class="note">${n}</p>`:''}${cust?byCust(k,arr):`<div class="formlist">${arr.map(taskRow).join('')}</div>`}</details>`:'';
-      h+=quoteStaleHtml();h+=grp('qa','הצעת מחיר','ממתינות להצעה ולאישור הלקוח לפני ביצוע.',gA)+grp('qb','הצעות מחיר – העבודה כבר בוצעה / סופקה','הציוד כבר אצל הלקוח. צריך להוציא הצעה ולקבל הזמנה כדי לסגור.',gB)+grp('wa','ממתין להזמנת לקוח','ההצעה נשלחה. כשמגיעה הזמנה, לוחצים "רשום הזמנת לקוח", והעבודה עוברת לביצוע.',gW,true)+grp('wb','ממתין להזמנת לקוח – אחרי ביצוע עבודה','הציוד כבר אצל הלקוח. כשמגיעה הזמנה, העבודה עוברת לסגירה.',gW2,true)+grp('sup','אספקה ללקוח – אחרי הזמנת לקוח','הלקוח אישר. מזמינים את הציוד מהספק, וכשהוא מגיע – מוסרים ללקוח ורושמים תעודת משלוח.',gS,true)+grp('rdy','מוכן למשלוח','העבודה הסתיימה. מתאמים משלוח ורושמים תעודה.',gR)+grp('itk','ממתינות לשיוך טכנאי','עבודות שנרשמו ועוד לא שויכו לטכנאי.',gI)+grp('oth','משימות נוספות','',gC)}
+      h+=quoteStaleHtml();h+=grp('qa','הצעת מחיר','ממתינות להצעה ולאישור הלקוח לפני ביצוע.',gA)+grp('qb','הצעות מחיר – העבודה כבר בוצעה / סופקה','הציוד כבר אצל הלקוח. צריך להוציא הצעה ולקבל הזמנה כדי לסגור.',gB)+grp('wa','ממתין להזמנת לקוח','ההצעה נשלחה. כשמגיעה הזמנה, לוחצים "רשום הזמנת לקוח", והעבודה עוברת לביצוע.',gW,true)+grp('wb','ממתין להזמנת לקוח – אחרי ביצוע עבודה','הציוד כבר אצל הלקוח. כשמגיעה הזמנה, העבודה עוברת לסגירה.',gW2,true)+grp('sup','אספקה ללקוח – אחרי הזמנת לקוח','הלקוח אישר. מזמינים את הציוד מהספק, וכשהוא מגיע – מוסרים ללקוח ורושמים תעודת משלוח.',gS,true)+grp('rdy','מוכן למשלוח','העבודה הסתיימה. מתאמים משלוח ורושמים תעודה.',gR)+grp('itk','ממתינות לשיבוץ','עבודות שנרשמו ועוד לא נקבעו להן תאריך וטכנאי.',gI)+grp('oth','משימות נוספות','',gC)}
     else if(S.me.role==='manager')h+=mgrGrid(mine);
     else if(S.me.role==='worker'){const hot=mine.filter(j=>effUrg(j)==='critical'),hotS=workerSoon().filter(j=>effUrg(j)==='critical'),rest=mine.filter(j=>effUrg(j)!=='critical');
       if(hot.length||hotS.length)h+=`<section class="group urgsec"><h2>עבודה דחופה<span class="num">${hot.length+hotS.length}</span></h2>${hot.length?`<div class="tcards">${hot.map(techCard).join('')}</div>`:''}${hotS.length?`${hot.length?'':''}<div class="cards">${hotS.map(j=>card(j,true,false)).join('')}</div><p class="note">${hotS.length===1?'העבודה עוד לא נשלחה לביצוע (ממתינה לציוד או לשיבוץ).':'חלק מהעבודות עוד לא נשלחו לביצוע.'}</p>`:''}</section>`;
-      {const pd=j=>(j.plan&&j.plan.start)||'',tdy=locISO(),free=rest.filter(j=>!String(j.assignee||'').trim()),own=rest.filter(j=>String(j.assignee||'').trim()),rT=own.filter(j=>pd(j)&&pd(j)<=tdy).sort((a,b)=>pd(a).localeCompare(pd(b))),rF=own.filter(j=>pd(j)>tdy).sort((a,b)=>pd(a).localeCompare(pd(b))),rN=own.filter(j=>!pd(j));
+      {const pd=j=>(j.plan&&j.plan.start)||'',tdy=locISO(),free=rest.filter(j=>!techsOf(j).length),own=rest.filter(j=>techsOf(j).length),rT=own.filter(j=>pd(j)&&pd(j)<=tdy).sort((a,b)=>pd(a).localeCompare(pd(b))),rF=own.filter(j=>pd(j)>tdy).sort((a,b)=>pd(a).localeCompare(pd(b))),rN=own.filter(j=>!pd(j));
       if(!rT.length)h+=`<section class="group todaysec"><h2>להיום</h2><p class="note">לא נקבעו לך עבודות להיום.${rN.length?' אפשר להמשיך בעבודות שלך למטה.':''}</p></section>`;
       if(rT.length)h+=`<section class="group todaysec"><h2>להיום<span class="num">${rT.length}</span></h2><p class="note">עבודות שהמנהל קבע לביצוע היום${rT.some(j=>pd(j)<tdy)?' (או שהתאריך שלהן כבר עבר)':''}.</p><div class="tcards">${rT.map(techCard).join('')}</div></section>`;
       if(rN.length)h+=`<section class="group"><h2>העבודות שלי<span class="num">${rN.length}</span></h2><div class="tcards">${rN.map(techCard).join('')}</div></section>`;
       if(rF.length)h+=`<section class="group"><h2>מתוכננות לימים הבאים<span class="num">${rF.length}</span></h2><div class="tcards">${rF.map(techCard).join('')}</div></section>`;
-      if(free.length)h+=`<section class="group"><h2>עבודות פנויות – לא משויכות לאף טכנאי<span class="num">${free.length}</span></h2><p class="note">כל טכנאי יכול לקחת אותן. מי שפותח עבודה ומתחיל לעבוד – היא משויכת אליו.</p><div class="tcards">${free.sort((a,b)=>(pd(a)||'9').localeCompare(pd(b)||'9')||sortJobs(a,b)).map(techCard).join('')}</div></section>`;
+      if(free.length)h+=`<section class="group"><h2>עבודות פנויות<span class="num">${free.length}</span></h2><p class="note">כל טכנאי יכול לעבוד עליהן. מי שעושה את השיפוץ נרשם לבד כמבצע.</p><div class="tcards">${free.sort((a,b)=>(pd(a)||'9').localeCompare(pd(b)||'9')||sortJobs(a,b)).map(techCard).join('')}</div></section>`;
       const pool=S.jobs.filter(j=>j.stage==='intake'&&j.kind==='shop'&&!String(j.assignee||'').trim()&&cm(j)).sort(sortJobs);
-      if(pool.length)h+=`<section class="group"><h2>ממתינות לפירוק ובדיקה<span class="num">${pool.length}</span></h2><p class="note">עבודות שהגיעו לסדנה ועדיין אין להן טכנאי. לחיצה על "התחל פירוק ובדיקה" משייכת את העבודה אליך.</p><div class="formlist">${pool.map(j=>`<div class="formrow trow"><div><b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(eqLine(j)||KIND[j.kind]||'')}${j.received?' | התקבלה '+esc(fmtD(j.received)):''}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small primary" data-wtake="${esc(j.id)}">התחל פירוק ובדיקה</button><button class="btn small" data-open="${esc(j.id)}">פתח</button></div></div>`).join('')}</div></section>`;
+      if(pool.length)h+=`<section class="group"><h2>ממתינות לפירוק ובדיקה<span class="num">${pool.length}</span></h2><p class="note">עבודות שהגיעו לסדנה ועוד לא התחילו לבדוק אותן.</p><div class="formlist">${pool.map(j=>`<div class="formrow trow"><div><b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(eqLine(j)||KIND[j.kind]||'')}${j.received?' | התקבלה '+esc(fmtD(j.received)):''}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small primary" data-wtake="${esc(j.id)}">התחל פירוק ובדיקה</button><button class="btn small" data-open="${esc(j.id)}">פתח</button></div></div>`).join('')}</div></section>`;
       if(!rest.length&&!hot.length&&!hotS.length&&!pool.length)h+='<div class="callout"><h2>אין עבודות שממתינות לך כרגע</h2></div>'}}
     else h+=mine.length?`<section class="group"><h2>מה צריך לעשות עכשיו<span class="num">${mine.length}</span></h2><div class="formlist">${mine.map(taskRow).join('')}</div></section>`:'';
     if(S.me.role==='worker'){const soon=workerSoon().filter(j=>effUrg(j)!=='critical');
@@ -2271,7 +2281,7 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
   main.innerHTML=`${fl?`<div class="alerts"><button class="alert info" data-view="mine">↩ חזרה ל״המשימות שלי״</button><button class="alert info" data-clearstage>הצג את כל העבודות ✕</button></div>`:''}<div class="tablewrap"><table><thead><tr>${sh('no','מס׳')}${sh('cust','לקוח')}${m?'<th>טופס</th>':''}<th>ציוד</th><th>סוג</th>${sh('urg','דחיפות')}<th>אחראי</th><th>שלב</th>${m?'<th>הצעה</th>':''}${sh('dlv','סופק')}${sh('received','התקבל')}${sh('inv','חשבונית')}</tr></thead><tbody>
   ${list.map(j=>`<tr data-open="${esc(j.id)}"><td class="num"><b>${esc(j.no)}</b></td><td>${esc(custLine(j))}</td>${m?`<td><button class="btn small" data-inspdoc="${esc(j.id)}">${j.kind==='supply'?'טופס אספקה':'טופס בדיקה'}</button></td>`:''}<td>${esc(eqLine(j))}</td><td>${esc(KIND[j.kind]||'')}</td>
     <td>${j.urgency&&j.urgency!=='normal'?`<span class="pill ${effUrg(j)==='normal'?'none':j.urgency}">${URG[j.urgency].label}${effUrg(j)==='normal'?' (סופק)':''}</span>`:'רגיל'}</td>
-    <td>${esc(j.assignee||'')}</td><td>${esc(j.perOnly?'מעקב תקופתי בלבד':ST[j.stage].label)}</td>${m?`<td class="num">${sumQuote(j)?money(sumQuote(j)):''}${String((j.quote||{}).extNo||'').trim()?`<div class="note" style="font-size:12px">הצעה ${esc(ISO(j.quote.extNo))}</div>`:qnOk(j,'q')?`<div><button class="btn small qn" data-qn="q:${esc(j.id)}">+ מס׳ הצעה</button></div>`:''}</td>`:''}<td>${dnList(j).length?`<span class="pill ok">✓ סופק</span><div class="note" style="font-size:12px">${dnList(j).map(d=>esc(d.no)).join(', ')}${dnList(j)[0].date?' | '+fmtD(dnList(j)[dnList(j).length-1].date):''}</div>`:qnOk(j,'dn')?`<button class="btn small qn" data-qn="dn:${esc(j.id)}">+ תעודת משלוח</button>`:'<span class="note">–</span>'}</td><td class="num">${fmtD(j.received)}</td>
+    <td>${esc(techsTxt(j))}</td><td>${esc(j.perOnly?'מעקב תקופתי בלבד':ST[j.stage].label)}</td>${m?`<td class="num">${sumQuote(j)?money(sumQuote(j)):''}${String((j.quote||{}).extNo||'').trim()?`<div class="note" style="font-size:12px">הצעה ${esc(ISO(j.quote.extNo))}</div>`:qnOk(j,'q')?`<div><button class="btn small qn" data-qn="q:${esc(j.id)}">+ מס׳ הצעה</button></div>`:''}</td>`:''}<td>${dnList(j).length?`<span class="pill ok">✓ סופק</span><div class="note" style="font-size:12px">${dnList(j).map(d=>esc(d.no)).join(', ')}${dnList(j)[0].date?' | '+fmtD(dnList(j)[dnList(j).length-1].date):''}</div>`:qnOk(j,'dn')?`<button class="btn small qn" data-qn="dn:${esc(j.id)}">+ תעודת משלוח</button>`:'<span class="note">–</span>'}</td><td class="num">${fmtD(j.received)}</td>
     <td>${String(j.invoiceNo||'').trim()?`<span class="pill inv">✓ סגור – יצאה חשבונית</span><div class="note" style="font-size:12px">${esc(ISO(j.invoiceNo))}${j.invoiceDate?' | '+fmtD(j.invoiceDate):''}</div>`:qnOk(j,'inv')?`<button class="btn small qn" data-qn="inv:${esc(j.id)}">+ חשבונית</button>`:'<span class="note">–</span>'}</td></tr>`).join('')
     ||'<tr><td colspan="14" class="note">לא נמצאו עבודות.</td></tr>'}
   </tbody></table></div>`;
@@ -2409,9 +2419,9 @@ function openNew(){S._otJob=null;
       
       
     </div>${customersDL()}
-    <details class="nmore"><summary>פרטים נוספים <span>(לא חובה – מספר סידורי, טכנאי, תמונות, הזמנת לקוח)</span></summary>
+    <details class="nmore"><summary>פרטים נוספים <span>(לא חובה – מספר סידורי, תאריך לביצוע, תמונות, הזמנת לקוח)</span></summary>
     <div class="grid"><div class="field nosup"><label for="n_s">מספר סידורי</label><input id="n_s" name="serial"></div>
-      <div class="field nosup"><label for="n_a">אחראי / טכנאי</label><select id="n_a" name="assignee">${teamOpts('')}</select></div></div>
+      ${S.me.role!=='worker'?`<div class="field"><label for="n_pd">תאריך לביצוע</label><input id="n_pd" name="planStart" type="date"></div><div class="field wide hidden" id="n_ptb"><label>טכנאי אחד או יותר</label><div class="kinds">${techChips(null,'name="ptech"')}</div></div>`:''}</div>
     <h3>תמונות ומסמכי ציוד</h3>
     ${canUpload()?`<div class="upbtns">${camBtn('id="n_cam"')}<label class="btn filebtn">הוסף תמונות, PDF או מדריך (Manual)<input type="file" id="n_files" multiple accept="image/*,application/pdf,.pdf,.heic,.heif"></label></div><span class="note" id="n_fl"></span>`:'<p class="note">צירוף קבצים זמין כשהתוכנה פתוחה דרך הקישור ב-Claude. אפשר לצרף גם אחר כך מתוך העבודה.</p>'}
     ${S.me.role!=='worker'?`<h3>הזמנת לקוח</h3>
@@ -2425,6 +2435,7 @@ function openNew(){S._otJob=null;
     <div class="foot"><button class="btn primary" type="submit">רשום עבודה</button><button class="btn" type="button" data-close>ביטול</button></div>
   </form></div>`;
   $('#n_c').focus();
+  {const d=$('#n_pd');if(d)d.addEventListener('change',()=>$('#n_ptb').classList.toggle('hidden',!d.value))}
   const eqChg=()=>{const on=v=>!!document.querySelector(`#newForm [name=eq][value="${v}"]:checked`);$('#n_pumpbox').classList.toggle('hidden',!on('משאבה'));$('#n_otherbox').classList.toggle('hidden',!on('אחר'));if(on('אחר')&&!$('#n_ot').value)$('#n_ot').focus()};
   document.querySelectorAll('#newForm [name=eq]').forEach(c=>c.addEventListener('change',eqChg));
   $('#n_pt').addEventListener('change',()=>{const o=$('#n_pt').value==='__o';$('#n_pto').classList.toggle('hidden',!o);if(o)$('#n_pto').focus()});
@@ -2461,7 +2472,7 @@ function openNew(){S._otJob=null;
     const o=Object.fromEntries(new FormData(e.target).entries());const nrepl=!!($('#n_repl')&&$('#n_repl').checked);
     const pumpT=o.pumpSel==='__o'?String(o.pumpOther||'').trim():String(o.pumpSel||'');const otherT=String(o.otherType||'').trim();
     delete o.pumpSel;delete o.pumpOther;delete o.otherType;
-    const eqs=new FormData(e.target).getAll('eq').map(t=>t==='אחר'?(otherT||'אחר'):t);delete o.eq;
+    const pT=o.planStart?new FormData(e.target).getAll('ptech'):[],pD=o.planStart||'';delete o.ptech;delete o.planStart;if(pD||pT.length)o.plan={start:pD,techs:pT};o.assignee=pT[0]||'';const eqs=new FormData(e.target).getAll('eq').map(t=>t==='אחר'?(otherT||'אחר'):t);delete o.eq;
     const mk=t=>t==='משאבה'?{equipType:'משאבה',equipSub:pumpT}:{equipType:t};
     Object.assign(o,eqs.length?mk(eqs[0]):{equipType:''});
     const urg=!!($('#n_urg')&&$('#n_urg').checked);o.urgency=urg?'critical':'normal';const noQ=urg;delete o.noquote;
@@ -2485,12 +2496,11 @@ function openNew(){S._otJob=null;
      else j.siteId=''}
     if(j.kind==='field'&&!j.siteAddress&&c.address)j.siteAddress=c.address;
     addHist(j,'העבודה נרשמה ('+KIND[j.kind]+')');otLinkJob(j);if(S._ldJob){const l0=(S.leads||[]).find(x=>x.id===S._ldJob);if(l0){const l=clone(l0);l.jobNo=j.no;l.status='won';l.log=l.log||[];l.log.unshift({t:new Date().toISOString(),by:who(),text:'נפתחה עבודה '+j.no});ldSave(l,true);addHist(j,'נפתחה מפנייה של לקוח חדש')}S._ldJob=null}
-    if(S.me.role==='worker'&&!j.assignee&&['shop','field'].includes(j.kind)){const tm=(S.settings.team||[]).find(t=>t.role==='worker'&&isMe(t.name));j.assignee=tm?tm.name:S.me.name}
-    if(j.assignee)addHist(j,'שויך ל'+j.assignee);
+    if(planD(j))addHist(j,'ביצוע: '+[fmtD(planD(j)),techsTxt(j)].filter(Boolean).join(' | '));
     if(eqs.length>1){j.units=eqs.slice(1).map(t=>Object.assign({id:uid(),wo:{}},mk(t)));addHist(j,'העבודה כוללת '+eqs.length+' פריטים: '+[j,...j.units].map(eqName).join(', '))}
     if(!unitsOf(j).some(U=>U.equipType==='מנוע חשמלי')&&unitsOf(j).some(U=>(rpCfg(rpKey(j,U))||{}).set)){j.units=j.units||[];j.units.push({id:uid(),wo:{},equipType:'מנוע חשמלי'});addHist(j,'נוסף פריט מנוע חשמלי (לפי המחירון: מגיע עם מנוע)')}
-    if((j.kind==='shop'||j.kind==='field')&&!j.assignee)S._noTechToast=true;
-    if(j.kind==='shop'||(j.kind==='field'&&j.assignee)){const to=j.kind==='field'?'field':'inspect';j.stage=to;j.stageLog=[{stage:'intake',t:new Date().toISOString(),by:who()},{stage:to,t:new Date().toISOString(),by:who()}];addHist(j,(to==='field'?'נשלח לעבודת שטח':'נשלח לפירוק ובדיקה')+(j.assignee?' אצל '+j.assignee:' (טרם שויך טכנאי)'));if(j.assignee)S._autoTech=true}
+    const fGo=j.kind==='field'&&(techsOf(j).length||urg||S.me.role==='worker');if(j.kind==='field'&&!fGo)S._noTechToast=true;
+    if(j.kind==='shop'||fGo){const to=j.kind==='field'?'field':'inspect';j.stage=to;j.stageLog=[{stage:'intake',t:new Date().toISOString(),by:who()},{stage:to,t:new Date().toISOString(),by:who()}];addHist(j,(to==='field'?'נשלח לעבודת שטח':'נשלח לפירוק ובדיקה')+(techsOf(j).length?' אצל '+techsTxt(j):''));if(techsOf(j).length)S._autoTech=true}
     else if(j.kind==='rfq'){j.stage='quote_prep';j.stageLog=[{stage:'quote_prep',t:new Date().toISOString(),by:who()}]}
     if(j.kind==='supply'||j.kind==='field'){j.supplied=[...document.querySelectorAll('#n_suprows tr')].map(tr=>{const r={};tr.querySelectorAll('.nsup').forEach(x=>r[x.dataset.k]=x.value.trim());return r}).filter(r=>r.desc).map(r=>({desc:r.desc,supplier:r.supplier||'',qty:r.qty||'1',cost:r.cost||'',ref:''}));if(j.kind==='supply'){j.equipType='';j.units=[]}
       if(j.supplied.length)addHist(j,'ציוד לאספקה: '+j.supplied.map(r=>r.desc+(num(r.qty)>1?' × '+r.qty:'')).join(', '));
@@ -2499,7 +2509,7 @@ function openNew(){S._otJob=null;
     if(noQ){j.noQuoteFirst=true;j.logi.noQuote=true;addHist(j,'לביצוע ללא הצעת מחיר')}
     if(logiTxt(j))addHist(j,'אופן טיפול: '+logiTxt(j));
     if(hasOrder)addHist(j,'הזמנת לקוח '+j.custRef);
-    closeModal();saveJob(j);S.tab=j.kind==='supply'?'supitems':'details';openDrawer(j.id);if(S._perNew){S._perNew=false;setTimeout(()=>doAct('perOnly'),80)}if(noQ&&j.kind==='supply'&&S.draft&&S.draft.stage==='quote_prep'){moveStage('supply','לביצוע ללא הצעת מחיר: ישר לאספקה');S.tab='supitems';renderDrawer()}if(S._autoTech){S._autoTech=false;openMsg('tech',true)}if(S._noTechToast){S._noTechToast=false;toast(S.draft&&S.draft.stage==='inspect'?'העבודה עברה לפירוק ובדיקה. לא נבחר טכנאי: אפשר לשייך בלשונית "פרטים".':'לא נבחר טכנאי. העבודה ממתינה לשיוך: בחר טכנאי בלשונית "פרטים" ולחץ "שלח לטכנאי".')}
+    closeModal();saveJob(j);S.tab=j.kind==='supply'?'supitems':'details';openDrawer(j.id);if(S._perNew){S._perNew=false;setTimeout(()=>doAct('perOnly'),80)}if(noQ&&j.kind==='supply'&&S.draft&&S.draft.stage==='quote_prep'){moveStage('supply','לביצוע ללא הצעת מחיר: ישר לאספקה');S.tab='supitems';renderDrawer()}if(S._autoTech){S._autoTech=false;openMsg('tech',true)}if(S._noTechToast){S._noTechToast=false;toast('עבודת שטח: קבע תאריך וטכנאי בלשונית "קבלה", והיא תעבור אליהם.')}
     (async()=>{if(upEquip.length)await attachFiles(upEquip,'equip',j.id);if(upOrder.length)await attachFiles(upOrder,'order',j.id)})();
   });
 }
@@ -2561,7 +2571,9 @@ function syncDraft(){
   S.draft=clone(j);renderDrawer(true);
 }
 function isMe(a){const N=v=>String(v||'').replace(/[\u0591-\u05C7'"״׳]/g,'').replace(/\s+/g,' ').trim();const m=N(S.me.name),x=N(a);if(!m||!x)return false;return x===m||x.startsWith(m+' ')||m.startsWith(x+' ')}
-function autoAssignMe(j){if(S.me.role==='worker'&&S.me.name&&j&&!j.assignee&&['inspect','in_work','field'].includes(j.stage)){j.assignee=S.me.name;addHist(j,'שויך אוטומטית ל'+S.me.name+' (התחיל למלא את העבודה)');setTimeout(()=>toast('העבודה שויכה אליך'),50);return true}return false}
+function autoAssignMe(j){if(S.me.role!=='worker'||!S.me.name||!j||S.tab==='details')return false;const u=j.urgency==='critical'||logiOn(j,'noQuote');
+  if(j.stage==='inspect'&&!u){if(!j.inspBy){j.inspBy=S.me.name;addHist(j,'פירוק ובדיקה: '+S.me.name)}return false}
+  if(!techsOf(j).length&&['inspect','in_work','field'].includes(j.stage)){setTechs(j,[S.me.name]);addHist(j,'נרשם כמבצע: '+S.me.name);setTimeout(()=>toast('נרשמת כמבצע העבודה'),50);return true}return false}
 function schedSave(){autoAssignMe(S.draft);clearTimeout(saveTimer);saveTimer=setTimeout(()=>{saveTimer=null;saveJob(clone(S.draft))},650)}
 function flushSave(){if(saveTimer){clearTimeout(saveTimer);saveTimer=null;saveJob(clone(S.draft))}}
 function getP(o,p){return p.split('.').reduce((a,k)=>a==null?undefined:a[k],o)}
@@ -2615,8 +2627,8 @@ function perOnlyAsk(j){return new Promise(res=>{
 function actionsFor0(j){
   const b=(a,l,c='')=>`<button class="btn ${c}" data-act="${a}">${l}</button>`;
   const r=ST[j.stage].role;
-  if(!canAct(j)&&j.stage==='inspect'&&S.me.role==='office'&&inspected(j))return `<span class="waiting">הטכנאי${j.assignee?' ('+esc(j.assignee)+')':''} מילא את טופס הבדיקה ועוד לא סיים</span>`+b('inspectDone',logiOn(j,'noQuote')?'הבדיקה הושלמה, העבר לשיפוץ':'הבדיקה הושלמה, קח להצעת מחיר','primary');
-  if(!canAct(j))return `<span class="waiting">ממתין ל${ROLES[r]}${r==='worker'&&j.assignee?' ('+esc(j.assignee)+')':''}</span>`;
+  if(!canAct(j)&&j.stage==='inspect'&&S.me.role==='office'&&inspected(j))return `<span class="waiting">הטכנאי${j.inspBy||j.assignee?' ('+esc(j.inspBy||j.assignee)+')':''} מילא את טופס הבדיקה ועוד לא סיים</span>`+b('inspectDone',logiOn(j,'noQuote')?'הבדיקה הושלמה, העבר לשיפוץ':'הבדיקה הושלמה, קח להצעת מחיר','primary');
+  if(!canAct(j))return `<span class="waiting">ממתין ל${ROLES[r]}${r==='worker'&&techsOf(j).length?' ('+esc(techsTxt(j))+')':''}</span>`;
   switch(j.stage){
     case 'intake':
       if(j.kind==='field')return b('toField','שלח לטכנאי לשטח','primary')+b('toQuotePrep','צריך הצעת מחיר קודם');
@@ -2699,7 +2711,7 @@ function renderDrawer(keepScroll){if(S.tab==='repair')S.tab='inspect';
     const lg=(j.stageLog||[]).find(x=>st.includes(x.stage));const dd=l===DNL?((dnList(j)[0]||{}).date||''):lg?lg.t:'';const ds=i===gi?'עכשיו':cls==='done'&&dd?new Date(dd).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'}):'';
     return `<span class="${cls}"><i>${cls==='done'?'✓':i+1}</i><b>${l}</b><small>${ds}</small></span>`}).join(''):`<span class="cur"><i>•</i><b>${ST[j.stage].label}</b><small></small></span>`;
   const bar=bar2;const _unused=ST[j.stage].role?path.map((s,i)=>{const cls=i===idx?'cur':i<idx?((hasLog&&!seen.has(s))||(j.noQuoteFirst&&(s==='quote_prep'||s==='quote_sent'))?'skip':'done'):'';return `<span class="${cls}" title="${cls==='skip'?'השלב דולג':cls==='done'?'הושלם':cls==='cur'?'השלב הנוכחי':'שלב עתידי'}">${ST[s].label}${cls==='done'?' ✓':''}</span>`}).join(''):`<span class="cur">${ST[j.stage].label}</span>`;
-  const own=ST[j.stage].role?`<div class="now"><span class="nowst">שלב: <b>${esc(ST[j.stage].label)}</b> | אצל: <b>${ROLES[ST[j.stage].role]}</b>${ST[j.stage].role==='worker'&&j.assignee?' ('+esc(j.assignee)+')':''}</span>${todoNow(j)?`<div class="todonow">מה צריך עכשיו: <b>${esc(todoNow(j))}</b></div>`:''}${officeQuick(j)}</div>`:'';
+  const own=ST[j.stage].role?`<div class="now"><span class="nowst">שלב: <b>${esc(ST[j.stage].label)}</b> | אצל: <b>${ROLES[ST[j.stage].role]}</b>${ST[j.stage].role==='worker'&&techsOf(j).length?' ('+esc(techsTxt(j))+')':''}</span>${todoNow(j)?`<div class="todonow">מה צריך עכשיו: <b>${esc(todoNow(j))}</b></div>`:''}${officeQuick(j)}</div>`:'';
   {const nt=mapTab(j,S.tab);if(nt!==S.tab){if(['purch','log','supitems'].includes(S.tab))S._scrollTo=S.tab;S.tab=nt}}const tabs=tabsFor();if(!tabs.some(t=>t[0]===S.tab))S.tab='details';
   const _dh=`<div class="scrim" data-closedrawer></div>
   <aside class="drawer ${S.me.role==='worker'?'wk':''}" role="dialog" aria-modal="true" aria-labelledby="dno">
@@ -2864,22 +2876,20 @@ function perCardHtml(j){const pr=j.periodic||{};return S.me.role==='worker'?'':`
       ${pr.on?`<label class="woq">כל <select data-permonths>${[3,6,12,18,24,36].map(m=>`<option value="${m}" ${num(pr.months||12)===m?'selected':''}>${m}</option>`).join('')}</select> חודשים</label>
       <span class="note">${pr.handled?'טופל: נפתחה עבודה '+esc(pr.handledBy||''):pr.next?'שיפוץ הבא: <b>'+fmtD(pr.next)+'</b> (התראה חודש לפני)':'המועד יחושב כשהעבודה תסופק ללקוח'}</span>`:'<span class="note">סמן, ותקבל התראה כשהציוד צריך שיפוץ חוזר, עם אפשרות לשלוח ללקוח תזכורת.</span>'}</div>`;}
 function tabBodyOld(j){
-  const teamO=[['','לא משויך'],...(S.settings.team||[]).map(t=>[t.name,t.name+' ('+ROLES[t.role]+')'])];
-  if(j.assignee&&!(S.settings.team||[]).some(t=>t.name===j.assignee))teamO.push([j.assignee,j.assignee]);
   const m=showMoney();
   if(S.tab==='details'){
     const hist=j.serial?S.jobs.filter(x=>x.id!==j.id&&x.serial&&x.serial.trim()===j.serial.trim()):[];
-    if(S.me.role==='worker'){const L=[['לקוח',custLine(j)],['איש קשר',[j.contact,j.phone].filter(Boolean).join(' | ')],['כתובת',j.siteAddress||''],['דחיפות',(URG[effUrg(j)]||{}).label||''],['טכנאי',j.assignee||'לא משויך'],['אופן הטיפול',logiTxt(j)||'']].filter(x=>x[1]);
+    if(S.me.role==='worker'){const L=[['לקוח',custLine(j)],['איש קשר',[j.contact,j.phone].filter(Boolean).join(' | ')],['כתובת',j.siteAddress||''],['דחיפות',(URG[effUrg(j)]||{}).label||''],['תאריך לביצוע',planD(j)?fmtD(planD(j)):''],['טכנאי',techsTxt(j)],['אופן הטיפול',logiTxt(j)||'']].filter(x=>x[1]);
       return `<div class="techsum">${L.map(([k,v])=>`<div><b>${k}</b>${bd(v)}</div>`).join('')}</div>${j.fault||(unitsOf(j)[0]||{}).fault?'':''}${j.kind!=='supply'?`<h3>פרטי הציוד</h3>${unitTabs(j)}${unitFields(j,'specs')}`:''}<h3>תיאור התקלה / הבקשה</h3>${unitFields(j,'fault')}
       <h3>תמונות ומסמכי ציוד</h3>${docsList(j,['equip'],'אין עדיין תמונות או מסמכים של הציוד')}${upBtn('equip','הוסף תמונות, PDF או מדריך')}`}
-    return `${stageTimeline(j)}${partsState(j)?`<p><span class="pill ${partsState(j).lvl}">${esc(partsState(j).label)}</span></p>`:''}<h3>תעדוף ושיוך</h3>
+    return `${stageTimeline(j)}${partsState(j)?`<p><span class="pill ${partsState(j).lvl}">${esc(partsState(j).label)}</span></p>`:''}<h3>דחיפות ותאריך</h3>
     <div class="grid">
       ${fld('דחיפות','urgency',{options:[['normal','רגיל – פירוק ובדיקה, ואז הצעת מחיר'],['high','דחוף – עם הצעת מחיר'],['critical','עבודה דחופה – ביצוע לפני הצעת מחיר']]})}
-      ${fld('אחראי / טכנאי','assignee',{options:teamO})}${S.me.role!=='worker'?fld('תאריך לביצוע (יופיע לטכנאי ב"להיום")','plan.start',{type:'date'}):(S.draft.plan&&S.draft.plan.start?`<div class="field"><label>תאריך לביצוע</label><div><b>${fmtD(S.draft.plan.start)}</b> ${calBtn(S.draft)}</div></div>`:'')}${S.me.role!=='worker'&&planD(S.draft)?`<div class="field"><label>&nbsp;</label><div>${calBtn(S.draft)}</div></div>`:''}
+      ${S.me.role!=='worker'?fld('תאריך לביצוע','plan.start',{type:'date'}):(S.draft.plan&&S.draft.plan.start?`<div class="field"><label>תאריך לביצוע</label><div><b>${fmtD(S.draft.plan.start)}</b> ${calBtn(S.draft)}</div></div>`:'')}${S.me.role!=='worker'&&planD(S.draft)?`<div class="field"><label>&nbsp;</label><div>${calBtn(S.draft)}</div></div>`:''}
       
       ${fld('סוג עבודה','kind',{options:Object.entries(KIND).filter(([k])=>k!=='rfq'||j.kind==='rfq')})}
       ${fld('תאריך קבלת עבודה','received',{type:'date'})}
-    </div>
+    </div>${S.me.role!=='worker'&&(planD(j)||techsOf(j).length||['approval','in_work','field'].includes(j.stage))?`<div class="field" style="margin-top:12px" id="techBox"><label>טכנאים לביצוע (אחד או יותר)</label><div class="kinds">${techChips(j,'data-ptech')}</div><p class="note" style="margin:4px 0 0">${planD(j)?'העבודה תופיע לכל מי שמסומן ביומן בתאריך הזה.':'בלי תאריך העבודה לא מופיעה ביומן.'}</p></div>`:''}
     <h3>אופן הטיפול</h3><div class="kinds">${j.kind!=='field'?LOGI.map(([k,v])=>`<label><input type="checkbox" data-logi="${k}" ${logiOn(j,k)?'checked':''}>${v}</label>`).join(''):''}${S.me.role!=='worker'&&j.kind==='field'&&j.urgency!=='critical'?`<label class="noq"><input type="checkbox" data-logi="noQuote" ${logiOn(j,'noQuote')?'checked':''}>לביצוע ללא הצעת מחיר</label>`:''}${j.kind==='supply'&&S.me.role!=='worker'?`<label class="eilchk"><input type="checkbox" data-jeilat ${jobEilat(j)?'checked':''}>אספקה לאילת – ציוד חדש פטור ממע״מ</label>`:''}</div>
     ${S.me.role!=='worker'?'<h3>שיפוץ תקופתי</h3>'+perCardHtml(j):''}
     <h3>לקוח</h3>
@@ -3051,20 +3061,20 @@ function moveStage(to,text){
   if((to==='invoice'||to==='closed')&&j.periodic&&j.periodic.on){j.stage=to;perCalc(j)}
   if(to==='supply'){j.stage='supply';const n=syncSupplyPurch(j,true);if(n)addHist(j,`נפתחו/עודכנו ${n} בקשות רכש לציוד לאספקה`)}
   if((to==='in_work'||to==='field')&&!['in_work','ready','invoice','closed'].includes(j.stage))autoIssue(j);
-  j.stage=to;const r=ST[to].role;j.stageLog=j.stageLog||[];j.stageLog.push({stage:to,t:new Date().toISOString(),by:who()});
-  addHist(j,(text||'הועבר לשלב: '+ST[to].label)+(r?' (עבר ל'+ROLES[r]+(r==='worker'&&j.assignee?': '+j.assignee:'')+')':''));
+  regDoers(j,to);j.stage=to;const r=ST[to].role;j.stageLog=j.stageLog||[];j.stageLog.push({stage:to,t:new Date().toISOString(),by:who()});
+  addHist(j,(text||'הועבר לשלב: '+ST[to].label)+(r?' (עבר ל'+ROLES[r]+(r==='worker'&&techsOf(j).length?': '+techsTxt(j):'')+')':''));
   clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);
 }
-function needAssignee(){if(S.draft.assignee)return false;toast('בחר קודם אחראי / טכנאי');S.tab='details';renderDrawer();const el=$('#f_assignee');el&&el.focus();return true}
+
 async function doAct(a){
   const j=S.draft;
   const go=(to,text,tab)=>{if(tab)S.tab=tab;moveStage(to,text)};
   switch(a){
-    case 'toInspect':if(needAssignee())return;go('inspect','נשלח לפירוק ובדיקה','inspect');openMsg('tech',true);break;
-    case 'toField':if(needAssignee())return;go('field','נשלח לטכנאי לעבודת שטח','ship');openMsg('tech',true);break;
+    case 'toInspect':go('inspect','נשלח לפירוק ובדיקה','inspect');openMsg('tech',true);break;
+    case 'toField':{const v=await pickTechs(j,'מי יוצא לעבודה ומתי?','העבר לביצוע',true);if(!v)return;applyPick(j,v)}go('field','נשלח לטכנאי לעבודת שטח','ship');openMsg('tech',true);break;
     case 'toQuotePrep':go('quote_prep','נשלח למשרד להכנת הצעת מחיר');break;
     case 'dnMove':{const d=dnList(j).slice(-1)[0];go(delivTarget(j),'נמסר ללקוח, תעודה '+(d?d.no:''),'ship');toast(j.stage==='invoice'?'עבר לסגירה וחשבונית':'עבר למשרד: '+ST[j.stage].label);break}
-    case 'toWork':if(needAssignee())return;j.noQuoteFirst=true;go('in_work','אושר לעבודה ללא הצעת מחיר (תמחור אחרי הביצוע)','repair');openMsg('tech',true);break;
+    case 'toWork':j.noQuoteFirst=true;go('in_work','אושר לעבודה ללא הצעת מחיר (תמחור אחרי הביצוע)','repair');openMsg('tech',true);break;
     case 'inspectDone':if(!inspected(j)){if(j.noQuoteFirst||logiOn(j,'noQuote')){if(!(await ask('לא סומנו בטופס העבודה עבודות או חלקים לביצוע (למשל מיסבים, אטם, ליפוף). להתחיל שיפוץ בכל זאת?','התחל שיפוץ','חזור לטופס'))){S.tab='inspect';renderDrawer();return}}else{toast('סמן ב"עבודות לביצוע" (למטה בטופס) אילו עבודות וחלקים צריך – לפי זה המשרד יבנה את הצעת המחיר');S.tab='inspect';renderDrawer();return}}
       if(logiOn(j,'noQuote')){go('in_work','הבדיקה הסתיימה | לביצוע ללא הצעת מחיר, עבר ישר לשיפוץ','repair');break}
       go('quote_prep','הבדיקה הסתיימה');break;
@@ -3078,12 +3088,12 @@ async function doAct(a){
     case 'markSent':j.quote.sentAt=j.quote.sentAt||today();if(!closeChecks(j).order){go('quote_sent','הצעת מחיר'+(j.quote.extNo?' '+j.quote.extNo:'')+' נשלחה ללקוח'+(sumQuote(j)?' ('+money(sumQuote(j))+')':''));break}
       addHist(j,'הצעת מחיר'+(j.quote.extNo?' '+j.quote.extNo:'')+' נשלחה ללקוח. כבר רשומה הזמנה '+(j.custRef||'')+', ממשיך כאילו אושרה');/* falls through */
     case 'custApproved':{if(!closeChecks(j).order){const po=await askOrder(j);if(po===null)return;if(po){j.hasOrder=true;j.custRef=po;addHist(j,'התקבלה הזמנת לקוח '+po)}}}
-      j.quote.approvedAt=j.quote.approvedAt||today();if(j.delivered){if(!closeChecks(j).order){toast('בלי הזמנת לקוח העבודה נשארת בהמתנה להזמנה');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);return}go('invoice','התקבלה הזמנה '+(j.custRef||'')+' (הציוד כבר נמסר)','bill');break}if(j.kind==='supply'){go('supply','הלקוח אישר את ההצעה'+(j.quote.po?' (PO '+j.quote.po+')':''),'purch');break}{const tn=await pickTech(j,'התקבלה הזמנה. לאיזה טכנאי להעביר לביצוע?');if(!tn){clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);toast('ההזמנה נשמרה. העבודה תעבור לביצוע אחרי שתבחר טכנאי.');return}if(j.assignee!==tn)addHist(j,'שויך ל'+tn);j.assignee=tn;}go(j.kind==='field'?'field':'in_work','התקבלה הזמנה'+(j.custRef?' '+j.custRef:'')+', עבר לביצוע אצל '+j.assignee,j.kind==='field'?'ship':'repair');openMsg('tech',true);break;
+      j.quote.approvedAt=j.quote.approvedAt||today();if(j.delivered){if(!closeChecks(j).order){toast('בלי הזמנת לקוח העבודה נשארת בהמתנה להזמנה');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);return}go('invoice','התקבלה הזמנה '+(j.custRef||'')+' (הציוד כבר נמסר)','bill');break}if(j.kind==='supply'){go('supply','הלקוח אישר את ההצעה'+(j.quote.po?' (PO '+j.quote.po+')':''),'purch');break}{const v=await pickTechs(j,'התקבלה הזמנה. מתי מבצעים ומי?','העבר לביצוע',true);if(!v){clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);toast('ההזמנה נשמרה. העבודה עוד לא הועברה לביצוע.');return}applyPick(j,v)}go(j.kind==='field'?'field':'in_work','התקבלה הזמנה'+(j.custRef?' '+j.custRef:'')+', עבר לביצוע'+(techsOf(j).length?' אצל '+techsTxt(j):''),j.kind==='field'?'ship':'repair');openMsg('tech',true);break;
     case 'custRejected':go('rejected','הלקוח דחה את ההצעה');break;
     case 'toQuoteSent':go('quote_sent','הועבר להמתנה להזמנת לקוח (אין עדיין הזמנה)');break;
     case 'backQuote':go('quote_prep','הוחזר לתיקון ההצעה');break;
-    case 'mgrApprove':if(needAssignee())return;go('in_work','המנהל אישר לעבודה ושיבץ ל'+j.assignee+(j.plan&&j.plan.start?' מ-'+fmtD(j.plan.start)+(j.plan.end?' עד '+fmtD(j.plan.end):''):''),'repair');openMsg('tech',true);break;
-    case 'workDone':go('ready','העבודה הסתיימה, מוכן למשלוח','ship');openMsg('ready',true);break;
+    case 'mgrApprove':go('in_work','המנהל אישר לעבודה'+(techsOf(j).length?': '+techsTxt(j):'')+(j.plan&&j.plan.start?' מ-'+fmtD(j.plan.start)+(j.plan.end?' עד '+fmtD(j.plan.end):''):''),'repair');openMsg('tech',true);break;
+    case 'workDone':if(S.me.role!=='worker'&&!techsOf(j).length&&!(j.labor||[]).some(l=>String(l.tech||'').trim()&&num(l.hours)>0)){const v=await pickTechs(j,'מי עשה את השיפוץ?','סיים עבודה',false);if(!v)return;if(v.techs.length){setTechs(j,v.techs);addHist(j,'נרשם כמבצע: '+techsTxt(j))}}go('ready','העבודה הסתיימה, מוכן למשלוח','ship');openMsg('ready',true);break;
     case 'shipped':if(!(await needDn(j)))return;j.delivery=j.delivery||{};if(!j.delivery.address){const c=custOf(j);const a=j.siteAddress||(c&&c.address);if(a)j.delivery.address=a}
       go(delivTarget(j),(logiOn(j,'fieldInstall')?'הותקן אצל הלקוח':logiOn(j,'custPickup')?'נאסף ע״י הלקוח':'נשלח ללקוח')+(dnList(j).length?', תעודת משלוח '+dnList(j).map(d=>d.no).join(', '):''),'ship');if(!logiOn(j,'custPickup'))openMsg('shipped',true);break;
     case 'signDn':openSign(null);break;
@@ -3330,7 +3340,7 @@ async function download(kind){
     const parts=j.parts.map(p=>`<tr><td>${esc(p.desc)}</td><td>${esc(p.pn)}</td><td>${esc(p.qty)}</td></tr>`).join('');
     const lab=j.labor.map(l=>`<tr><td>${fmtD(l.date)}${l.start&&l.end?` <span dir="ltr">${esc(l.start)}–${esc(l.end)}</span>`:""}</td><td>${esc(l.tech)}</td><td>${esc(l.hours)}</td><td>${esc(l.desc)}</td></tr>`).join('');
     const t=j.test||{};
-    html=docShell('כרטיס עבודה '+j.no,`${estBox(j)}`+kv([['לקוח',j.customer],['אתר',j.site],['ציוד',eqLine(j)],['מס׳ ציוד / מיקום',j.tag&&ISO(j.tag)],['מספר סידורי',j.serial&&ISO(j.serial)],['הספק / סל״ד / מתח',[j.kw&&j.kw+' kW',j.rpm&&j.rpm+' rpm',j.volt&&j.volt+' V'].filter(Boolean).join(' / ')],['דחיפות',URG[j.urgency]?.label],['אחראי',j.assignee],['תאריך קבלה',fmtD(j.received)],['תקלה',j.fault],['ממצאים',j.findings],['עבודה שבוצעה',j.workDone]])+
+    html=docShell('כרטיס עבודה '+j.no,`${estBox(j)}`+kv([['לקוח',j.customer],['אתר',j.site],['ציוד',eqLine(j)],['מס׳ ציוד / מיקום',j.tag&&ISO(j.tag)],['מספר סידורי',j.serial&&ISO(j.serial)],['הספק / סל״ד / מתח',[j.kw&&j.kw+' kW',j.rpm&&j.rpm+' rpm',j.volt&&j.volt+' V'].filter(Boolean).join(' / ')],['דחיפות',URG[j.urgency]?.label],['טכנאי',techsTxt(j)],['תאריך קבלה',fmtD(j.received)],['תקלה',j.fault],['ממצאים',j.findings],['עבודה שבוצעה',j.workDone]])+
       (parts?`<h3>חלקים</h3><table><tr><th>פריט</th><th>מק״ט</th><th>כמות</th></tr>${parts}</table>`:'')+
       (lab?`<h3>שעות עבודה</h3><table><tr><th>תאריך</th><th>טכנאי</th><th>שעות</th><th>תיאור</th></tr>${lab}</table>`:'')+
       kv([['זרם בריקם (A)',t.noLoadA],['רעידות (mm/s)',t.vib],['טמפ׳ מיסבים (°C)',t.temp],['בידוד (MΩ)',t.insul],['הערות בדיקה',t.notes]])+
@@ -3738,7 +3748,7 @@ async function doBackup(kind){
   }else{
     let X;try{X=await getXlsx()}catch(e){toast('לא הצלחתי לטעון את רכיב האקסל. נסה את הגיבוי המלא (JSON).');return}
     const wb=X.utils.book_new();const add=(name,rows)=>{const ws=X.utils.json_to_sheet(rows.length?rows:[{'':'אין נתונים'}]);ws['!cols']=Object.keys(rows[0]||{a:1}).map(()=>({wch:18}));if(!wb.Workbook)wb.Workbook={Views:[{RTL:true}]};X.utils.book_append_sheet(wb,ws,name)};
-    add('עבודות',S.jobs.map(j=>({'מס׳ עבודה':j.no,'סוג':KIND[j.kind]||'','שלב':(ST[j.stage]||{}).label||'','לקוח':j.customer||'','אתר':j.site||'','איש קשר':j.contact||'','טלפון':j.phone||'','ציוד':eqLine(j),'מס״ד':j.serial||'','דחיפות':(URG[j.urgency]||{}).label||'','אחראי':j.assignee||'','התקבל':j.received||'','יעד':j.due||'','תקלה':j.fault||'','ממצאים':j.findings||'','הזמנת לקוח':j.custRef||'','הצעה במשרדית':(j.quote||{}).extNo||'','סכום תמחור':sumQuote(j)||'','תעודות משלוח':dnList(j).map(d=>d.no).join(', '),'חשבונית':j.invoiceNo||'','שיפוץ תקופתי הבא':(j.periodic&&j.periodic.on&&j.periodic.next)||''})));
+    add('עבודות',S.jobs.map(j=>({'מס׳ עבודה':j.no,'סוג':KIND[j.kind]||'','שלב':(ST[j.stage]||{}).label||'','לקוח':j.customer||'','אתר':j.site||'','איש קשר':j.contact||'','טלפון':j.phone||'','ציוד':eqLine(j),'מס״ד':j.serial||'','דחיפות':(URG[j.urgency]||{}).label||'','טכנאי':techsTxt(j),'התקבל':j.received||'','יעד':j.due||'','תקלה':j.fault||'','ממצאים':j.findings||'','הזמנת לקוח':j.custRef||'','הצעה במשרדית':(j.quote||{}).extNo||'','סכום תמחור':sumQuote(j)||'','תעודות משלוח':dnList(j).map(d=>d.no).join(', '),'חשבונית':j.invoiceNo||'','שיפוץ תקופתי הבא':(j.periodic&&j.periodic.on&&j.periodic.next)||''})));
     add('שורות תמחור',[].concat(...S.jobs.map(j=>((j.quote||{}).items||[]).filter(i=>i.desc).map(i=>({'מס׳ עבודה':j.no,'לקוח':j.customer||'','תיאור':i.desc,'כמות':num(i.qty)||1,'מחיר ליח׳':num(i.price),'סה״כ':(num(i.qty)||1)*num(i.price)})))));
     add('חלקים ששימשו',[].concat(...S.jobs.map(j=>(j.parts||[]).filter(x=>x.desc).map(x=>({'מס׳ עבודה':j.no,'פריט':x.desc,'מק״ט':x.pn||'','כמות':x.qty,'עלות':x.cost||'','מהמלאי':x.fromStock?'כן':''})))));
     add('לקוחות',S.custs.map(c=>({'לקוח':c.name,'ח.פ':c.taxId||'','כתובת':c.address||'','טלפון':c.phone||'','מייל':c.email||'','תנאי תשלום':c.terms||'','אנשי קשר':(c.contacts||[]).map(x=>[x.name,x.phone,x.email].filter(Boolean).join(' ')).join(' | '),'אתרים':(c.sites||[]).map(x=>x.name+(x.address?' ('+x.address+')':'')).join(' | ')})));
@@ -3771,13 +3781,13 @@ const MSG={
     text:quoteMsg(j),recips:[...custRs(j),...teamR(()=>true,'לידיעה')],teamPrefix:true,log:'הצעת מחיר נשלחה',
     note:'מצרפים את קובץ ההצעה שהופק במשרדית (במייל צירוף רגיל, בוואטסאפ אטב).',extra:'<button class="btn primary" data-qmopen>✉ שלח מהתוכנה, עם PDF ואישור קבלה</button>'+(j.docs||[]).filter(f=>f.cat==='quote').map(f=>`<a class="btn" href="${esc(fileUrl(f.id))}" target="_blank" rel="noopener">פתח את ${esc(f.name)}</a>`).join(''),
     mark:j.stage==='quote_prep'?{label:'סמן שההצעה נשלחה ללקוח',act:'markSent'}:null}),
-  tech:j=>{const t=(S.settings.team||[]).find(x=>x.name===j.assignee);
+  tech:j=>{const t=(S.settings.team||[]).filter(x=>techsOf(j).includes(x.name)&&!isMe(x.name)&&(x.phone||x.email));
     const lines=[`${ST[j.stage].label}: עבודה ${j.no}`,`לקוח: ${j.customer||''}${j.site?' | אתר '+j.site:''}`,eqLine(j)||j.serial?`ציוד: ${jobHead(j)}`:'',
       j.urgency&&j.urgency!=='normal'?`דחיפות: ${URG[j.urgency].label}`:'',
-      j.fault?`תקלה: ${j.fault}`:'',logiTxt(j)?`אופן טיפול: ${logiTxt(j)}`:'',j.kind==='field'&&j.siteAddress?`כתובת האתר: ${j.siteAddress}`:'',
+      planD(j)?`לביצוע: ${fmtD(planD(j))}`:'',techsOf(j).length>1?`טכנאים: ${techsTxt(j)}`:'',j.fault?`תקלה: ${j.fault}`:'',logiTxt(j)?`אופן טיפול: ${logiTxt(j)}`:'',j.kind==='field'&&j.siteAddress?`כתובת האתר: ${j.siteAddress}`:'',
       j.kind==='field'&&(j.contact||j.phone)?`איש קשר באתר: ${[j.contact,j.phone].filter(Boolean).join(' ')}`:''].filter(Boolean);
-    return {title:'עדכון לטכנאי: '+(j.assignee||''),subject:`עבודה ${j.no} | ${j.customer||''}`,text:lines.join('\n'),
-      recips:t&&(t.phone||t.email)?[{kind:'team',name:t.name,phone:t.phone||'',email:t.email||'',tag:'טכנאי'}]:[],log:'נשלחה הודעה לטכנאי'}},
+    return {title:'עדכון לטכנאי: '+techsTxt(j),subject:`עבודה ${j.no} | ${j.customer||''}`,text:lines.join('\n'),
+      recips:t.map(t=>({kind:'team',name:t.name,phone:t.phone||'',email:t.email||'',tag:'טכנאי'})),log:'נשלחה הודעה לטכנאי'}},
   approved:j=>({title:'עדכון למנהל ולמשרד: הלקוח אישר',subject:`אושרה הצעה ${j.no} | ${j.customer||''}`,
     text:`הלקוח ${j.customer||''} אישר את הצעת המחיר לעבודה ${j.no} (${money(sumQuote(j))})${j.quote.po?', הזמנת רכש '+j.quote.po:''}.\nציוד: ${jobHead(j)}\nממתין להכנסה לשיפוץ.${jobPurch(j).filter(p=>['requested','quoted'].includes(p.status)).length?'\n\nחלקים להזמנה:\n'+jobPurch(j).filter(p=>['requested','quoted'].includes(p.status)).map(p=>'- '+p.item+' × '+p.qty).join('\n'):''}`,
     recips:[...teamR(t=>t.role==='manager','מנהל'),...teamR(t=>t.role==='office','משרד')],log:'נשלח עדכון על אישור הלקוח'}),
@@ -4060,7 +4070,7 @@ function amRepDoc(custId,M){const c=S.custs.find(x=>x.id===custId);if(!c)return;
   const nextM=ymAdd(M,1);const up=[];A.forEach(a=>(a.plan||[]).forEach(t=>{const n=amNext(a,t);if(n.slice(0,7)<=nextM)up.push({a,t,n})}));up.sort((x,y)=>x.n.localeCompare(y.n));
   const bad=[];V.forEach(j=>j.mvisit.items.filter(it=>it.st==='bad').forEach(it=>bad.push({j,it,a:mvAsset(it)})));
   const body=`${kv([['לקוח',c.name],['חודש',ymLabel(M)],['ביקורים',String(V.length)],['פריטי ציוד באחזקה',String(A.length)]])}
-  <h3>ביקורים שבוצעו</h3>${V.length?V.map(j=>`<p><b>${fmtD(j.mvisit.applied||jobDoneDate(j)||j.received)} | ${esc(j.site||'')}</b> (עבודה ${esc(j.no)})${j.assignee?' | טכנאי: '+esc(j.assignee):''}</p>
+  <h3>ביקורים שבוצעו</h3>${V.length?V.map(j=>`<p><b>${fmtD(j.mvisit.applied||jobDoneDate(j)||j.received)} | ${esc(j.site||'')}</b> (עבודה ${esc(j.no)})${techsOf(j).length?' | טכנאי: '+esc(techsTxt(j)):''}</p>
     <table><thead><tr><th>ציוד</th><th>מה בוצע</th><th>מצב</th><th>מדידות</th><th>הערות</th></tr></thead><tbody>${j.mvisit.items.map(it=>{const a=mvAsset(it);return `<tr><td>${a?esc((a.tag?a.tag+' – ':'')+amName(a)):''}</td><td>${it.tasks.filter(t=>t.done).map(t=>esc(t.task)).join('<br>')||'—'}</td><td><b>${esc((MV_ST.find(x=>x[0]===it.st)||['','לא נבדק'])[1])}</b></td><td>${MV_MEAS.filter(([k])=>String(it[k]||'').trim()).map(([k,l])=>esc(l)+': '+esc(it[k])).join('<br>')}</td><td>${esc(it.note||'')}</td></tr>`}).join('')}</tbody></table>`).join(''):'<p>לא היו ביקורים בחודש הזה.</p>'}
   ${bad.length?`<h3>ממצאים והמלצות</h3><table><thead><tr><th>ציוד</th><th>ממצא</th><th>טיפול</th></tr></thead><tbody>${bad.map(({j,it,a})=>`<tr><td>${a?esc((a.tag?a.tag+' – ':'')+amName(a)):''}</td><td>${esc(it.note||'לא תקין')}</td><td>${it.refJob?'נפתחה עבודת שיפוץ '+esc(it.refJob):'מומלץ לתאם טיפול'}</td></tr>`).join('')}</tbody></table>`:''}
   <h3>טיפולים מתוכננים עד סוף ${ymLabel(nextM)}</h3>${up.length?`<table><thead><tr><th>ציוד</th><th>אתר</th><th>טיפול</th><th>מועד</th></tr></thead><tbody>${up.map(({a,t,n})=>`<tr><td>${esc((a.tag?a.tag+' – ':'')+amName(a))}</td><td>${esc(a.site||'')}</td><td>${esc(t.task)}</td><td>${fmtD(n)}</td></tr>`).join('')}</tbody></table>`:'<p>אין טיפולים מתוכננים.</p>'}`;
@@ -5027,7 +5037,7 @@ function renderTrack(main){
       <td class="num"><b>${esc(j.no)}</b>${j.urgency&&j.urgency!=='normal'?` <span class="pill ${j.urgency}">${URG[j.urgency].label}</span>`:''}</td>
       <td>${esc(custLine(j))}<div class="note">${esc(eqLine(j))}</div></td>
       <td>${trackBar(j)}</td><td>${esc(ST[j.stage].label)}</td>
-      <td><span class="owner r-${r}" style="margin:0">${ROLES[r]}${r==='worker'&&j.assignee?': '+esc(j.assignee):''}</span></td>
+      <td><span class="owner r-${r}" style="margin:0">${ROLES[r]}${r==='worker'&&techsOf(j).length?': '+esc(techsTxt(j)):''}</span></td>
       <td class="num"><span class="age ${a.lvl}">${a.d===0?'היום':a.d===1?'יום':a.d+' ימים'}</span></td>
       <td>${ps?`<span class="pill ${ps.lvl}">${esc(ps.label)}</span>`:'<span class="note">-</span>'}</td>
       </tr>`}).join('')||'<tr><td colspan="7" class="note">אין עבודות פתוחות.</td></tr>'}
@@ -5075,15 +5085,15 @@ function formDoc(j0){const j=withPrices(j0);return j.kind==='supply'?supplyDoc(j
 function locISO(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function addDaysISO(iso,n){const d=new Date(iso+'T12:00');d.setDate(d.getDate()+n);return locISO(d)}
 function planD(j){return (j.plan&&j.plan.start)||''}
-function planWarn(j){const w=[];if(!String(j.assignee||'').trim())w.push('אין טכנאי משויך');
+function planWarn(j){const w=[];if(!techsOf(j).length)w.push('לא נבחר טכנאי');
   if(!['inspect','in_work','field'].includes(j.stage))w.push('עוד לא נשלחה לטכנאי (שלב: '+ST[j.stage].label+')');
   if(!(j.urgency==='critical'||logiOn(j,'noQuote')||j.noQuoteFirst)&&quotedOk(j)&&!closeChecks(j).order)w.push('אין הזמנה מהלקוח');
   const op=(S.purchases||[]).filter(p=>p.jobId===j.id&&['requested','quoted','ordered'].includes(p.status));if(op.length)w.push(op.length===1?'פריט רכש אחד עוד לא הגיע':op.length+' פריטי רכש עוד לא הגיעו');return w}
 function calUrl(j){const d=planD(j);if(!d)return '';const e=j.plan&&j.plan.end&&j.plan.end>=d?j.plan.end:d;const f=x=>x.replace(/-/g,'');
-  const det=['עבודה '+j.no,custLine(j),eqLine(j),j.assignee?'טכנאי: '+j.assignee:'',location.origin+location.pathname].filter(Boolean).join('\n');
+  const det=['עבודה '+j.no,custLine(j),eqLine(j),techsOf(j).length?'טכנאי: '+techsTxt(j):'',location.origin+location.pathname].filter(Boolean).join('\n');
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('עבודה '+j.no+' – '+(j.customer||''))+'&dates='+f(d)+'/'+f(addDaysISO(e,1))+'&details='+encodeURIComponent(det)+(j.siteAddress?'&location='+encodeURIComponent(j.siteAddress):'')}
 function calBtn(j){const u=calUrl(j);return u?`<a class="btn small" href="${esc(u)}" target="_blank" rel="noopener" title="פותח את Google Calendar עם אירוע מוכן. ביומן, אירוע של יום שלם מקבל בדרך כלל תזכורת יום לפני.">📅 הוסף ליומן</a>`:''}
-function planRow(j){const w=planWarn(j);return `<div class="formrow trow u-${esc(effUrg(j))}"><div><b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(eqLine(j)||KIND[j.kind]||'')} | ${esc(ST[j.stage].label)} | לביצוע ${esc(fmtD(planD(j)))}${j.assignee?' | '+esc(j.assignee):''}</div>${w.length?`<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">${w.map(x=>`<span class="pill late">⚠ ${esc(x)}</span>`).join('')}</div>`:'<div style="margin-top:4px"><span class="pill ok">✓ מוכנה לביצוע</span></div>'}</div>
+function planRow(j){const w=planWarn(j);return `<div class="formrow trow u-${esc(effUrg(j))}"><div><b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(eqLine(j)||KIND[j.kind]||'')} | ${esc(ST[j.stage].label)} | לביצוע ${esc(fmtD(planD(j)))}${techsOf(j).length?' | '+esc(techsTxt(j)):''}</div>${w.length?`<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">${w.map(x=>`<span class="pill late">⚠ ${esc(x)}</span>`).join('')}</div>`:'<div style="margin-top:4px"><span class="pill ok">✓ מוכנה לביצוע</span></div>'}</div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small primary" data-open="${esc(j.id)}" data-opentab="${stageTab(j)}">פתח</button></div></div>`}
 function planSection(){const t=locISO(),tm=addDaysISO(t,1),wk=addDaysISO(t,7);const old=addDaysISO(t,-3),WS=['approval','inspect','in_work','field'];const P=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&planD(j)&&planD(j)<=wk&&(WS.includes(j.stage)||(j.stage==='intake'&&planD(j)>=old)||(j.stage==='quote_sent'&&planD(j)>=t))).sort((a,b)=>planD(a).localeCompare(planD(b))||sortJobs(a,b));if(!P.length)return '';
   const late=P.filter(j=>planD(j)<=t),tom=P.filter(j=>planD(j)===tm),week=P.filter(j=>planD(j)>tm);
@@ -5094,7 +5104,7 @@ function renderWeek(){const off=S.schedOff||0;const t=locISO();const d0=new Date
   const on=(j,d)=>{const a=planD(j),e=j.plan&&j.plan.end&&j.plan.end>=a?j.plan.end:a;return d>=a&&d<=e};
   const un=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&!planD(j)&&['approval','inspect','in_work','field'].includes(j.stage)).length;
   return `<div class="toolbar flush" style="margin-bottom:10px"><button class="btn small" data-schedoff="-1">‹ שבוע קודם</button><button class="btn small" data-schedoff="0">השבוע</button><button class="btn small" data-schedoff="1">שבוע הבא ›</button><b style="margin-inline-start:8px">${fmtD(days[0])} – ${fmtD(days[6])}</b></div>
-  <div class="wcal">${days.map((d,i)=>{const js=J.filter(j=>on(j,d)).sort(sortJobs);return `<div class="wday ${d===t?'today':''}"><h3>${DN[i]} <span class="note">${fmtD(d)}</span></h3>${js.map(j=>{const w=planWarn(j);return `<button class="sitem u-${esc(j.urgency||'normal')}" data-open="${esc(j.id)}"><span class="rhead"><b class="num">${esc(j.no)}</b>${w.length?`<span class="pill late" title="${esc(w.join(' | '))}">⚠ ${w.length}</span>`:''}</span><span>${esc(j.customer||'')}</span><span class="note">${esc(eqLine(j))}</span><span class="row">${j.assignee?`<span class="pill">${esc(j.assignee)}</span>`:'<span class="pill none">בלי טכנאי</span>'}</span></button>`}).join('')||'<p class="note">—</p>'}</div>`}).join('')}</div>${un?`<p class="note">${un} עבודות אצל טכנאים בלי תאריך לביצוע – הן לא מופיעות ביומן.</p>`:''}`}
+  <div class="wcal">${days.map((d,i)=>{const js=J.filter(j=>on(j,d)).sort(sortJobs);return `<div class="wday ${d===t?'today':''}"><h3>${DN[i]} <span class="note">${fmtD(d)}</span></h3>${js.map(j=>{const w=planWarn(j);return `<button class="sitem u-${esc(j.urgency||'normal')}" data-open="${esc(j.id)}"><span class="rhead"><b class="num">${esc(j.no)}</b>${w.length?`<span class="pill late" title="${esc(w.join(' | '))}">⚠ ${w.length}</span>`:''}</span><span>${esc(j.customer||'')}</span><span class="note">${esc(eqLine(j))}</span><span class="row">${techsOf(j).length?techsOf(j).map(n=>`<span class="pill">${esc(n)}</span>`).join(''):'<span class="pill none">בלי טכנאי</span>'}</span></button>`}).join('')||'<p class="note">—</p>'}</div>`}).join('')}</div>${un?`<p class="note">${un} עבודות אצל טכנאים בלי תאריך לביצוע – הן לא מופיעות ביומן.</p>`:''}`}
 
 /* ---------- rate price list (מחירון שיפוצים) by equipment type & kind ---------- */
 const RP_ADDL={mseal1:'החלפת אטם מכני',balance:'איזון דינמי',newMotor:'החלפת מנוע חדש',laserAlign:'שיוור בלייזר',bear1:'החלפת מיסבים',impreg:'ייבוש סטטור כולל אימפרגנציה בלכה'};
@@ -5214,19 +5224,19 @@ document.addEventListener('paste',e=>{const t=e.target;if(!t.matches||!t.matches
 function renderSched(main){
   const techs=(S.settings.team||[]).filter(t=>t.role==='worker'||t.role==='manager').map(t=>t.name);
   const jobs=filtered().filter(j=>['approval','in_work','inspect','field'].includes(j.stage));
-  const cols=[...techs,...[...new Set(jobs.map(j=>j.assignee).filter(a=>a&&!techs.includes(a)))]];
+  const cols=[...techs,...[...new Set(jobs.flatMap(techsOf).filter(a=>!techs.includes(a)))]];
   const sortP=(a,b)=>String((a.plan||{}).start||'9999').localeCompare(String((b.plan||{}).start||'9999'))||sortJobs(a,b);
   const item=j=>{const p=j.plan||{};const ps=partsState(j);return `<button class="sitem ${j.stage==='approval'?'wait':''} u-${esc(j.urgency||'normal')}" data-open="${esc(j.id)}">
     <span class="rhead"><b class="num">${esc(j.no)}</b><span class="note">${esc(ST[j.stage].label)}</span></span>
     <span>${esc(j.customer||'')}</span><span class="note">${esc(eqLine(j))}</span>
-    <span class="row">${logiPills(j)}${j.stage==='approval'?(j.assignee?`<span class="pill">${esc(j.assignee)}</span>`:'<span class="pill none">בלי טכנאי</span>'):''}${p.start?`<span class="pill">${fmtD(p.start)}${p.end?' עד '+fmtD(p.end):''}</span>`:'<span class="pill none">לא תוזמן</span>'}${partsPill(j)}${j.urgency&&j.urgency!=='normal'?`<span class="pill ${j.urgency}">${URG[j.urgency].label}</span>`:''}</span></button>`};
-  const waiting=jobs.filter(j=>j.stage==='approval'||!j.assignee).sort(sortP);
+    <span class="row">${logiPills(j)}${j.stage==='approval'?(techsOf(j).length?`<span class="pill">${esc(techsTxt(j))}</span>`:''):techsOf(j).length>1?`<span class="pill">${esc(techsTxt(j))}</span>`:''}${p.start?`<span class="pill">${fmtD(p.start)}${p.end?' עד '+fmtD(p.end):''}</span>`:'<span class="pill none">לא תוזמן</span>'}${partsPill(j)}${j.urgency&&j.urgency!=='normal'?`<span class="pill ${j.urgency}">${URG[j.urgency].label}</span>`:''}</span></button>`};
+  const waiting=jobs.filter(j=>j.stage==='approval'||noTech(j)||(!techsOf(j).length&&j.stage!=='inspect')).sort(sortP);
   const modeBar=`<div class="toolbar flush" style="margin-bottom:12px"><button class="btn small ${S.schedMode==='week'?'':'primary'}" data-schedmode="tech">לפי טכנאי</button><button class="btn small ${S.schedMode==='week'?'primary':''}" data-schedmode="week">📅 יומן שבועי</button></div>`;
   if(S.schedMode==='week'){main.innerHTML=`<div class="pad">${modeBar}${renderWeek()}</div>`;return}
   main.innerHTML=`<div class="pad">${modeBar}
-    ${waiting.length?`<section class="group"><h2>ממתינות לשיפוץ<span class="num">${waiting.length}</span></h2><p class="note">אושרו על ידי הלקוח, או בלי טכנאי. פתח עבודה, בחר טכנאי ותאריכים ולחץ "אשר לעבודה".</p><div class="cards">${waiting.map(item).join('')}</div></section>`:''}
+    ${waiting.length?`<section class="group"><h2>ממתינות לשיפוץ<span class="num">${waiting.length}</span></h2><p class="note">עבודות לביצוע שעוד לא נקבע להן מי ומתי. פתח עבודה, ובלשונית "קבלה" בחר תאריך וטכנאים.</p><div class="cards">${waiting.map(item).join('')}</div></section>`:''}
     <section class="group"><h2>סידור עבודה לפי טכנאי</h2>
-    ${cols.length?`<div class="sched">${cols.map(t=>{const js=jobs.filter(j=>j.assignee===t&&j.stage!=='approval').sort(sortP);
+    ${cols.length?`<div class="sched">${cols.map(t=>{const js=jobs.filter(j=>techsOf(j).includes(t)&&j.stage!=='approval').sort(sortP);
       return `<div class="scol"><h3>${esc(t)}<span class="note"> ${js.length}</span></h3>${js.map(item).join('')||'<p class="note">פנוי</p>'}</div>`}).join('')}</div>`
       :'<p class="note">הוסף טכנאים (תפקיד "עובד") ב"צוות והגדרות".</p>'}</section></div>`;
 }
@@ -5234,7 +5244,7 @@ function stageTimeline(j){
   const log=j.stageLog||[];if(!log.length)return '';
   const rcv=j.received&&/^\d{4}-\d{2}-\d{2}$/.test(j.received)&&j.received<String(log[0].t).slice(0,10)?j.received:'';
   return `<h3>מסלול העבודה</h3><ol class="tline">${log.map((l,i)=>{const next=log[i+1];const end=next?next.t:null;const st0=i===0&&rcv?new Date(rcv+'T08:00'):new Date(l.t);const d=Math.max(0,Math.round(((end?new Date(end):new Date())-st0)/864e5*10)/10);
-    const cur=!next&&ST[l.stage].role;return `<li class="${cur?'cur':''}"><b>${esc(ST[l.stage].label)}</b><span class="note">${i===0&&rcv?'התקבל '+fmtD(rcv)+' | נרשם בתוכנה '+fmtDT(l.t):fmtDT(l.t)}${l.by?' | '+(i===0?'נרשם ע״י ':'הועבר ע״י ')+esc(l.by):''}${cur&&ST[l.stage].role==='worker'?' | <b>'+(j.assignee?'מבצע: '+esc(j.assignee):'טרם שויך טכנאי')+'</b>':''}</span><span class="dur ${cur?stageAge(j).lvl:''}">${ST[l.stage].role?(cur?'כבר ':'')+(d<1?'פחות מיום':d+' ימים'):''}</span></li>`}).join('')}</ol>`;
+    const cur=!next&&ST[l.stage].role;return `<li class="${cur?'cur':''}"><b>${esc(ST[l.stage].label)}</b><span class="note">${i===0&&rcv?'התקבל '+fmtD(rcv)+' | נרשם בתוכנה '+fmtDT(l.t):fmtDT(l.t)}${l.by?' | '+(i===0?'נרשם ע״י ':'הועבר ע״י ')+esc(l.by):''}${cur&&ST[l.stage].role==='worker'?' | <b>'+(techsOf(j).length?'טכנאי: '+esc(techsTxt(j)):j.stage==='inspect'&&j.inspBy?'בודק: '+esc(j.inspBy):noTech(j)?'לא נבחר טכנאי':'כל טכנאי')+'</b>':''}</span><span class="dur ${cur?stageAge(j).lvl:''}">${ST[l.stage].role?(cur?'כבר ':'')+(d<1?'פחות מיום':d+' ימים'):''}</span></li>`}).join('')}</ol>`;
 }
 
 /* ---------- work order form (paper form) ---------- */
@@ -5628,7 +5638,7 @@ function quoteDoc(j,logo){
   <div class="hd"><div class="co"><b>${esc(c.tagline||'')}</b><br>${[c.address,c.phone&&'טלפון: '+c.phone].filter(Boolean).map(esc).join(' | ')}<br>${[c.email&&'אימייל: '+c.email,c.taxId&&'ח.פ: '+c.taxId].filter(Boolean).map(esc).join(' | ')}</div>${logo?`<img src="${logo}" alt="">`:`<b style="font-size:20px">${esc(c.company||'')}</b>`}</div>
   <h1>הזמנת עבודה מס׳<span class="no">${esc(j.no)}</span></h1><div style="font-size:12px;color:#777;margin:-4px 0 6px">מסמך פנימי. ההצעה והחשבונית הרשמיות מופקות במשרדית.</div>
   <div class="f"><span><b>תאריך קבלה:</b> ${fmtD(j.received||today())}</span><span><b>פרטי הלקוח:</b> ${esc(custLine(j))}</span><span><b>איש קשר:</b> ${esc(j.contact||'')}</span><span><b>נייד:</b> ${esc(j.phone||'')}</span><span><b>הזמנה:</b> ${j.hasOrder?esc(j.custRef||'יש'):'ללא הזמנה'}</span></div>
-  <div class="f"><span><b>סוג עבודה:</b> ${esc(KIND[j.kind]||'')}</span><span><b>דחיפות:</b> ${esc((URG[j.urgency]||{}).label||'')}</span><span><b>בודק:</b> ${esc(j.assignee||'')}</span><span><b>תאריך בדיקה:</b> ${(()=>{const l=(j.stageLog||[]).filter(x=>x.stage==='quote_prep').pop();return l?fmtD(l.t):''})()}</span></div>
+  <div class="f"><span><b>סוג עבודה:</b> ${esc(KIND[j.kind]||'')}</span><span><b>דחיפות:</b> ${esc((URG[j.urgency]||{}).label||'')}</span><span><b>בודק:</b> ${esc(j.inspBy||j.assignee||'')}</span><span><b>תאריך בדיקה:</b> ${(()=>{const l=(j.stageLog||[]).filter(x=>x.stage==='quote_prep').pop();return l?fmtD(l.t):''})()}</span></div>
   ${unitsOf(j).map((U,ui)=>{const w=U.wo||{};const multi=unitsOf(j).length>1;
     const woItem=([k,label])=>`<div class="it ${w.c&&w.c[k]?'on':''}"><span>${ck(w.c&&w.c[k])} ${esc(label)}</span><span class="ln">${bd((w.d&&w.d[k])||'')}${w.c&&w.c[k]&&WO_PARTKEYS[k]&&num(w.q&&w.q[k])>1?' ('+num(w.q[k])+' יח׳)':''}</span></div>`;
     return `${multi?`<h2 class="uh">פריט ${ui+1} מתוך ${unitsOf(j).length}: ${esc(U.equipType||'')}</h2>`:''}
@@ -6079,9 +6089,9 @@ if(d.perremind){S.tab='repair';openDrawer(d.perremind);openMsg('periodic');retur
   if(t.hasAttribute('data-woall')){S.woAllItems=!S.woAllItems;renderDrawer(true);return}
   if(d.schedmode){S.schedMode=d.schedmode;renderMain();return}
   if(d.schedoff!=null){S.schedOff=d.schedoff==='0'?0:(S.schedOff||0)+num(d.schedoff);renderMain();return}
-  if(t.dataset&&t.dataset.wtake){const j0=S.jobs.find(x=>x.id===t.dataset.wtake);if(!j0||j0.stage!=='intake'||String(j0.assignee||'').trim()){toast('העבודה כבר נלקחה');renderMain();return}const j=clone(j0);const tm=(S.settings.team||[]).find(x=>x.role==='worker'&&isMe(x.name));j.assignee=tm?tm.name:S.me.name;j.stage='inspect';j.stageLog=j.stageLog||[];j.stageLog.push({stage:'inspect',t:new Date().toISOString(),by:who()});addHist(j,'הטכנאי '+j.assignee+' לקח את העבודה לפירוק ובדיקה');saveJob(j);toast('העבודה שויכה אליך');setTimeout(()=>{openDrawer(j.id);S.tab='inspect';renderDrawer()},150);return}
+  if(t.dataset&&t.dataset.wtake){const j0=S.jobs.find(x=>x.id===t.dataset.wtake);if(!j0||j0.stage!=='intake'||String(j0.assignee||'').trim()){toast('העבודה כבר נלקחה');renderMain();return}const j=clone(j0);j.inspBy=S.me.name;j.stage='inspect';j.stageLog=j.stageLog||[];j.stageLog.push({stage:'inspect',t:new Date().toISOString(),by:who()});addHist(j,'הטכנאי '+j.assignee+' לקח את העבודה לפירוק ובדיקה');saveJob(j);toast('העבודה שויכה אליך');setTimeout(()=>{openDrawer(j.id);S.tab='inspect';renderDrawer()},150);return}
   if(d.kpi){resetFilters();S.q=String(S.mineCust||'').trim();const qi=$('#q');if(qi)qi.value=S.q}
-  if(d.kpi&&d.kpi.startsWith('st:')){const v=d.kpi.slice(3);if(v==='unassigned'){S.fStage={stages:['inspect','in_work','field'],label:'עבודות ללא טכנאי'};S.fAs='__none';S.view='list';renderMain();return}S.fStage=v==='inspect'?{stages:['inspect','field'],insp:true,label:'בבדיקה (בסדנה ובשטח, לפני הצעת מחיר)'}:v==='exec'?{stages:['in_work','ready','supply','field'],exec:true,label:'בביצוע (שיפוץ, שטח ואספקה)'}:v==='wbefore'?{stages:['quote_sent'],dlv:false,label:'ממתין להזמנת לקוח (לפני ביצוע עבודה)'}:v==='wafter'?{stages:['quote_sent'],dlv:true,label:'ממתין להזמנת לקוח – אחרי ביצוע עבודה'}:v==='obefore'?{stages:['quote_prep','in_work','ready','supply','field','inspect','intake'],dlv:false,ord:true,label:'הזמנת לקוח (לפני ביצוע)'}:v==='oafter'?{stages:['quote_prep'],dlv:true,ord:true,label:'הזמנת לקוח (אחרי ביצוע)'}:v==='qbefore'?{stages:['quote_prep'],dlv:false,label:'הצעות מחיר – לפני ביצוע'}:v==='qafter'?{stages:['quote_prep'],dlv:true,label:'הצעות מחיר – אחרי ביצוע/אספקה'}:{stage:v};S.view='list';renderMain();return}
+  if(d.kpi&&d.kpi.startsWith('st:')){const v=d.kpi.slice(3);if(v==='unassigned'){S.fStage={stages:['intake','inspect','in_work','field'],notech:true,label:'ממתינות לשיבוץ'};S.fAs='__none';S.view='list';renderMain();return}S.fStage=v==='inspect'?{stages:['inspect','field'],insp:true,label:'בבדיקה (בסדנה ובשטח, לפני הצעת מחיר)'}:v==='exec'?{stages:['in_work','ready','supply','field'],exec:true,label:'בביצוע (שיפוץ, שטח ואספקה)'}:v==='wbefore'?{stages:['quote_sent'],dlv:false,label:'ממתין להזמנת לקוח (לפני ביצוע עבודה)'}:v==='wafter'?{stages:['quote_sent'],dlv:true,label:'ממתין להזמנת לקוח – אחרי ביצוע עבודה'}:v==='obefore'?{stages:['quote_prep','in_work','ready','supply','field','inspect','intake'],dlv:false,ord:true,label:'הזמנת לקוח (לפני ביצוע)'}:v==='oafter'?{stages:['quote_prep'],dlv:true,ord:true,label:'הזמנת לקוח (אחרי ביצוע)'}:v==='qbefore'?{stages:['quote_prep'],dlv:false,label:'הצעות מחיר – לפני ביצוע'}:v==='qafter'?{stages:['quote_prep'],dlv:true,label:'הצעות מחיר – אחרי ביצוע/אספקה'}:{stage:v};S.view='list';renderMain();return}
   if(d.kpi){if(d.kpi==='crit'){S.view='board';S.fUrg='critical';$('#fUrg').value='critical'}else S.view=d.kpi;renderMain();return}
   if(t.id==='filtBtn'){$('#jobFilters').classList.toggle('open');return}
   if(t.hasAttribute('data-opensettings')){closeModal();openSettings();return}
@@ -6239,7 +6249,8 @@ if(el.dataset.pcur&&S.draft){const p0=S.purchases.find(x=>x.id===el.dataset.pcur
   if(['siteMgr','siteMgrPhone','siteMgrEmail'].includes(el.dataset.f)){const st=siteOf(S.draft),c=custOf(S.draft);if(st&&c){const k={siteMgr:'contact',siteMgrPhone:'phone',siteMgrEmail:'email'}[el.dataset.f];const v=el.value.trim();if((st[k]||'')!==v){const cc=clone(c);const s2=(cc.sites||[]).find(x=>x.id===st.id);if(s2){s2[k]=v;saveCust(cc)}}}}
   if(el.dataset.f==='customer'){const c=custByName(el.value);S.draft.customerId=c?c.id:'';schedSave()}
   if(el.dataset.f==='extraWork'&&S.draft&&el.value.trim()){addHist(S.draft,'דווחה עבודה נוספת: '+el.value.trim());flushSave()}
-  if(el.dataset.f==='assignee'){addHist(S.draft,el.value?'שויך ל'+el.value:'השיוך הוסר');if(el.value&&S.draft.stage==='intake'&&['field','shop'].includes(S.draft.kind)&&!dnList(S.draft).length){moveStage(S.draft.kind==='field'?'field':'inspect',S.draft.kind==='field'?'נשלח לעבודת שטח':'נשלח לפירוק ובדיקה');toast('העבודה נשלחה ל'+el.value);return}flushSave()}
+  if(el.dataset.f==='plan.start'){if(el.value&&el.value<'2020')return;const J=S.draft;addHist(J,el.value?'תאריך לביצוע: '+fmtD(el.value):'התאריך לביצוע הוסר');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(J));setTimeout(()=>renderDrawer(true),0);return}
+  if(el.dataset.ptech!=null){const J=S.draft,L=[...document.querySelectorAll('[data-ptech]:checked')].map(x=>x.value);setTechs(J,L);addHist(J,L.length?'טכנאים לביצוע: '+L.join(', '):'הוסרו הטכנאים');if(L.length&&J.stage==='intake'&&['field','shop'].includes(J.kind)&&!dnList(J).length){moveStage(J.kind==='field'?'field':'inspect',J.kind==='field'?'נשלח לעבודת שטח':'נשלח לפירוק ובדיקה');toast('העבודה עברה ל'+L.join(', '));return}clearTimeout(saveTimer);saveTimer=null;saveJob(clone(J));renderDrawer(true);return}
   if(el.dataset.f==='urgency'){const J=S.draft;const early=!['in_work','ready','invoice','closed','post_quote'].includes(J.stage)&&!dnList(J).length;J.logi=J.logi||{};if(el.value==='critical'){J.logi.noQuote=true;if(early)J.noQuoteFirst=true}else if(J.kind!=='field'){delete J.logi.noQuote;if(early)delete J.noQuoteFirst}addHist(J,'דחיפות שונתה ל'+URG[el.value].label+(J.kind==='field'?'':el.value==='critical'?' | ביצוע לפני הצעת מחיר':' | עם הצעת מחיר לפני ביצוע'));flushSave();renderDrawer(true)}
   if(el.dataset.f==='kind'){addHist(S.draft,'סוג העבודה שונה ל'+KIND[el.value]);const J=S.draft;if(el.value==='field'&&['inspect','in_work'].includes(J.stage)){const t=fieldTarget(J);moveStage(t,'עבר לעבודת שטח – '+ST[t].label);return}if(el.value==='shop'&&J.stage==='field'&&!dnList(J).length&&!inspVisit(J)){moveStage('in_work','עבר לשיפוץ בסדנה');return}if(el.value==='shop'&&J.stage==='field'&&!dnList(J).length){moveStage('inspect','עבר לפירוק ובדיקה בסדנה');return}flushSave();renderDrawer(true)}
 });
@@ -6403,7 +6414,7 @@ function bcRevOf(c){return bcItemsV(c).filter(({x})=>x.appr!==false).reduce((a,{
 function bcCostOfC(c){return bcItemsV(c).filter(({x})=>x.appr!==false&&String(x.supplier||'').trim()).reduce((a,{x})=>a+num(x.qty||1)*num(x.cost),0)}
 function bcInvM(c){return String(c.invoiceNo||'').trim()?String(c.invoiceDate||c.updatedAt||c.date||'').slice(0,7):''}
 function bcTypesTxt(c){return bcTypes(c).join(', ')}
-function bcTechJob(j){const T=bcTechs();return !j.perOnly&&(T.includes(j.assignee)||(j.labor||[]).some(l=>T.includes(l.tech)&&num(l.hours)>0))}
+function bcTechJob(j){const T=bcTechs();return !j.perOnly&&(techsOf(j).some(n=>T.includes(n))||(j.labor||[]).some(l=>T.includes(l.tech)&&num(l.hours)>0))}
 function jobDoneDate(j){const T=bcTechs();const lb=(j.labor||[]).filter(l=>T.includes(l.tech)&&l.date&&num(l.hours)>0).map(l=>l.date).sort().slice(-1)[0];
   const st=(j.stageLog||[]).find(l=>['ready','supply','post_quote','invoice','closed'].includes(l.stage));return lb||((dnList(j)[0]||{}).date)||(j.delivery&&j.delivery.date)||(st?String(st.t).slice(0,10):'')||j.invoiceDate||j.received||''}
 function jobDoneOk(j){return !!j.delivered||dnList(j).length>0||['ready','supply','post_quote','invoice','closed'].includes(j.stage)||(j.labor||[]).some(l=>bcTechs().includes(l.tech)&&l.date&&num(l.hours)>0)}
@@ -6966,7 +6977,7 @@ function healthIssues(){
     else if(j.kind==='field'&&['inspect','in_work'].includes(j.stage))out.push({j,t:'עבודת שטח שנמצאת בשלב "'+ST[j.stage].label+'" של הסדנה',fix:'tofield'});
     else if(j.stage==='intake'&&j.assignee&&['field','shop'].includes(j.kind))out.push({j,t:'משויכת ל'+j.assignee+' אבל לא נשלחה אליו (נשארה בקבלה)',fix:'dispatch'});
     else if(j.stage==='quote_sent'&&c.order&&!j.delivered&&j.kind!=='supply')out.push({j,t:'יש הזמנת לקוח '+(j.custRef||'')+' – צריך להעביר לטכנאי לביצוע',fix:'open'});
-    else if(['in_work','field','inspect'].includes(j.stage)&&!j.assignee)out.push({j,t:'בשלב "'+ST[j.stage].label+'" בלי טכנאי משויך',fix:'open'});
+    else if(['in_work','field','inspect'].includes(j.stage)&&noTech(j))out.push({j,t:'נקבע תאריך לביצוע ולא נבחר טכנאי',fix:'open'});
     else if(ACTIVE.includes(j.stage)&&days(j.updatedAt)>45)out.push({j,t:'לא עודכנה '+days(j.updatedAt)+' ימים (שלב: '+ST[j.stage].label+')',fix:'open'});
   });
   return out.sort((a,b)=>num(a.j.no)-num(b.j.no));
@@ -7131,6 +7142,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798285103"></script>
+<script type="module" src="fb.js?v=1798287681"></script>
 </body>
 </html>

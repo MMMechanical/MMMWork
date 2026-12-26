@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 13:00</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 13:09</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1071,7 +1071,7 @@ function fullDoc(j){
       <tr><td colspan="5">רווח</td><td>${money(tp-tc)}${tc>0?` (${Math.round((tp-tc)/tc*100)}%)`:''}</td></tr></table>`})():''}
     <div class="sig"><div>הוכן ע״י</div><div>חתימה</div><div>תאריך</div></div>`);
 }
-function estFields(j){const us=unitsOf(j);const multi=us.length>1;
+function estFields(j){if(!laborOn(j))return '';const us=unitsOf(j);const multi=us.length>1;
   return `<div class="estbox"><b>הערכת מחיר עבודה ללקוח, לא כולל חלקים (₪)</b><div class="grid" style="margin-top:6px">${us.map((U,ui)=>fld(multi?(eqName(U)||('פריט '+(ui+1))):'סכום',ui===0?'estPrice':'units.'+(ui-1)+'.estPrice',{type:'number'})).join('')}</div>${multi&&estTotal(j)?`<div class="note">סה״כ הערכה: <b>${money(estTotal(j))}</b></div>`:''}</div>`}
 function estTotal(j){return unitsOf(j).reduce((a,U,ui)=>a+num(ui===0?j.estPrice:U.estPrice),0)}
 function estBox(j){const t=estTotal(j);if(!t)return '';const us=unitsOf(j);const parts=us.length>1?us.map((U,ui)=>[eqName(U)||('פריט '+(ui+1)),num(ui===0?j.estPrice:U.estPrice)]).filter(x=>x[1]):[];
@@ -2822,7 +2822,9 @@ function fieldRows(j){const items=(j.quote||{}).items||[];return FIELD_K.filter(
   return `<tr class="lgrow"><td><b>${esc(l)}</b>${k==='urgentShip'?'':' <span class="note">(מסומן בקבלה)</span>'}${k==='laserAlign'?'':`<input data-lgn="${esc(k)}" value="${esc((j.logiNote||{})[k]||'')}" placeholder="הערות ל${esc(l)} (יופיעו בהצעה ואצל הטכנאי)" aria-label="הערות ${esc(l)}" class="lgnote">`}</td><td class="num"><input data-lgq="${esc(k)}" inputmode="numeric" value="${esc(q)}" aria-label="כמות" style="width:56px;text-align:center"></td><td><span class="note">אצלנו (לא מספק)</span></td><td></td>
   <td><div class="curin"><input data-lgp="${esc(k)}" inputmode="decimal" value="${esc(pv)}" placeholder="מחיר" aria-label="מחיר ${esc(l)}" ${String(pv).trim()?'':'class="need"'}><span>₪</span></div></td><td class="num">${it?money(q*num(it.price)):''}</td></tr>`}).join('')}
 function fieldSum(j){return ((j.quote||{}).items||[]).filter(i=>String(i.pid||'').startsWith('lg:')).reduce((a,i)=>a+(num(i.qty)||1)*num(i.price),0)}
-function laborRow(j){const L=laborItem(j)||{};return `<tr class="laborrow"><td><b>מחיר עבודה</b></td><td class="num">1</td><td><span class="note">אצלנו (לא מספק)</span></td>
+// supplying equipment has no labour, unless removal/installation is ticked or a labour price was already written
+function laborOn(j){const L=laborItem(j)||{};return j.kind!=='supply'||logiOn(j,'fieldRemove')||logiOn(j,'fieldInstall')||!!num(L.price)||!!num(L.cost)||!!estTotal(j)}
+function laborRow(j){const L=laborItem(j)||{};if(!laborOn(j))return '';return `<tr class="laborrow"><td><b>מחיר עבודה</b></td><td class="num">1</td><td><span class="note">אצלנו (לא מספק)</span></td>
       <td><div class="curin"><input data-lcost="1" inputmode="decimal" value="${esc(L.cost||'')}" placeholder="עלות" aria-label="עלות עבודה"><span>₪</span></div></td>
       <td><input data-lprice="1" inputmode="decimal" value="${esc(L.price||'')}" placeholder="מחיר" aria-label="מחיר עבודה ללקוח" class="${L.manual?'man':''}">${L.manual&&estTotal(j)?`<button class="linkbtn" style="font-size:12px" data-lreset="1" title="חזור לחישוב מההערכה">↺ אוטומטי</button>`:L.auto?`<div class="note" style="font-size:12px">מהערכת העבודה בבדיקה</div>`:''}</td>
       <td class="num">${String(L.price||'').trim()?money(num(L.price)):''}</td></tr>`}
@@ -2938,7 +2940,7 @@ ${customersDL()}
     <p class="note">מחירים לפני מע״מ, לפי הצעת המחיר ללקוח.</p>`;
   }
   if(S.tab==='supitems'){
-    return `<div class="grid" style="margin-bottom:10px">${fld('הערכת מחיר עבודה ללקוח, לא כולל ציוד (₪)','estPrice',{type:'number'})}</div><h3>הערות</h3><div class="field wide"><textarea data-f="jobNotes" aria-label="הערות" placeholder="הערות לאספקה: מידות, התאמות, מועד אספקה…" style="min-height:70px">${esc(j.jobNotes||'')}</textarea></div>
+    return `${laborOn(j)?`<div class="grid" style="margin-bottom:10px">${fld('הערכת מחיר עבודה ללקוח, לא כולל ציוד (₪)','estPrice',{type:'number'})}</div>`:''}<h3>הערות</h3><div class="field wide"><textarea data-f="jobNotes" aria-label="הערות" placeholder="הערות לאספקה: מידות, התאמות, מועד אספקה…" style="min-height:70px">${esc(j.jobNotes||'')}</textarea></div>
     ${j.kind==='supply'?replBox(j):''}
     <h3>ציוד לאספקה</h3>
     <p class="note">כל פריט שהלקוח מקבל, עם הספק והעלות שלכם. מכאן המשרד בונה את הצעת המחיר (עלות + רווח), וכשהלקוח מאשר כל שורה נפתחת כהזמנה מהספק. אם הציוד כבר סופק, רושמים כאן לפי חשבונית הספק.</p>
@@ -5593,7 +5595,7 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
   <table${det?' class="det"':''}>${det?'<thead><tr><th>תיאור</th><th>כמות</th><th>מחיר ליח׳</th><th>סה״כ לפני מע״מ</th></tr></thead>':''}<tbody>${R.join('')}</tbody></table>
   ${(()=>{const nt=unitsOf(j).map((U,n)=>{const t=String((U.wo||{}).notes||'').trim();return t&&multi?'פריט '+(n+1)+': '+t:t}).filter(Boolean).join('\n');return nt?`<div style="margin-top:10px"><b>הערות:</b><div style="white-space:pre-line">${esc(nt)}</div></div>`:''})()}
   <div class="tot"><table>${[...(T.disc?[['סה״כ לפני הנחה',T.gross],[T.dl,-T.disc]]:[]),...(T.free?[['פטור ממע״מ',T.free]]:[]),[T.disc||T.free?'חייב במע״מ':'סה״כ לפני מע״מ',T.base],['מע״מ '+T.p+'%',T.vat],['סה״כ',T.total]].map(([l,v],i,a)=>`<tr class="${i===a.length-1?'last':''}"><td>${l}</td><td><span>₪</span><bdi dir="ltr">${money2(v)}</bdi></td></tr>`).join('')}</table></div>
-  <div class="terms">${sup?'':'חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>אחריות: 6 חודשים על העבודה והחלקים שהוחלפו.<br>'}${String(q.lead||'').trim()?`זמן אספקה: ${esc(String(q.lead).trim())} ימי עבודה מקבלת הזמנה.<br>`:''}${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):'30 יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
+  <div class="terms">${sup?'אחריות: 12 חודשים על הציוד החדש.<br>':'חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>אחריות: 6 חודשים על העבודה והחלקים שהוחלפו'+(us.some(nmRow)?', 12 חודשים על המנוע החדש':'')+'.<br>'}${String(q.lead||'').trim()?`זמן אספקה: ${esc(String(q.lead).trim())} ימי עבודה מקבלת הזמנה.<br>`:''}${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):'30 יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
   <div class="sig"><div>אישור הלקוח – שם</div><div>חתימה וחותמת</div><div>תאריך</div></div>
   <div class="ft">${esc(c.company||'')}${c.phone?' · '+esc(c.phone):''}${c.email?' · '+esc(c.email):''}</div>${(photos||[]).length?`<div class="cqph">${cqPhotoPages(photos,j.no)}</div>`:''}</body></html>`}
 function quoteDoc(j,logo){
@@ -7100,15 +7102,23 @@ window.__startApp=()=>{connect()};
 // Offline-capable app shell: the app opens from this device's copy and updates itself in the background.
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
-  navigator.serviceWorker.addEventListener('message', e => {
-    if (e.data && e.data.type === 'updated') {
-      const t = document.createElement('div');
-      t.style.cssText = 'position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:#771514;color:#fff;padding:10px 16px;border-radius:10px;z-index:2000;font:600 15px Assistant,Arial;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer';
+  const newVer = () => {
+    if (!document.getElementById('newver')) {
+      const t = document.createElement('button'); t.id = 'newver'; t.type = 'button';
+      t.style.cssText = 'position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:#771514;color:#fff;border:0;padding:10px 16px;border-radius:10px;z-index:2000;font:600 15px Assistant,Arial;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer';
       t.textContent = 'יש גרסה חדשה – לחץ לרענון'; t.onclick = () => location.reload(); document.body.appendChild(t);
     }
-  });
+  };
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'updated') newVer(); });
+  // the app often stays open all day: look for a newer version every 10 minutes and when returning to the window
+  let seen = '', last = 0;
+  const look = async () => {
+    if (Date.now() - last < 60000) return; last = Date.now();
+    try { const r = await fetch('index.html', { method: 'HEAD', cache: 'no-store' }), m = r.ok && r.headers.get('last-modified'); if (!m) return; if (seen && m !== seen) newVer(); seen = seen || m; } catch (e) {}
+  };
+  look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798282841"></script>
+<script type="module" src="fb.js?v=1798283386"></script>
 </body>
 </html>

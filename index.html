@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 10:48</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 10:55</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -954,10 +954,13 @@ async function htmlToPdf(html){
 async function printFile(html,fname){if(window.FILE_BASE){try{const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0;left:-9999px';document.body.appendChild(f);f.onload=()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),60000)},300)};f.srcdoc=html;return true}catch(e){}}const withPrint=html.replace('</body>','<script>window.onload=()=>setTimeout(()=>window.print(),500)<\/script></body>');const name=fname.replace(/\.pdf$/,'.html');
   if(downloads){try{await downloads.save({filename:name,data:withPrint});toast('הקובץ ירד. פתח אותו, וחלון ההדפסה ייפתח. שם אפשר לבחור "שמירה כ-PDF".');return true}catch(e){if(e&&e.code==='declined')return false}}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([withPrint],{type:'text/html'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('הקובץ ירד. פתח אותו והדפס או שמור כ-PDF.');return true}
+// Windows hands a shared file to WhatsApp with a Hebrew name turned into gibberish, so there the name goes out in English
+const FN_EN=[['בקשת-הצעת-מחיר','Price-Request'],['הזמנת-עבודה-תמחור','Work-Order'],['הזמנת-רכש','Purchase-Order'],['הצעת-מחיר','Quote'],['תעודת-משלוח','Delivery-Note'],['טופס-תיקון','Repair-Form'],['טופס-בדיקה','Inspection-Form'],['טופס-אספקה','Supply-Form'],['כרטיס-עבודה','Job-Card'],['הודעת-תשלום','Payment-Notice'],['כרטסת','Ledger'],['דוח-אחזקה','Maintenance-Report'],['דוח-חודשי','Monthly-Report'],['עבודות-ללא-הזמנה','Jobs-Without-Order'],['ציוד','Equipment']];
+function shareName(n){if(!/Windows/.test(navigator.userAgent)||!/[\u0590-\u05FF]/.test(n))return n;const e=FN_EN.find(x=>n.replace(/ /g,'-').startsWith(x[0]));const rest=(e?n.slice(e[0].length):n).replace(/\.pdf$/,'').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');return [e?e[1]:'Document',rest].filter(Boolean).join('-')+'.pdf'}
 async function sharePdf(html,fname,caption){
   if(/<img data-nc /.test(html)){toast('עוד אין הרשאה להכניס את התמונות ל-PDF ישיר. נפתח חלון הדפסה: בחרו "שמירה כ-PDF", והתמונות יהיו בפנים.');await printFile(html,fname);return}
   toast('מכין PDF…');let blob;try{blob=await htmlToPdf(html)}catch(e){console.warn('pdf',e);toast('יצירת PDF ישירה לא זמינה כאן. מוריד קובץ להדפסה / שמירה כ-PDF.');await printFile(html,fname);return}
-  const name=fname.replace(/\.html?$/,'')+'.pdf';const file=new File([blob],name,{type:'application/pdf'});
+  const name=fname.replace(/\.html?$/,'')+'.pdf';const file=new File([blob],shareName(name),{type:'application/pdf'});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:caption||''});return}}catch(e){if(e&&e.name==='AbortError')return}
   if(downloads){try{await downloads.save({filename:name,data:blob});toast('ה-PDF הורד. צרף אותו בוואטסאפ או במייל.')}catch(e){}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('ה-PDF הורד. צרף אותו בוואטסאפ או במייל.')}
@@ -6964,6 +6967,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798274907"></script>
+<script type="module" src="fb.js?v=1798275320"></script>
 </body>
 </html>

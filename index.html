@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 01:12</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 01:18</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -6865,7 +6865,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-bkne
 });
 
 
-{const st=document.createElement('style');st.textContent=".micbtn{display:inline-flex;align-items:center;justify-content:center;margin:4px 0 8px;border:1px solid #ccc;background:#fff;border-radius:20px;padding:4px 12px;font-size:18px;cursor:pointer}.micbtn.on{background:#771514;color:#fff;border-color:#771514;animation:micp 1s infinite}@keyframes micp{50%{opacity:.6}}.prevbox{border:1px solid #e3c9c8;background:#fbf4f4;border-radius:10px;padding:10px 12px;margin:0 0 14px}.prevbox h3{margin:0 0 6px;font-size:15px}.prevrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #eee}.prevrow:first-of-type{border-top:0}.prevbtns{margin-inline-start:auto;display:flex;gap:6px}.sqbar{margin:0 0 12px}.prevq{border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin:8px 0}";document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent=".micbtn{display:inline-flex;align-items:center;justify-content:center;margin:4px 0 8px;border:1px solid #ccc;background:#fff;border-radius:20px;padding:4px 12px;font-size:18px;cursor:pointer}.micbtn.on{background:#771514;color:#fff;border-color:#771514;animation:micp 1s infinite}@keyframes micp{50%{opacity:.6}}.prevbox{border:1px solid #e3c9c8;background:#fbf4f4;border-radius:10px;padding:10px 12px;margin:0 0 14px}.prevbox h3{margin:0 0 6px;font-size:15px}.prevrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #eee}.prevrow:first-of-type{border-top:0}.prevbtns{margin-inline-start:auto;display:flex;gap:6px}.sqbar{margin:0 0 14px;background:var(--paper);border-radius:12px;padding:14px}.sqb{display:flex;flex-wrap:wrap;gap:8px}.sqf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.sqf .note{font-size:12px;margin:0}.sqf .sql{font-size:13px;color:var(--muted);font-weight:600}.sqf .field label.sqc{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:inherit;font-weight:400;cursor:pointer}@media(max-width:620px){.sqb .btn{flex:1 1 calc(50% - 4px)}.sqf{grid-template-columns:1fr 1fr}.sqf .field:last-child{grid-column:1/-1}}.prevq{border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin:8px 0}";document.head.appendChild(st)}
 /* ---------- voice dictation (🎤 next to long text fields) ---------- */
 const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
 function micDecorate(root){if(!SpeechRec)return;(root||document).querySelectorAll('#drawerHost textarea, .modal textarea').forEach(ta=>{
@@ -6942,7 +6942,10 @@ function openSimilarQuotes(){const j=S.draft;if(!j)return;const L=similarQuotes(
       addHist(j,'נוספו להצעה '+picks.length+' שורות מעבודות קודמות');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));h.remove();renderDrawer(true);toast(picks.length+' שורות נוספו להצעה')}});
 }
 function quoteHistBtn(){const j=S.draft;if(!j||S.tab!=='quote'||S.me.role==='worker')return;const host=$('#drawerHost .dbody');if(!host||host.querySelector('.sqbar'))return;
-  const el=document.createElement('div');el.className='sqbar';el.innerHTML=(true?'<button class="btn primary" type="button" data-act="custQuote">📄 הצעת מחיר ללקוח</button> <button class="btn" type="button" data-cqpick>📷 תמונות להצעה'+(cqPhotos(j).length?' ('+cqPhotos(j).length+')':'')+'</button> <button class="btn" type="button" data-qmopen>✉ שלח במייל</button> <label style="display:inline-flex;align-items:center;gap:6px;margin-inline:8px"><input type="checkbox" data-cqdet '+(cqDet(j)?'checked':'')+'> פירוט מחירים בהצעה</label> <label style="display:inline-flex;align-items:center;gap:6px;margin-inline:8px">תאריך ההצעה <input type="date" data-cqdate value="'+esc(cqDate(j).d)+'"> <span class="note">('+cqDate(j).why+')</span></label> <label style="display:inline-flex;align-items:center;gap:6px;margin-inline:8px">זמן אספקה <input data-f="quote.lead" inputmode="numeric" value="'+esc((j.quote||{}).lead||'')+'" placeholder="—" style="width:60px"> ימי עבודה <span class="note">(יופיע בהצעה רק אם ממולא)</span></label> ':'')+'<button class="btn" type="button" data-sqopen>💡 מחירים מעבודות דומות</button>';const why=S.me.role!=='worker'?rpWhy(j):'';if(why){const x=document.createElement('p');x.className='lgtw';x.textContent=why;host.prepend(x)}const st=document.createElement('div');st.className='qmst';st.innerHTML=qmStat(j);host.prepend(st);host.prepend(el)}
+  const el=document.createElement('div');el.className='sqbar';const cd=cqDate(j),nP=cqPhotos(j).length;el.innerHTML=`<div class="sqb"><button class="btn primary" type="button" data-act="custQuote">📄 הצעת מחיר ללקוח</button><button class="btn" type="button" data-qmopen>✉ שלח במייל</button><button class="btn" type="button" data-cqpick>📷 תמונות להצעה${nP?' ('+nP+')':''}</button><button class="btn" type="button" data-sqopen>💡 מחירים מעבודות דומות</button></div>
+  <div class="sqf"><div class="field"><label for="sq_d">תאריך ההצעה</label><input id="sq_d" type="date" data-cqdate value="${esc(cd.d)}"><span class="note">${esc(cd.why)}</span></div>
+  <div class="field"><label for="sq_l">זמן אספקה (ימי עבודה)</label><input id="sq_l" data-f="quote.lead" inputmode="numeric" value="${esc((j.quote||{}).lead||'')}" placeholder="לא חובה"><span class="note">יופיע בהצעה רק אם ממולא</span></div>
+  <div class="field"><span class="sql">מחירים בהצעה</span><label class="sqc"><input type="checkbox" data-cqdet ${cqDet(j)?'checked':''}>פירוט מחיר לכל שורה</label></div></div>`;const why=S.me.role!=='worker'?rpWhy(j):'';if(why){const x=document.createElement('p');x.className='lgtw';x.textContent=why;host.prepend(x)}const st=document.createElement('div');st.className='qmst';st.innerHTML=qmStat(j);host.prepend(st);host.prepend(el)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-sqopen]')){e.preventDefault();e.stopPropagation();openSimilarQuotes()}},true);
 
 /* ---------- manual search (manager) + manual links for everyone ---------- */
@@ -7182,6 +7185,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798326775"></script>
+<script type="module" src="fb.js?v=1798327083"></script>
 </body>
 </html>

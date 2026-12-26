@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 10:37</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 10:48</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -955,6 +955,7 @@ async function printFile(html,fname){if(window.FILE_BASE){try{const f=document.c
   if(downloads){try{await downloads.save({filename:name,data:withPrint});toast('הקובץ ירד. פתח אותו, וחלון ההדפסה ייפתח. שם אפשר לבחור "שמירה כ-PDF".');return true}catch(e){if(e&&e.code==='declined')return false}}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([withPrint],{type:'text/html'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('הקובץ ירד. פתח אותו והדפס או שמור כ-PDF.');return true}
 async function sharePdf(html,fname,caption){
+  if(/<img data-nc /.test(html)){toast('עוד אין הרשאה להכניס את התמונות ל-PDF ישיר. נפתח חלון הדפסה: בחרו "שמירה כ-PDF", והתמונות יהיו בפנים.');await printFile(html,fname);return}
   toast('מכין PDF…');let blob;try{blob=await htmlToPdf(html)}catch(e){console.warn('pdf',e);toast('יצירת PDF ישירה לא זמינה כאן. מוריד קובץ להדפסה / שמירה כ-PDF.');await printFile(html,fname);return}
   const name=fname.replace(/\.html?$/,'')+'.pdf';const file=new File([blob],name,{type:'application/pdf'});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:caption||''});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -3048,7 +3049,7 @@ async function doAct(a){
       if(!(await ask(`להחזיר את עבודה ${j.no} מ"${ST[cur].label}" ל"${ST[prev].label}"?`+(autoP.length?` ${autoP.length} בקשות רכש שנפתחו אוטומטית יבוטלו.`:''),'החזר')))return;
       autoP.forEach(p0=>{const p=clone(p0);p.status='cancelled';p.notes=[p.notes,'בוטל בהחזרת שלב'].filter(Boolean).join(' | ');savePurchase(p)});
       j.stageLog=log.slice(0,-1);j.stage=prev;addHist(j,`הוחזר מ"${ST[cur].label}" ל"${ST[prev].label}"`);clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));S.tab=stageTab(j);renderDrawer();toast('העבודה הוחזרה לשלב הקודם');break;}
-    case 'custQuote':flushSave();try{syncPriceItems(j)}catch(e){}if(cqPhotos(j).length)toast('טוען תמונות…');Promise.all([logoData(),cqPhotoData(j)]).then(([lg,ph])=>{if(ph.bad)toast(ph.bad+' תמונות לא נטענו ולא נכנסו להצעה. בדקו את החיבור ופתחו שוב.');openDocView('הצעת מחיר ללקוח – עבודה '+j.no,custQuoteDoc(j,lg,ph.src),'הצעת-מחיר-'+(j.quote&&j.quote.extNo||j.no)+'.html')});break;
+    case 'custQuote':flushSave();try{syncPriceItems(j)}catch(e){}if(cqPhotos(j).length)toast('טוען תמונות…');Promise.all([logoData(),cqPhotoData(j)]).then(([lg,ph])=>{openDocView('הצעת מחיר ללקוח – עבודה '+j.no,custQuoteDoc(j,lg,ph.src),'הצעת-מחיר-'+(j.quote&&j.quote.extNo||j.no)+'.html')});break;
     case 'fullDoc':flushSave();openDocView('טופס תיקון – עבודה '+j.no,fullDoc(j),'טופס-תיקון-'+j.no+'.html');break;
     case 'inspDoc':flushSave();openDocView('טופס בדיקה – עבודה '+j.no,inspDoc(withPrices(j)),'טופס-בדיקה-'+j.no+'.html');break;
     case 'extDn':openExtDn();break;
@@ -4467,7 +4468,7 @@ function lgCard(){const sel=S.lgSel||'',[side,party]=sel?[sel.slice(0,sel.indexO
   return `<div class="toolbar flush"><select id="lgSel" aria-label="בחירת כרטסת"><option value="">בחר ספק או לקוח</option>${[['sup','ספקים'],['cust','לקוחות']].map(([s,l])=>`<optgroup label="${l}">${names(s).map(n=>`<option value="${esc(s+'|'+n)}" ${s===side&&lgK(n)===lgK(party)?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>${R.length?'<button class="btn" data-lgprint>הדפס / PDF</button>':''}</div>
   ${sel?`<section class="group"><h2>${side==='sup'?'כרטסת ספק':'כרטסת לקוח'}: ${esc(party)}</h2><p>${side==='sup'?'יתרה לתשלום':'יתרה לגבייה'}: <b class="lgsum">${money(bal)}</b> <span class="note">${sp?'תנאי תשלום: '+esc(lgTermTxt(sp)):cu?'תנאי תשלום: '+esc(cu.terms||'לא רשום'):''}</span></p>${R.length?`<div class="tablewrap flush">${lgTable(R)}</div>`:'<p class="note">אין תנועות.</p>'}</section>`:'<p class="note">בוחרים ספק או לקוח, ורואים את כל החשבוניות והתשלומים שלו עם יתרה.</p>'}`}
 function lgTermTxt(s){const t=LG_TERMS.find(x=>x[0]===String(s&&s.terms!=null?s.terms:''));return (t?t[1]:'שוטף + '+s.terms)+(s&&s.payDay?', משלמים '+'ב-'+s.payDay+' לחודש':'')}
-async function lgImgs(files){const out=[];for(const f of files||[]){try{const r=await fetch(fileUrl(f.id));if(!r.ok)throw 0;const bl=await r.blob();
+async function lgImgs(files){const out=[];for(const f of files||[]){try{const r=await fileFetch(f.id);if(!r.ok)throw 0;const bl=await r.blob();
     if(/pdf/.test(f.type)||/\.pdf$/i.test(f.name)){const lib=await getPdfjs(),pdf=await lib.getDocument({data:new Uint8Array(await bl.arrayBuffer()),isEvalSupported:false}).promise;for(let p=1;p<=Math.min(pdf.numPages,3);p++){const pg=await pdf.getPage(p),vp=pg.getViewport({scale:1.6}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:cx,viewport:vp}).promise;out.push(cv.toDataURL('image/jpeg',.85))}}
     else out.push(await new Promise((a,b)=>{const x=new FileReader();x.onload=()=>a(x.result);x.onerror=b;x.readAsDataURL(bl)}))}catch(e){out.push('')}}return out}
 async function lgPrint(side,party,pay){const R=lgRows(side,party),bal=R.length?R[R.length-1].b:0,F=pay?pay.files||[]:[],im=await lgImgs(F);if(im.includes(''))toast('לא הצלחתי לצרף למסמך את אישור ההעברה. לצרף אותו בנפרד.');
@@ -4530,7 +4531,7 @@ function lgFill(D,o,from){const S0=S.settings.suppliers||[],s=S0.find(x=>(x.ids|
 async function lgAddFile(k,file,rec,from){const o=k==='pay'?S.lpd:S.lsd;if(!o)return;const show=()=>{if(k==='pay'?S.lpd===o:S.lsd===o)k==='pay'?lgPayModal():lgDocModal()};
   try{o.busy='שומר את הקובץ…';if(k==='doc')show();if(!rec){const r=await uploadFile(file);rec={id:r.id,name:r.name,type:r.type}}o.files=o.files||[];o.files.push(rec)}catch(e){toast(typeof upErr==='function'?upErr(e,file&&file.name||''):'העלאת הקובץ נכשלה')}
   if(k==='doc'){const pdf=/pdf/i.test(rec&&rec.type||'')||/\.pdf$/i.test(rec&&rec.name||file&&file.name||'');
-    if(pdf&&!num(o.total)){o.busy='קורא את החשבונית…';show();try{const bl=file||await (await fetch(fileUrl(rec.id))).blob();const it=await lgPdfItems(bl);if(it.length<15)o.msg='הקובץ סרוק ואי אפשר לקרוא אותו. צריך למלא את הפרטים לפי המסמך.';else lgFill(o,spParse(it,vatR(),[String(S.settings.taxId||'')]),from)}catch(e){o.msg='לא הצלחתי לקרוא את הקובץ. צריך למלא את הפרטים לפי המסמך.'}}
+    if(pdf&&!num(o.total)){o.busy='קורא את החשבונית…';show();try{const bl=file||await (await fileFetch(rec.id)).blob();const it=await lgPdfItems(bl);if(it.length<15)o.msg='הקובץ סרוק ואי אפשר לקרוא אותו. צריך למלא את הפרטים לפי המסמך.';else lgFill(o,spParse(it,vatR(),[String(S.settings.taxId||'')]),from)}catch(e){o.msg='לא הצלחתי לקרוא את הקובץ. צריך למלא את הפרטים לפי המסמך.'}}
     else if(!pdf&&!num(o.total))o.msg='הצילום נשמר. מצילום התוכנה לא קוראת לבד, אז צריך למלא ספק, מספר, תאריך וסכום.'}
   o.busy='';show()}
 async function lgFromTask(id){const t=(S.ots||[]).find(x=>x.id===id);if(!t)return;lgDocNew({taskId:id,busy:'מביא את החשבונית מהמייל…'});const D=S.lsd;let F=[];try{F=(await omCall('files',{taskId:id})).files||[]}catch(e){}if(S.lsd!==D)return;D.busy='';
@@ -5381,8 +5382,8 @@ function cqKey(j,i){const p=String(i.pid||''),us=unitsOf(j);let m=p.match(/^(?:w
 // photos the office marked for the customer's quote: each group of six on its own page after the quote
 const isImgF=f=>/^image\//.test(f.type||'')||/\.(jpe?g|png|webp)$/i.test(f.name||'');
 function cqPhotos(j){const D=j.docs||[];return ((j.quote||{}).photos||[]).map(id=>D.find(f=>f.id===id)).filter(f=>f&&isImgF(f))}
-async function cqPhotoData(j){let bad=0;const out=await Promise.all(cqPhotos(j).map(async f=>{try{const r=await fetch(fileUrl(f.id));if(!r.ok)throw 0;const u=URL.createObjectURL(await r.blob());try{const im=new Image();im.src=u;await im.decode();const k=Math.min(1,1300/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.86)}finally{URL.revokeObjectURL(u)}}catch(e){bad++;return ''}}));return {src:out.filter(Boolean),bad}}
-function cqPhotoPages(P,no){let h='';for(let i=0;i<P.length;i+=6)h+=`<div class="pgb"></div><div class="pt">תמונות – עבודה ${esc(no)}</div><div class="pg">${P.slice(i,i+6).map(x=>`<div class="pc"><img src="${x}" alt=""></div>`).join('')}</div>`;return h}
+async function cqPhotoData(j){let bad=0;const out=await Promise.all(cqPhotos(j).map(async f=>{try{const r=await fileFetch(f.id);if(!r.ok)throw 0;const u=URL.createObjectURL(await r.blob());try{const im=new Image();im.src=u;await im.decode();const k=Math.min(1,1300/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.86)}finally{URL.revokeObjectURL(u)}}catch(e){bad++;return fileUrl(f.id)}}));return {src:out,bad}}
+function cqPhotoPages(P,no){let h='';for(let i=0;i<P.length;i+=6)h+=`<div class="pgb"></div><div class="pt">תמונות – עבודה ${esc(no)}</div><div class="pg">${P.slice(i,i+6).map(x=>`<div class="pc"><img ${x.startsWith('data:')?'':'data-nc '}src="${esc(x)}" alt=""></div>`).join('')}</div>`;return h}
 function cqPick(){const j=S.draft;if(!j)return;const L=(j.docs||[]).filter(isImgF),sel=new Set(((j.quote||{}).photos||[]).filter(id=>L.some(f=>f.id===id)));let h=$('#cqpk');if(!h){h=document.createElement('div');h.id='cqpk';h.className='modal';h.style.zIndex=34;document.body.appendChild(h)}
   h.innerHTML=`<div class="box wide" role="dialog" aria-modal="true" aria-label="תמונות להצעת המחיר"><h2>תמונות להצעת המחיר – עבודה ${esc(j.no)}</h2><p class="note">לחצו על תמונה כדי לסמן אותה. רק תמונות מסומנות נכנסות להצעה.</p>
   ${L.length?`<div class="cqpg">${L.map(f=>`<button type="button" data-cqph="${esc(f.id)}" aria-pressed="${sel.has(f.id)}" aria-label="${esc(f.name||'תמונה')}"><img src="${esc(fileUrl(f.id))}" alt="" loading="lazy"><span class="ck">✓</span></button>`).join('')}</div>`:'<p class="reading">אין עדיין תמונות בעבודה הזאת.</p>'}
@@ -5495,6 +5496,8 @@ function quoteDoc(j,logo){
 }
 
 /* ---------- files ---------- */
+// reading a stored file's bytes (not just showing it) needs the storage bucket to allow this site: storage-cors.json. 'reload' skips a copy that was cached without that permission
+function fileFetch(id){return fetch(fileUrl(id),{cache:'reload'})}
 function fileUrl(id){return window.FILE_BASE+encodeURIComponent(id)+'?alt=media'}
 function findDoc(id){for(const j of [S.draft,...S.jobs].filter(Boolean)){const f=(j.docs||[]).find(d=>d.id===id);if(f)return f}for(const p of S.purchases){for(const q of (p.quotes||[]))if(q.fileId===id)return {id,name:'מסמך ספק',type:q.fileType||''}}for(const m of [S.eqd,...(S.eqm||[])].filter(Boolean)){const f=(m.docs||[]).find(d=>d.id===id)||(m.drawing&&m.drawing.id===id?m.drawing:null);if(f)return f}return null}
 function openFileView(id,name,type){
@@ -6961,6 +6964,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798274251"></script>
+<script type="module" src="fb.js?v=1798274907"></script>
 </body>
 </html>

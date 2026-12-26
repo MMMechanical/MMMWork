@@ -647,7 +647,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
 .bctype.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
 .bcfault{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
 .bcfault textarea{width:100%;min-height:60px;margin:6px 0}
-.bcphs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cqpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.cqpg button{position:relative;padding:0;border:3px solid transparent;border-radius:10px;overflow:hidden;aspect-ratio:4/3;background:#eee;cursor:pointer}.cqpg img{width:100%;height:100%;object-fit:cover;display:block}.cqpg .ck{display:none;position:absolute;top:6px;inset-inline-start:6px;width:28px;height:28px;border-radius:50%;background:#771514;color:#fff;font-weight:700;align-items:center;justify-content:center}.cqpg [aria-pressed=true]{border-color:#771514}.cqpg [aria-pressed=true] .ck{display:flex}.bcphs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bcph{position:relative;display:inline-block}.bcph img{width:84px;height:84px;object-fit:cover;border-radius:8px;display:block;border:1px solid var(--line)}
 .bcphx{position:absolute;top:-6px;inset-inline-end:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:12px;cursor:pointer}
 @media (max-width:600px){.bctype{flex:1 1 45%}}
@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 10:24</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 10:32</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -935,11 +935,14 @@ async function htmlToPdf(html){
     await new Promise(r=>{fr.onload=r;fr.srcdoc=html.replace(/<script[\s\S]*?<\/script>/g,'')});
     const doc=fr.contentDocument;await Promise.all([...doc.images].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));
     if(doc.fonts&&doc.fonts.ready)await doc.fonts.ready;
-    doc.body.style.margin='28px';doc.body.style.background='#fff';fr.style.height=doc.documentElement.scrollHeight+'px';
+    doc.body.style.margin='28px';doc.body.style.background='#fff';
+    // a page-break mark grows until the next A4 page, because the PDF is cut from one long picture
+    doc.querySelectorAll('.pgb').forEach(g=>{const P=794*297/210,y=g.getBoundingClientRect().top+doc.defaultView.scrollY;g.style.height=Math.ceil(Math.ceil(y/P)*P-y)+'px'});
+    fr.style.height=doc.documentElement.scrollHeight+'px';
     const cv=await h2c(doc.body,{scale:2,backgroundColor:'#ffffff',useCORS:true,windowWidth:794});
     const pdf=new jsPDF({unit:'mm',format:'a4'});const pw=210,ph=297,imgH=cv.height*pw/cv.width;
     const pageH=Math.floor(cv.width*ph/pw);let y=0,first=true;
-    while(y<cv.height){const sl=document.createElement('canvas');sl.width=cv.width;sl.height=Math.min(pageH,cv.height-y);sl.getContext('2d').drawImage(cv,0,y,cv.width,sl.height,0,0,cv.width,sl.height);
+    while(first||y<cv.height-8){const sl=document.createElement('canvas');sl.width=cv.width;sl.height=Math.min(pageH,cv.height-y);sl.getContext('2d').drawImage(cv,0,y,cv.width,sl.height,0,0,cv.width,sl.height);
       if(!first)pdf.addPage();pdf.addImage(sl.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,sl.height*pw/cv.width);first=false;y+=pageH}
     return pdf.output('blob');
   }finally{fr.remove()}
@@ -3040,7 +3043,7 @@ async function doAct(a){
       if(!(await ask(`להחזיר את עבודה ${j.no} מ"${ST[cur].label}" ל"${ST[prev].label}"?`+(autoP.length?` ${autoP.length} בקשות רכש שנפתחו אוטומטית יבוטלו.`:''),'החזר')))return;
       autoP.forEach(p0=>{const p=clone(p0);p.status='cancelled';p.notes=[p.notes,'בוטל בהחזרת שלב'].filter(Boolean).join(' | ');savePurchase(p)});
       j.stageLog=log.slice(0,-1);j.stage=prev;addHist(j,`הוחזר מ"${ST[cur].label}" ל"${ST[prev].label}"`);clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));S.tab=stageTab(j);renderDrawer();toast('העבודה הוחזרה לשלב הקודם');break;}
-    case 'custQuote':flushSave();try{syncPriceItems(j)}catch(e){}logoData().then(lg=>openDocView('הצעת מחיר ללקוח – עבודה '+j.no,custQuoteDoc(j,lg),'הצעת-מחיר-'+(j.quote&&j.quote.extNo||j.no)+'.html'));break;
+    case 'custQuote':flushSave();try{syncPriceItems(j)}catch(e){}if(cqPhotos(j).length)toast('טוען תמונות…');Promise.all([logoData(),cqPhotoData(j)]).then(([lg,ph])=>{if(ph.bad)toast(ph.bad+' תמונות לא נטענו ולא נכנסו להצעה. בדקו את החיבור ופתחו שוב.');openDocView('הצעת מחיר ללקוח – עבודה '+j.no,custQuoteDoc(j,lg,ph.src),'הצעת-מחיר-'+(j.quote&&j.quote.extNo||j.no)+'.html')});break;
     case 'fullDoc':flushSave();openDocView('טופס תיקון – עבודה '+j.no,fullDoc(j),'טופס-תיקון-'+j.no+'.html');break;
     case 'inspDoc':flushSave();openDocView('טופס בדיקה – עבודה '+j.no,inspDoc(withPrices(j)),'טופס-בדיקה-'+j.no+'.html');break;
     case 'extDn':openExtDn();break;
@@ -5344,7 +5347,22 @@ function cqKey(j,i){const p=String(i.pid||''),us=unitsOf(j);let m=p.match(/^(?:w
   if(src&&src.woKey){const w=String(src.woKey),ix=us.findIndex((U,n)=>n&&w.startsWith(U.id+':')),k=ix>0?w.slice(us[ix].id.length+1):w;if(WO_PARTKEYS[k]||/^[px]:/.test(k))return {ui:ix>0?ix:0,k}}
   if(us.length>1){const l=us.map((U,n)=>n).filter(n=>String(i.desc||'').trim().endsWith('('+unitLabel(j,n)+')'));if(l.length===1)return {ui:l[0],k:''}}
   return {ui:us.length>1?null:0,k:''}}
-function custQuoteDoc(j,logo){const c=S.settings||{},q=j.quote||{};const items=(q.items||[]).filter(i=>i.pid!=='disc'&&String(i.desc||'').trim());
+// photos the office marked for the customer's quote: each group of six on its own page after the quote
+const isImgF=f=>/^image\//.test(f.type||'')||/\.(jpe?g|png|webp)$/i.test(f.name||'');
+function cqPhotos(j){const D=j.docs||[];return ((j.quote||{}).photos||[]).map(id=>D.find(f=>f.id===id)).filter(f=>f&&isImgF(f))}
+async function cqPhotoData(j){let bad=0;const out=await Promise.all(cqPhotos(j).map(async f=>{try{const r=await fetch(fileUrl(f.id));if(!r.ok)throw 0;const u=URL.createObjectURL(await r.blob());try{const im=new Image();im.src=u;await im.decode();const k=Math.min(1,1300/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.86)}finally{URL.revokeObjectURL(u)}}catch(e){bad++;return ''}}));return {src:out.filter(Boolean),bad}}
+function cqPhotoPages(P,no){let h='';for(let i=0;i<P.length;i+=6)h+=`<div class="pgb"></div><div class="pt">תמונות – עבודה ${esc(no)}</div><div class="pg">${P.slice(i,i+6).map(x=>`<div class="pc"><img src="${x}" alt=""></div>`).join('')}</div>`;return h}
+function cqPick(){const j=S.draft;if(!j)return;const L=(j.docs||[]).filter(isImgF),sel=new Set(((j.quote||{}).photos||[]).filter(id=>L.some(f=>f.id===id)));let h=$('#cqpk');if(!h){h=document.createElement('div');h.id='cqpk';h.className='modal';h.style.zIndex=34;document.body.appendChild(h)}
+  h.innerHTML=`<div class="box wide" role="dialog" aria-modal="true" aria-label="תמונות להצעת המחיר"><h2>תמונות להצעת המחיר – עבודה ${esc(j.no)}</h2><p class="note">לחצו על תמונה כדי לסמן אותה. רק תמונות מסומנות נכנסות להצעה.</p>
+  ${L.length?`<div class="cqpg">${L.map(f=>`<button type="button" data-cqph="${esc(f.id)}" aria-pressed="${sel.has(f.id)}" aria-label="${esc(f.name||'תמונה')}"><img src="${esc(fileUrl(f.id))}" alt="" loading="lazy"><span class="ck">✓</span></button>`).join('')}</div>`:'<p class="reading">אין עדיין תמונות בעבודה הזאת.</p>'}
+  <div class="sendbtns" style="margin-top:12px;flex-wrap:wrap"><button class="btn primary" data-cqdone>סיום${sel.size?' ('+sel.size+')':''}</button>${L.length?`<button class="btn" data-cqall>${sel.size===L.length?'נקה הכול':'סמן הכול'}</button>`:''}<label class="btn filebtn">📷 הוסף תמונה<input type="file" accept="image/*" multiple data-cqup hidden></label></div></div>`}
+function cqSet(ids){const j=S.draft;j.quote=j.quote||{};j.quote.photos=ids;schedSave();cqPick()}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cqpick],[data-cqph],[data-cqall],[data-cqdone]');if(!t){if(e.target.id==='cqpk')cqClose();return}e.stopPropagation();if(!S.draft)return;const d=t.dataset,cur=((S.draft.quote||{}).photos||[]).slice();
+  if(d.cqpick!=null)cqPick();else if(d.cqph){const i=cur.indexOf(d.cqph);if(i>=0)cur.splice(i,1);else cur.push(d.cqph);const b=$('#cqpk .box'),y=b?b.scrollTop:0;cqSet(cur);const n=$('#cqpk .box');if(n)n.scrollTop=y}
+  else if(d.cqall!=null){const L=(S.draft.docs||[]).filter(isImgF).map(f=>f.id);cqSet(L.every(x=>cur.includes(x))?[]:L)}else cqClose()},true);
+document.addEventListener('change',async e=>{const t=e.target;if(!t.matches||!t.matches('[data-cqup]')||!S.draft)return;e.stopPropagation();const id=S.draft.id,had=new Set((S.draft.docs||[]).map(f=>f.id)),F=[...t.files];if(!F.length)return;flushSave();await attachFiles(F,'equip',id);if(!S.draft||S.draft.id!==id||!$('#cqpk'))return;const nw=(S.draft.docs||[]).filter(f=>!had.has(f.id)&&isImgF(f)).map(f=>f.id);cqSet([...((S.draft.quote||{}).photos||[]),...nw])},true);
+function cqClose(){const h=$('#cqpk');if(h)h.remove();const n=S.draft?cqPhotos(S.draft).length:0;document.querySelectorAll('[data-cqpick]').forEach(b=>b.textContent='📷 תמונות להצעה'+(n?' ('+n+')':''))}
+function custQuoteDoc(j,logo,photos){const c=S.settings||{},q=j.quote||{};const items=(q.items||[]).filter(i=>i.pid!=='disc'&&String(i.desc||'').trim());
   const P=i=>String(i.pid||''),amt=a=>a.reduce((s,i)=>s+(num(i.qty)||1)*num(i.price),0);
   const isRem=i=>/^(lg|wd:f):fieldRemove$/.test(P(i))||P(i)==='lg:fieldRemove',isIns=i=>['lg:fieldInstall','wd:f:fieldInstall','wd:f:test'].includes(P(i)),isCab=i=>/^w:\d+:cable$/.test(P(i));
   const rem=items.filter(isRem),ins=items.filter(isIns),cab=items.filter(isCab),ref=items.filter(i=>!isRem(i)&&!isIns(i)&&!isCab(i));
@@ -5385,6 +5403,7 @@ function custQuoteDoc(j,logo){const c=S.settings||{},q=j.quote||{};const items=(
   <style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:14px;margin:0 auto;max-width:182mm;line-height:1.55}
   .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #771514;padding-bottom:10px;margin-bottom:14px}.hd img{height:78px}.hd .co{font-size:12px;color:#333;line-height:1.6}.hd .co b{font-size:16px;color:#771514}
   .meta{display:flex;justify-content:space-between;gap:16px;margin-bottom:12px}.meta div{line-height:1.7}.ttl{font-size:22px;font-weight:bold;color:#771514;margin:6px 0 2px}
+  .pgb{height:0;break-after:page;page-break-after:always}.pt{font-size:18px;font-weight:bold;color:#771514;border-bottom:2px solid #771514;padding:28px 0 6px;margin-bottom:12px}.pg{display:flex;flex-wrap:wrap;gap:12px}.pc{width:calc(50% - 6px);height:275px;box-sizing:border-box;border:1px solid #ddd;display:flex;align-items:center;justify-content:center;background:#fafafa;break-inside:avoid}.pc img{display:block;max-width:100%;max-height:273px}@media print{.pt{padding-top:0}}
   tr.un td{border-top:1px solid #ccc;padding-top:10px;padding-bottom:4px}tr.un td.d b{font-size:15px;color:#771514}tr.un .uid{font-size:12px;color:#555}tr{page-break-inside:avoid}tr.un{page-break-after:avoid}
   .subj{font-size:15px;margin:10px 0 4px}.subj b{text-decoration:underline}
   table{width:100%;border-collapse:collapse;margin-top:8px}td{vertical-align:top;padding:6px 0}td.p{width:130px;text-align:left;font-weight:bold;white-space:nowrap}tr.sub td{padding:1px 0}tr.sub td.d{padding-inline-start:22px}tr.sub td.p{font-weight:normal}ul{margin:4px 0 0;padding-inline-start:26px;font-weight:normal}ul li{padding:1px 0}
@@ -5399,7 +5418,7 @@ function custQuoteDoc(j,logo){const c=S.settings||{},q=j.quote||{};const items=(
   <div class="tot"><span>סה״כ:</span><span><b>${money(total)}</b> + מע״מ</span></div>
   <div class="terms">חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>אחריות: 6 חודשים על העבודה והחלקים שהוחלפו.<br>${String(q.lead||'').trim()?`זמן אספקה: ${esc(String(q.lead).trim())} ימי עבודה מקבלת הזמנה.<br>`:''}${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):'30 יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
   <div class="sig"><div>אישור הלקוח – שם</div><div>חתימה וחותמת</div><div>תאריך</div></div>
-  <div class="ft">${esc(c.company||'')}${c.phone?' · '+esc(c.phone):''}${c.email?' · '+esc(c.email):''}</div></body></html>`}
+  <div class="ft">${esc(c.company||'')}${c.phone?' · '+esc(c.phone):''}${c.email?' · '+esc(c.email):''}</div>${cqPhotoPages(photos||[],j.no)}</body></html>`}
 function quoteDoc(j,logo){
   const c=S.settings,q=j.quote||{};const ck=v=>v?'☑':'☐';
   const eqTypes=['משאבה','טבולה','גיר','מפוח','צנטריפוגה','דיקנטר','מערבל','מנוע חשמלי'];
@@ -6686,7 +6705,7 @@ function openSimilarQuotes(){const j=S.draft;if(!j)return;const L=similarQuotes(
       addHist(j,'נוספו להצעה '+picks.length+' שורות מעבודות קודמות');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));h.remove();renderDrawer(true);toast(picks.length+' שורות נוספו להצעה')}});
 }
 function quoteHistBtn(){const j=S.draft;if(!j||S.tab!=='quote'||S.me.role==='worker')return;const host=$('#drawerHost .dbody');if(!host||host.querySelector('.sqbar'))return;
-  const el=document.createElement('div');el.className='sqbar';el.innerHTML=(j.kind!=='supply'?'<button class="btn primary" type="button" data-act="custQuote">📄 הצעת מחיר ללקוח</button> <label style="display:inline-flex;align-items:center;gap:6px;margin-inline:8px">זמן אספקה <input data-f="quote.lead" inputmode="numeric" value="'+esc((j.quote||{}).lead||'')+'" placeholder="—" style="width:60px"> ימי עבודה <span class="note">(יופיע בהצעה רק אם ממולא)</span></label> ':'')+'<button class="btn" type="button" data-sqopen>💡 מחירים מעבודות דומות</button>';host.prepend(el)}
+  const el=document.createElement('div');el.className='sqbar';el.innerHTML=(j.kind!=='supply'?'<button class="btn primary" type="button" data-act="custQuote">📄 הצעת מחיר ללקוח</button> <button class="btn" type="button" data-cqpick>📷 תמונות להצעה'+(cqPhotos(j).length?' ('+cqPhotos(j).length+')':'')+'</button> <label style="display:inline-flex;align-items:center;gap:6px;margin-inline:8px">זמן אספקה <input data-f="quote.lead" inputmode="numeric" value="'+esc((j.quote||{}).lead||'')+'" placeholder="—" style="width:60px"> ימי עבודה <span class="note">(יופיע בהצעה רק אם ממולא)</span></label> ':'')+'<button class="btn" type="button" data-sqopen>💡 מחירים מעבודות דומות</button>';host.prepend(el)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-sqopen]')){e.preventDefault();e.stopPropagation();openSimilarQuotes()}},true);
 
 /* ---------- manual search (manager) + manual links for everyone ---------- */
@@ -6911,6 +6930,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798273444"></script>
+<script type="module" src="fb.js?v=1798273930"></script>
 </body>
 </html>

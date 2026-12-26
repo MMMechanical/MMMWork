@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 12:07</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 12:36</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5418,7 +5418,9 @@ function cqQ(n){return num(n)>1?' ('+num(n)+' יח׳)':''}
 function cqItem(j,i){const m=String(i.pid||'').match(/^(?:w|wd|rp):(\d+):(.+)$/);if(!m||i.manual)return {t:cqClean(i.desc)};const U=unitsOf(j)[num(m[1])]||j,k=m[2],w=U.wo||{};let d=cqClean(String((w.d&&w.d[k])||'').trim());
   const qt=WO_PARTKEYS[k]||/^[px]:/.test(k)?woPartInfo(j,k,num(m[1])).qty:1,Q=cqQ(qt);const sub=U.equipType==='טבולה'||/טבול/.test(String(U.equipSub||''));
   if(/^oring\d$/.test(k)&&sub)return {t:CQ_SR+'סט גומיות אטימה'+Q};
-  const g=k.match(/^(bear|mseal|oilseal|oring)\d$/);if(g)return {g:g[1],d:(d?'\u2068'+d+'\u2069':'')+Q,t:CQ_SR+(g[1]==='bear'?'מיסב':g[1]==='mseal'?'אטם מכני':g[1]==='oilseal'?'מחזיר שמן':'אורינג')+(d?' '+d:'')+Q};
+  // the technician writes "סט": a set of o-rings, not an o-ring called "set"
+  const os=/^oring\d$/.test(k)&&d.match(/^(?:סט|set)(?=$|[\s\-–])[\s\-–]*(?:של\s+)?(?:אורינגים|אורינג|או-?רינגים|גומיות)?[\s\-–]*(?:מלא\b|מלא$)?\s*(.*)$/i);if(os)return {t:CQ_SR+'סט אורינגים'+(os[1]?' '+os[1]:'')+(U.equipType==='משאבה'?' לאטימת המשאבה':'')+Q};
+  const g=k.match(/^(bear|mseal|oilseal|oring)\d$/);if(g)return {g:g[1],d:(d?'\u2068'+d+'\u2069':'')+Q,t:CQ_SR+(g[1]==='bear'?'מיסב':g[1]==='mseal'?'אטם מכני':g[1]==='oilseal'?'מחזיר שמן':qt>1?'אורינגים':'אורינג')+(d?' '+d:'')+Q};
   if(k==='cable')return {t:CQ_SR+'כבל חשמלי'+(d?' '+d:'')+(qt>1?' (כמות: '+qt+')':'')};if(k==='oil')return {t:'החלפת שמן'+(d?' ('+d+')':'')};
   if(CQ_T[k])return {t:CQ_T[k]};if(/^[px]:/.test(k)){const x=k[0]==='x'?(w.xp||[]).find(x=>'x:'+x.id===k)||{}:null;return {t:x&&x.t==='הובלה דחופה'?'הובלה דחופה: '+(x.d||''):CQ_SR+(x?[x.t&&x.t!=='אחר'&&!(x.t==='קיט'&&/^קיט/.test(x.d||''))?x.t:'',x.d].filter(Boolean).join(' '):k.slice(2))+Q}}return {t:cqClean(i.desc)}}
 // which unit and which line of the inspection form a quote line belongs to; ui null = the whole job
@@ -7060,6 +7062,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798279659"></script>
+<script type="module" src="fb.js?v=1798281387"></script>
 </body>
 </html>

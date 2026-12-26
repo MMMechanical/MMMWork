@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 15:58</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 16:01</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5470,7 +5470,7 @@ function bd(t){const s=String(t??''),re=/([A-Za-z0-9Ø][A-Za-z0-9Ø\-.\/×x ]*[A
 
 function cqClean(t){return String(t||'').replace(/\s*\+\s*מושב[^,|]*/g,'').replace(/\s*\(כולל חלקים רגילים\)/g,'').replace(/^\d+\.\s+/,'').trim()}
 
-const CQ_T={strip:'פירוק לגורמים, ניקוי ושטיפת כל החלקים',shaft:'בדיקת יושר הציר וליטוש אזורי המיסבים והאטמים',shaftfill:'מילוי וחריטת הציר באזורי הבלאי',balance:'איזון דינמי לרוטור / מאיץ',housing:'שיפוץ בית מיסב',bush:'חריטות לפי הצורך (תותבים / טבעות)',weld:'שחזור חלקים בריתוך / התזה',ceramic:'ציפוי קרמי לחלקים שחוקים',rewind:'ליפוף מחדש של המנוע',impreg:'ייבוש סטטור כולל אימפרגנציה בלכה',sealhouse:'שיפוץ בית האטם',klinger:'ייצור והתקנת אטם קלינגרית',assembly:['הרכבת היחידה המושלמת','ביצוע בדיקות חשמליות ומכאניות','צביעה'],transport:'הובלה',pro:'שירותי איש מקצוע',laserAlign:'שיוור מנוע–משאבה בלייזר'};
+const CQ_T={strip:'פירוק לגורמים, ניקוי ושטיפת כל החלקים',shaft:'בדיקת יושר הציר וליטוש',shaftfill:'מילוי וחריטת הציר באזורי הבלאי',balance:'איזון דינמי לרוטור / מאיץ',housing:'שיפוץ בית מיסב',bush:'חריטות לפי הצורך (תותבים / טבעות)',weld:'שחזור חלקים בריתוך / התזה',ceramic:'ציפוי קרמי לחלקים שחוקים',rewind:'ליפוף מחדש של המנוע',impreg:'ייבוש סטטור כולל אימפרגנציה בלכה',sealhouse:'שיפוץ בית האטם',klinger:'ייצור והתקנת אטם קלינגרית',assembly:['הרכבת היחידה המושלמת','ביצוע בדיקות חשמליות ומכאניות','צביעה'],transport:'הובלה',pro:'שירותי איש מקצוע',laserAlign:'שיוור מנוע–משאבה בלייזר'};
 const CQ_SR='אספקה והחלפה של ';const CQ_G={bear:'מיסבים',mseal:'אטמים מכניים',oilseal:'מחזירי שמן',oring:'אורינגים'};
 function cqQ(n){return num(n)>1?' ('+num(n)+' יח׳)':''}
 // what was written next to a work in the form goes into its line. Prices, transport, subcontractor and laser values stay inside
@@ -7155,6 +7155,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798293505"></script>
+<script type="module" src="fb.js?v=1798293666"></script>
 </body>
 </html>

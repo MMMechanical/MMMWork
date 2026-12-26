@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 11:23</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 11:41</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2733,7 +2733,15 @@ function kitPairs(j){const S0=j.supplied||[];const out={};const used=new Set();
   S0.forEach((r,i)=>{if(r.kitRole==='motor'&&r.kit){const pi=S0.findIndex(x=>x.kit===r.kit&&x.kitRole==='pump');if(pi>=0){out[i]=pi;used.add(pi)}}});
   S0.forEach((r,i)=>{if(r.kit||r.noKit||used.has(i)||!/קיט משאבה/.test(String(r.desc||'')))return;const n=S0[i+1];if(n&&!n.kit&&!n.noKit&&/^\s*מנוע/.test(String(n.desc||''))&&!(i+1 in out)){out[i+1]=i;used.add(i)}});
   return out}
-function priceRows(j,c){
+/* rewinding has its own price list: by power and speed. mode 'cust' = price to the customer, 'cost' = what the winder charges, and the usual markup is added */
+const RW_P=[['p2','3000 (2P)'],['p4','1500 (4P)'],['p6','1000 (6P)'],['p8','750 (8P)']];
+function rwCfg(){const w=(S.settings||{}).rwprice||{};return {mode:w.mode==='cost'?'cost':'cust',rows:(w.rows||[]).slice().sort((a,b)=>num(a.kw)-num(b.kw))}}
+function rwPole(v){const n=num(String(v||'').replace(/,/g,'').match(/[\d.]+/)||0);return n>=2200?'p2':n>=1200?'p4':n>=850?'p6':n>=500?'p8':''}
+function rwPrice(j,ui){const W=rwCfg().rows.filter(x=>num(x.kw)>0);if(!W.length)return null;const us=unitsOf(j),U=us[ui];if(!U)return null;const M=rpSets(j),mate=ui in M?us[M[ui]]:us[Object.keys(M).map(Number).find(m=>M[m]===ui)];
+  const kw=kwNum(U.kw)||(mate?kwNum(mate.kw):0),row=kw>0&&W.find(x=>kw<=num(x.kw));if(!row)return null;const k=rwPole(U.rpm)||(mate?rwPole(mate.rpm):'');if(k)return num(row[k])||null;const v=[...new Set(RW_P.map(x=>num(row[x[0]])).filter(Boolean))];return v.length===1?v[0]:null}
+function rwUi(j,r){const id=String(r.p.id||''),m=id.match(/^w:(\d+):rewind$/);if(m)return num(m[1]);const k=String(r.p.woKey||'');if(k==='rewind')return 0;const i=unitsOf(j).findIndex((U,n)=>n&&k===U.id+':rewind');return i>0?i:-1}
+function priceRows(j,c){const L=priceRows0(j,c);if(j.kind!=='supply')L.forEach(r=>{const ui=rwUi(j,r);if(ui<0||r.manual)return;const v=rwPrice(j,ui);if(v==null)return;if(rwCfg().mode==='cust'){r.cp=v;r.rw=true}else if(r.u==null){r.cp=Math.round(v*(1+c.mk));r.rw=true}});return L}
+function priceRows0(j,c){
   if(j.kind==='supply'){const KP=kitPairs(j);const rows0=(j.supplied||[]).map((r,ix)=>({r,ix})).filter(x=>String(x.r.desc||'').trim()).map(({r,ix})=>{const id='s:'+ix;const cur=expCur(r);const raw=r.cost!==''&&r.cost!=null?num(r.cost):null;const u=raw!=null?Math.round(raw*entRate(r,cur)*100)/100:null;const qi=(j.quote.items||[]).find(i=>i.pid===id);
     const cp=qi&&qi.manual?(qi.price!==''&&qi.price!=null?num(qi.price):null):(u!=null?Math.round(u*(1+c.mk)):null);return {p:{id,item:r.desc,qty:num(r.qty)||1,_sup:r.supplier||''},u,raw,cur,cp,manual:!!(qi&&qi.manual),qty:num(r.qty)||1,ix}});
     const byIx=new Map(rows0.map(x=>[x.ix,x]));
@@ -5057,14 +5065,14 @@ function renderWeek(){const off=S.schedOff||0;const t=locISO();const d0=new Date
   <div class="wcal">${days.map((d,i)=>{const js=J.filter(j=>on(j,d)).sort(sortJobs);return `<div class="wday ${d===t?'today':''}"><h3>${DN[i]} <span class="note">${fmtD(d)}</span></h3>${js.map(j=>{const w=planWarn(j);return `<button class="sitem u-${esc(j.urgency||'normal')}" data-open="${esc(j.id)}"><span class="rhead"><b class="num">${esc(j.no)}</b>${w.length?`<span class="pill late" title="${esc(w.join(' | '))}">⚠ ${w.length}</span>`:''}</span><span>${esc(j.customer||'')}</span><span class="note">${esc(eqLine(j))}</span><span class="row">${j.assignee?`<span class="pill">${esc(j.assignee)}</span>`:'<span class="pill none">בלי טכנאי</span>'}</span></button>`}).join('')||'<p class="note">—</p>'}</div>`}).join('')}</div>${un?`<p class="note">${un} עבודות אצל טכנאים בלי תאריך לביצוע – הן לא מופיעות ביומן.</p>`:''}`}
 
 /* ---------- rate price list (מחירון שיפוצים) by equipment type & kind ---------- */
-const RP_ADDL={rewind:'ליפוף מנוע',mseal1:'החלפת אטם מכני',balance:'איזון דינמי',newMotor:'החלפת מנוע חדש',laserAlign:'שיוור בלייזר',bear1:'החלפת מיסבים',impreg:'ייבוש סטטור כולל אימפרגנציה בלכה'};
+const RP_ADDL={mseal1:'החלפת אטם מכני',balance:'איזון דינמי',newMotor:'החלפת מנוע חדש',laserAlign:'שיוור בלייזר',bear1:'החלפת מיסבים',impreg:'ייבוש סטטור כולל אימפרגנציה בלכה'};
 const RP_PROF={
- sub_shop:{label:'משאבה טבולה – סדנה',work:'שיפוץ משאבה טבולה',items:['strip','transport','rewind','impreg','cable','bear1','bear2','shaft','mseal1','mseal2','oring1','oilseal1','oil','assembly'],add:['rewind','mseal1']},
- cen_shop:{label:'משאבה צנטריפוגלית – סדנה',work:'שיפוץ משאבה',items:['strip','transport','rewind','impreg','shaft','balance','bear1','bear2','housing','mseal1','mseal2','sealhouse','oring1','oilseal1','bush','weld','assembly'],add:['rewind','mseal1','balance']},
+ sub_shop:{label:'משאבה טבולה – סדנה',work:'שיפוץ משאבה טבולה',items:['strip','transport','rewind','impreg','cable','bear1','bear2','shaft','mseal1','mseal2','oring1','oilseal1','oil','assembly'],add:['mseal1']},
+ cen_shop:{label:'משאבה צנטריפוגלית – סדנה',work:'שיפוץ משאבה',items:['strip','transport','rewind','impreg','shaft','balance','bear1','bear2','housing','mseal1','mseal2','sealhouse','oring1','oilseal1','bush','weld','assembly'],add:['mseal1','balance']},
  cen_field:{label:'משאבה צנטריפוגלית – שטח',work:'טיפול במשאבה בשטח',items:['transport','mseal1','mseal2','bear1','bear2','oring1','oilseal1','laserAlign','pro'],add:['mseal1','newMotor','laserAlign']},
- boost_shop:{label:'משאבת הגברת לחץ – סדנה',work:'שיפוץ משאבת הגברת לחץ',set:true,items:['strip','transport','shaft','balance','bear1','bear2','mseal1','mseal2','oring1','oilseal1','bush','weld','assembly'],add:['rewind','mseal1','bear1']},
+ boost_shop:{label:'משאבת הגברת לחץ – סדנה',work:'שיפוץ משאבת הגברת לחץ',set:true,items:['strip','transport','shaft','balance','bear1','bear2','mseal1','mseal2','oring1','oilseal1','bush','weld','assembly'],add:['mseal1','bear1']},
  boost_field:{label:'משאבת הגברת לחץ – שטח',work:'טיפול במשאבת הגברת לחץ בשטח',set:true,items:['transport','mseal1','mseal2','bear1','bear2','oring1','laserAlign','pro'],add:['mseal1','newMotor','bear1']},
- mot_shop:{label:'מנוע חשמלי – סדנה',work:'שיפוץ מנוע חשמלי',items:['strip','transport','rewind','impreg','shaft','balance','bear1','bear2','housing','shaftfill','assembly'],add:['rewind','balance']},
+ mot_shop:{label:'מנוע חשמלי – סדנה',work:'שיפוץ מנוע חשמלי',items:['strip','transport','rewind','impreg','shaft','balance','bear1','bear2','housing','shaftfill','assembly'],add:['balance']},
  mot_field:{label:'מנוע חשמלי – שטח',work:'טיפול במנוע חשמלי בשטח',items:['transport','bear1','bear2','laserAlign','pro'],add:['bear1','laserAlign']}};
 function rpKey(j,U){U=U||j;const t=String(U.equipType||j.equipType||''),sub=String(U.equipSub||'');const k=j.kind==='field'?'field':j.kind==='shop'?'shop':'';if(!k)return '';
   const cu=rpCustom().find(p=>p.kind===k&&p.eq===t&&(p.eq!=='משאבה'||(sub&&normT(p.sub)===normT(sub))));if(cu)return cu.key;
@@ -5076,7 +5084,7 @@ function rpSel(){const k=rpKeys();return k.includes(S.rpSel)?S.rpSel:k[0]}
 // "comes with a motor": the pump and the motor after it are two units in the job with one price. Returns motor unit -> pump unit
 function rpSets(j){const us=unitsOf(j),M={};us.forEach((U,ui)=>{const c=rpCfg(rpKey(j,U));if(!c||!c.set)return;const m=us.findIndex((X,n)=>n>ui&&X.equipType==='מנוע חשמלי'&&!(n in M)),q=us.findIndex((X,n)=>n>ui&&X.equipType!=='מנוע חשמלי');if(m>0&&(q<0||m<q||us.length===2))M[m]=ui});
   us.forEach((U,ui)=>{const c=rpCfg(rpKey(j,U));if(!c||!c.set||Object.values(M).includes(ui))return;const m=us.findIndex((X,n)=>n!==ui&&X.equipType==='מנוע חשמלי'&&!(n in M));if(m>=0)M[m]=ui});return M}
-function rpCfg(key){const d=key&&rpProf(key);if(!d)return null;const s=((S.settings||{}).rprice||{})[key]||{};return {key,label:d.label,work:s.work||d.work,items:s.items||d.items,add:s.add||d.add,set:s.set!=null?!!s.set:!!d.set,incl:!!s.incl,tiers:(s.tiers||[]).filter(t=>num(t.kw)>0).sort((a,b)=>num(a.kw)-num(b.kw))}}
+function rpCfg(key){const d=key&&rpProf(key);if(!d)return null;const s=((S.settings||{}).rprice||{})[key]||{};return {key,label:d.label,work:s.work||d.work,items:s.items||d.items,add:(s.add||d.add).filter(k=>RP_ADDL[k]),set:s.set!=null?!!s.set:!!d.set,incl:!!s.incl,tiers:(s.tiers||[]).filter(t=>num(t.kw)>0).sort((a,b)=>num(a.kw)-num(b.kw))}}
 function kwNum(v){const m=String(v||'').replace(',','.').match(/[\d.]+/);if(!m)return 0;const n=parseFloat(m[0]);return /hp|כ״ס|כ"ס|כס/i.test(String(v))&&!/kw/i.test(String(v))?Math.round(n*0.746*100)/100:n}
 function rpTier(cfg,kw){if(!cfg||!cfg.tiers.length||!(kw>0))return null;return cfg.tiers.find(t=>kw<=num(t.kw))||null}
 function rpNewMotor(U){return ((U.wo||{}).xp||[]).some(r=>r.t==='מנוע חשמלי'&&String(r.d||'').trim())}
@@ -5087,7 +5095,7 @@ function rpSync(j){j.quote=j.quote||{};let items=j.quote.items=j.quote.items||[]
   j.quote.items=items=items.filter(i=>!String(i.pid||'').startsWith('rp:')||i.manual||L.some(l=>l.pid===i.pid));
   L.forEach(l=>{let it=items.find(i=>i.pid===l.pid);if(!it){it={pid:l.pid,sec:defSec(j),desc:l.desc,qty:1,price:''};items.push(it)}it.desc=l.desc;if(!it.manual)it.price=String(l.price)});
   const addK=new Set(L.filter(l=>!/:base$/.test(l.pid)).map(l=>'w:'+l.pid.slice(3)));j.quote.items=items=items.filter(i=>!addK.has(i.pid)||i.manual);
-  const inclU=new Set(L.filter(l=>l.incl).flatMap(l=>l.uis));if(inclU.size)items.forEach(i=>{const m=String(i.pid||'').match(/^w:(\d+):/);if(m&&inclU.has(num(m[1]))&&!i.manual){i.price='0'}});return L.length}
+  const inclU=new Set(L.filter(l=>l.incl).flatMap(l=>l.uis));if(inclU.size)items.forEach(i=>{const m=String(i.pid||'').match(/^w:(\d+):/);if(m&&inclU.has(num(m[1]))&&!i.manual&&!/:rewind$/.test(i.pid)){i.price='0'}});return L.length}
 
 function qWoDesc(U,k){const w=U.wo||{};if(k.startsWith('p:'))return 'החלפת '+k.slice(2);if(k.startsWith('x:')){const r=(w.xp||[]).find(x=>'x:'+x.id===k);return r?[r.t&&r.t!=='אחר'?'החלפת '+r.t:'',r.d].filter(Boolean).join(' '):''}
   const it=WO_ALL.find(x=>x[0]===k);let d=String((w.d&&w.d[k])||'').trim();let lab=it?it[1]:'';const sub=U.equipType==='טבולה'||/טבול/.test(String(U.equipSub||''));if(sub&&/^oring\d$/.test(k)){lab='החלפת סט גומיות';if(/^סט$/.test(d))d=''}return lab?lab+(d?' – '+d:''):''}
@@ -5104,23 +5112,27 @@ function qBuild(j){let items=j.quote.items;const multi=unitsOf(j).length>1;const
   const key=i=>{const p=String(i.pid||'');let m;if(p==='lg:fieldRemove'||p==='wd:f:fieldRemove')return [-1,0,0];if(p==='lg:fieldInstall'||p==='wd:f:fieldInstall')return [990,0,0];if(p==='wd:f:test')return [991,0,0];if(p==='lg:laserAlign')return [0,1,ord('laserAlign')];if(p==='lg:urgentShip')return [0,1,ord('transport')];if(m=p.match(/^rp:(\d+):base$/))return [num(m[1]),0,0];if(m=p.match(/^(?:w|wd|rp):(\d+):(.+)$/))return [num(m[1]),1,ord(m[2])];if(p==='labor')return [900,0,0];if(p.startsWith('lg:'))return [901,0,0];if(p==='disc')return [999,0,0];return [950,0,0]};
   const idx=new Map(items.map((i,n)=>[i,n]));items.sort((a,b)=>{const A=key(a),B=key(b);for(let n=0;n<3;n++)if(A[n]!==B[n])return A[n]-B[n];return idx.get(a)-idx.get(b)})}
 function rpHasBase(j){return rpLines(j).some(l=>/:base$/.test(l.pid))}
-function renderRprice(main){const keys=rpKeys(),sel=rpSel(),c=rpCfg(sel),cu=rpCustom().find(p=>p.key===sel),A=S.rpAdd;const allW=WO_ALL;
-  const rows=(c.tiers.length?c.tiers:[]).concat([{kw:'',base:'',add:{}}]);
+function rpTabs(sel){return `<div class="toolbar flush" style="margin:10px 0;flex-wrap:wrap">${rpKeys().map(k=>`<button class="btn small ${k===sel?'primary':''}" data-rpsel="${k}">${esc(rpProf(k).label)}</button>`).join('')}<button class="btn small ${sel==='__rw'?'primary':''}" data-rpsel="__rw">ליפופים</button><button class="btn small" data-rpnew>+ הוסף סוג ציוד</button></div>`}
+// one table editor for both lists: a row is "up to kW", the "from" column shows where it starts
+function rpTable(rows,cols){let prev=0;return `<div class="tablewrap flush"><table id="rpTbl"><thead><tr><th>מ-kW</th><th>עד kW</th>${cols.map(c=>`<th>${esc(c[1])}</th>`).join('')}<th></th></tr></thead><tbody>
+   ${rows.map((t,i)=>{const from=prev?'מעל '+prev:'0';if(num(t.kw)>0)prev=num(t.kw);return `<tr><td class="note rpfrom">${num(t.kw)>0||i===rows.length-1?from:''}</td><td><input data-rpt="${i}" data-k="kw" inputmode="decimal" value="${esc(t.kw||'')}" style="width:80px" aria-label="עד kW"></td>${cols.map(([k,l])=>`<td><input data-rpt="${i}" data-k="${k}" inputmode="decimal" value="${esc((k.startsWith('add.')?(t.add||{})[k.slice(4)]:t[k])||'')}" style="width:100px" aria-label="${esc(l)}"></td>`).join('')}<td><button class="btn small" data-rpdel="${i}" aria-label="מחק שורה">✕</button></td></tr>`}).join('')}
+   </tbody></table></div><p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><button class="btn small primary" data-rprow>+ הוסף שורה</button><span class="note">אפשר גם להעתיק טבלה מאקסל ולהדביק בתא הראשון.</span></p>`}
+const RP_BLANK=()=>({kw:'',base:'',add:{}});
+function renderRprice(main){if(S.rpSel==='__rw'){renderRw(main);return}const keys=rpKeys(),sel=rpSel(),c0=rpCfg(sel),tmp=S.rpTmp&&S.rpTmp.key===sel?S.rpTmp.cfg:null,c=tmp?Object.assign({},c0,tmp):c0,cu=rpCustom().find(p=>p.key===sel),A=S.rpAdd;const allW=WO_ALL;
+  const rows=c.tiers.length?c.tiers:[RP_BLANK()];
   main.innerHTML=`<div class="pad"><h1>מחירון שיפוצים</h1><p class="note">לכל סוג ציוד וסוג עבודה: אילו סעיפים יופיעו לטכנאי בטופס הבדיקה, ומחיר לפי הספק. הצעת המחיר תיבנה לבד לפי ההספק ומה שסומן בטופס.</p>
-  <div class="toolbar flush" style="margin:10px 0;flex-wrap:wrap">${keys.map(k=>`<button class="btn small ${k===sel?'primary':''}" data-rpsel="${k}">${esc(rpProf(k).label)}</button>`).join('')}<button class="btn small" data-rpnew>+ הוסף סוג ציוד</button></div>
+  ${rpTabs(sel)}
   ${A?rpAddBox(A):''}
   <section class="group"><h2>${esc(c.label)}</h2>
    <div class="field"><label for="rpWork">שם השורה בהצעה</label><input id="rpWork" value="${esc(c.work)}"></div>
    <label class="kinds" style="margin:8px 0"><span><input type="checkbox" id="rpIncl" ${c.incl?'checked':''}> המחיר כולל חלקים רגילים (מיסבים, אטמים, אורינגים) – החלקים יופיעו בהצעה ב־0 ₪</span></label>
    ${/^(mot|sub)_/.test(sel)||(cu&&cu.eq==='מנוע חשמלי')?'':`<label class="kinds" style="margin:8px 0"><span><input type="checkbox" id="rpSet" ${c.set?'checked':''}> מגיע עם מנוע: 2 פריטים בעבודה, מחיר אחד לשניהם</span></label>${c.set?'<p class="note">בעבודה חדשה פריט המנוע נוסף לבד. המנוע לא מקבל מחיר נפרד. הסעיפים שלו בטופס הבדיקה הם לפי "מנוע חשמלי".</p>':''}`}
-   <h3>מחיר לפי הספק</h3><p class="note">כל שורה: "עד kW". ציוד בהספק גדול יותר מהשורה האחרונה – בלי מחיר אוטומטי. שורה ריקה בסוף להוספה.</p>
-   <div class="tablewrap flush"><table id="rpTbl"><thead><tr><th>עד kW</th><th>${esc(c.work)} (₪)</th>${c.add.map(k=>`<th>+ ${esc(RP_ADDL[k]||k)} (₪)</th>`).join('')}<th></th></tr></thead><tbody>
-   ${rows.map((t,i)=>`<tr><td><input data-rpt="${i}" data-k="kw" inputmode="decimal" value="${esc(t.kw||'')}" style="width:80px"></td><td><input data-rpt="${i}" data-k="base" inputmode="decimal" value="${esc(t.base||'')}" style="width:100px"></td>${c.add.map(k=>`<td><input data-rpt="${i}" data-k="add.${k}" inputmode="decimal" value="${esc((t.add||{})[k]||'')}" style="width:100px"></td>`).join('')}<td>${t.kw!==''?`<button class="btn small" data-rpdel="${i}" aria-label="מחק שורה">✕</button>`:''}</td></tr>`).join('')}
-   </tbody></table></div>
-   <h3>תוספות במחיר נפרד</h3><div class="kinds">${Object.entries(RP_ADDL).map(([k,l])=>`<label><input type="checkbox" data-rpadd="${k}" ${c.add.includes(k)?'checked':''}>${esc(l)}</label>`).join('')}</div>
+   <h3>מחיר לפי הספק</h3><p class="note">כל שורה היא טווח: רושמים עד כמה kW, וההתחלה היא איפה שנגמרת השורה שלפניה. למשל שורה של 4 ושורה של 12.5: מנוע 5.5 מקבל את המחיר של 12.5. ציוד גדול מהשורה האחרונה יוצא בלי מחיר אוטומטי.</p>
+   ${rpTable(rows,[['base',c.work+' (₪)'],...c.add.map(k=>['add.'+k,'+ '+(RP_ADDL[k]||k)+' (₪)'])])}
+   <h3>תוספות במחיר נפרד</h3><p class="note">מה שמסומן מקבל עמודה בטבלה, ומתווסף למחיר רק אם הטכנאי סימן אותו. ליפוף מתומחר לפי הלשונית "ליפופים".</p><div class="kinds">${Object.entries(RP_ADDL).map(([k,l])=>`<label><input type="checkbox" data-rpadd="${k}" ${c.add.includes(k)?'checked':''}>${esc(l)}</label>`).join('')}</div>
    <h3>סעיפים שיופיעו לטכנאי בטופס הבדיקה</h3><p class="note">השאר יקופלו תחת "הצג את כל הסעיפים". סעיף שכבר סומן בעבודה תמיד מופיע.</p>
    <div class="kinds">${allW.map(([k,l])=>`<label><input type="checkbox" data-rpitem="${k}" ${c.items.includes(k)?'checked':''}>${esc(l)}</label>`).join('')}</div>
-   <p style="margin-top:14px"><button class="btn primary" data-rpsave>שמור מחירון</button>${cu?' <button class="btn danger" data-rprm>מחק את סוג הציוד</button>':''}</p></section>
+   <p style="margin-top:14px"><button class="btn primary" data-rpsave>שמור מחירון</button>${tmp?' <span class="note" id="rpDirty">יש שינויים שלא נשמרו</span>':''}${cu?' <button class="btn danger" data-rprm>מחק את סוג הציוד</button>':''}</p></section>
   <section class="group"><h2>רשימות לאטם מכני</h2><p class="note">מופרד בפסיקים. מה שכתוב כאן יופיע לטכנאי בבחירת האטם.</p>${[['m','דגמים – חלק מסתובב'],['seat','דגמים – חלק קבוע (מושב)'],['dia','קטרי ציר (מ״מ)'],['mat','צירופי חומרים']].map(([k,l])=>`<div class="field"><label for="msl_${k}">${l}</label><textarea id="msl_${k}" rows="2" dir="ltr">${esc(msList(k).join(', '))}</textarea></div>`).join('')}<p><button class="btn" data-mssave>שמור רשימות</button></p></section></div>`}
 function rpAddBox(A){const p=A.eq==='משאבה',nw=A.eq==='__n';return `<div class="callout" style="max-width:640px"><h2>סוג ציוד חדש במחירון</h2>
   <div class="grid"><div class="field"><label for="rpa_eq">סוג ציוד</label><select id="rpa_eq" data-rpa="eq">${eqAll().filter(e=>!['אחר','טבולה','מנוע חשמלי'].includes(e)).map(e=>`<option ${e===A.eq?'selected':''}>${esc(e)}</option>`).join('')}<option value="__n" ${nw?'selected':''}>סוג אחר (הקלדה)</option></select></div>
@@ -5131,15 +5143,32 @@ function rpAddBox(A){const p=A.eq==='משאבה',nw=A.eq==='__n';return `<div cl
 function rpAddSave(){const A=S.rpAdd,p=A.eq==='משאבה',name=String(A.name||'').trim().replace(/^משאבת?\s+/,p?'':'$&'),eq=p?'משאבה':A.eq==='__n'?name:A.eq;if((p||A.eq==='__n')&&!name){toast('רשום שם');const f=$('#rpa_n');if(f)f.focus();return}
   if(eq==='משאבה'&&!p){toast('בחר "משאבה" ברשימה ורשום איזו');return}
   const k=A.kind;const fake={kind:k,equipType:eq,equipSub:p?name:''},ex=rpKey(fake,fake);if(ex&&(!/^cen_/.test(ex)||(p&&/^צנטריפוגלית$/.test(name)))){S.rpAdd=null;S.rpSel=ex;renderMain();toast('הסוג הזה כבר קיים במחירון');return}
+  if(S.rpTmp&&!rpSave())return;
   const key='c'+uid(),b=RP_PROF[k==='field'?'cen_field':'cen_shop'];S.settings.rprice=S.settings.rprice||{};S.settings.rprice[key]={custom:true,eq,sub:p?name:'',kind:k,set:!!A.set,items:b.items.slice(),add:b.add.slice(),tiers:[]};S.rpAdd=null;S.rpSel=key;saveSettings();renderMain();toast('נוסף. עכשיו רשום מחירים לפי הספק ושמור')}
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-rpnew],[data-rpadd2],[data-rpcancel],[data-rprm]');if(!t||S.me.role!=='manager')return;const d=t.dataset;
-  if(d.rpnew!=null){S.rpAdd={eq:'משאבה',name:'',kind:'shop',set:false};renderMain();const f=$('#rpa_n');if(f)f.focus()}else if(d.rpcancel!=null){S.rpAdd=null;renderMain()}else if(d.rpadd2!=null)rpAddSave();
+  if(d.rpnew!=null){if(S.rpSel==='__rw'&&S.rpTmp)rpLive();S.rpAdd={eq:'משאבה',name:'',kind:'shop',set:false};renderMain();const f=$('#rpa_n');if(f)f.focus()}else if(d.rpcancel!=null){S.rpAdd=null;renderMain()}else if(d.rpadd2!=null)rpAddSave();
   else{const k=rpSel();if(!await ask('למחוק את "'+rpProf(k).label+'" מהמחירון? המחירים שנרשמו בו יימחקו. עבודות קיימות לא נמחקות.','מחק'))return;delete S.settings.rprice[k];S.rpSel=null;saveSettings();renderMain();toast('נמחק')}});
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.rpa;if(!k||!S.rpAdd)return;S.rpAdd[k]=t.type==='checkbox'?t.checked:t.value;if(k==='eq')renderMain()});
-function rpCollect(){const sel=rpSel();const tiers=[];
-  document.querySelectorAll('#rpTbl tbody tr').forEach(tr=>{const t={add:{}};tr.querySelectorAll('[data-rpt]').forEach(i=>{const k=i.dataset.k;if(k.startsWith('add.'))t.add[k.slice(4)]=i.value.trim();else t[k]=i.value.trim()});if(num(t.kw)>0)tiers.push(t)});
+const rpN=v=>String(v||'').replace(/[₪,\s]/g,'');
+function rpReadRows(all){const L=[];document.querySelectorAll('#rpTbl tbody tr').forEach(tr=>{const t={add:{}};tr.querySelectorAll('[data-rpt]').forEach(i=>{const k=i.dataset.k,v=rpN(i.value);if(k.startsWith('add.'))t.add[k.slice(4)]=v;else t[k]=v});if(all||num(t.kw)>0)L.push(t)});return L}
+function rpCollect(all){const sel=rpSel(),tiers=rpReadRows(all);
   const add=[...document.querySelectorAll('[data-rpadd]:checked')].map(i=>i.dataset.rpadd),items=[...document.querySelectorAll('[data-rpitem]:checked')].map(i=>i.dataset.rpitem);
   return {sel,cfg:{work:($('#rpWork')||{}).value||rpProf(sel).work,incl:!!($('#rpIncl')||{}).checked,...($('#rpSet')?{set:$('#rpSet').checked}:{}),tiers,add,items}}}
+function rpLive(f){const rw=S.rpSel==='__rw';if(rw){const cfg={mode:(document.querySelector('[name=rwm]:checked')||{}).value||'cust',rows:rpReadRows(true)};if(f)f(cfg.rows);S.rpTmp={key:'__rw',cfg}}else{const r=rpCollect(true);if(f)f(r.cfg.tiers);S.rpTmp={key:r.sel,cfg:r.cfg}}}
+function rpBad(L){return L.some(t=>!(num(t.kw)>0)&&Object.entries(t).some(([k,v])=>k==='add'?Object.values(v).some(x=>x):k!=='kw'&&v))}
+function rpSave(){if(!$('#rpTbl'))return false;if(rpBad(rpReadRows(true))){toast('יש שורה עם מחיר בלי "עד kW". השלם אותה ושמור שוב.');rpLive();return false}
+  if(S.rpSel==='__rw')S.settings.rwprice={mode:(document.querySelector('[name=rwm]:checked')||{}).value||'cust',rows:rpReadRows().map(({add,...t})=>t).sort((a,b)=>num(a.kw)-num(b.kw))};
+  else{const r=rpCollect();S.settings.rprice=S.settings.rprice||{};S.settings.rprice[r.sel]=Object.assign({},S.settings.rprice[r.sel],r.cfg)}S.rpTmp=null;saveSettings();return true}
+function renderRw(main){const w=S.rpTmp&&S.rpTmp.key==='__rw'?S.rpTmp.cfg:rwCfg(),rows=w.rows.length?w.rows:[RP_BLANK()];
+  main.innerHTML=`<div class="pad"><h1>מחירון שיפוצים</h1>${rpTabs('__rw')}${S.rpAdd?rpAddBox(S.rpAdd):''}<section class="group"><h2>ליפופים</h2><p class="note">כשהטכנאי מסמן "ליפוף מנוע", המחיר נלקח מכאן לפי ההספק והסל״ד של המנוע. אם אין סל״ד בעבודה ויש כמה מחירים בשורה, המחיר נשאר ריק וממלאים ידנית.</p>
+   <div class="kinds"><label><input type="radio" name="rwm" value="cust" ${w.mode==='cost'?'':'checked'}>מחיר ללקוח</label><label><input type="radio" name="rwm" value="cost" ${w.mode==='cost'?'checked':''}>עלות מהמלפף (התוכנה מוסיפה את אחוז הרווח)</label></div>
+   ${rpTable(rows,RW_P.map(([k,l])=>[k,l+' סל״ד (₪)']))}
+   <p style="margin-top:14px"><button class="btn primary" data-rpsave>שמור מחירון</button>${S.rpTmp?' <span class="note" id="rpDirty">יש שינויים שלא נשמרו</span>':''}</p></section></div>`}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-rprow],[data-rpdel]');if(!t||S.view!=='rprice')return;e.stopPropagation();
+  if(t.dataset.rprow!=null){rpLive(L=>L.push(RP_BLANK()));renderMain();const I=document.querySelectorAll('#rpTbl [data-k=kw]');if(I.length)I[I.length-1].focus()}else{rpLive(L=>L.splice(num(t.dataset.rpdel),1));renderMain()}},true);
+document.addEventListener('change',e=>{const t=e.target;if(S.view!=='rprice'||!t.matches)return;if(t.matches('[data-rpadd],#rpSet,[name=rwm]')){rpLive();renderMain()}else if(t.closest('#rpTbl')||t.matches('#rpWork,#rpIncl,[data-rpitem]')){rpLive();if(t.dataset.k==='kw'){let prev=0;const R=[...document.querySelectorAll('#rpTbl tbody tr')];R.forEach((tr,i)=>{const v=num(rpN(tr.querySelector('[data-k=kw]').value));tr.querySelector('.rpfrom').textContent=v>0||i===R.length-1?(prev?'מעל '+prev:'0'):'';if(v>0)prev=v})}}});
+document.addEventListener('paste',e=>{const t=e.target;if(!t.matches||!t.matches('#rpTbl input'))return;const x=((e.clipboardData||{}).getData?e.clipboardData.getData('text/plain'):'').replace(/\r/g,'').replace(/\n+$/,'');if(!/[\t\n]/.test(x))return;e.preventDefault();
+  const tr=t.closest('tr'),r0=[...tr.parentNode.children].indexOf(tr),I=[...tr.querySelectorAll('[data-rpt]')],c0=I.indexOf(t),K=I.map(i=>i.dataset.k);let n=0;rpLive(L=>x.split('\n').forEach(line=>{const V=line.split('\t').map(rpN);if(!V.some(v=>/\d/.test(v))||(K[c0]==='kw'&&!/\d/.test(V[0])))return;while(L.length<=r0+n)L.push(RP_BLANK());const o=L[r0+n];n++;V.forEach((v,i)=>{const k=K[c0+i];if(!k)return;const m=(v.match(/[\d.]+$/)||v.match(/[\d.]+/)||[''])[0];if(k.startsWith('add.')){o.add=o.add||{};o.add[k.slice(4)]=m}else o[k]=m})}));renderMain();toast('הודבקו '+n+' שורות. בדוק ושמור')});
 function renderSched(main){
   const techs=(S.settings.team||[]).filter(t=>t.role==='worker'||t.role==='manager').map(t=>t.name);
   const jobs=filtered().filter(j=>['approval','in_work','inspect','field'].includes(j.stage));
@@ -5972,9 +6001,9 @@ if(d.perremind){S.tab='repair';openDrawer(d.perremind);openMsg('periodic');retur
   if(t.id==='moreBtn'||t.id==='sideMore'){openMore();return}
   if(t.hasAttribute('data-clearstage')){S.fStage=null;renderMain();return}
   if(t.hasAttribute('data-mineclear')){S.mineCust='';renderMain();return}
-  if(d.rpsel){S.rpSel=d.rpsel;S.rpAdd=null;renderMain();return}
+  if(d.rpsel){if(S.rpTmp&&$('#rpTbl')){if(!rpSave())return;toast('השינויים נשמרו')}S.rpSel=d.rpsel;S.rpAdd=null;renderMain();return}
   if(t.hasAttribute('data-mssave')){S.settings.sealLists={};['m','seat','dia','mat'].forEach(k=>{const v=($('#msl_'+k)||{}).value||'';S.settings.sealLists[k]=v.split(/[,\n]/).map(x=>x.trim()).filter(Boolean)});saveSettings();toast('הרשימות נשמרו');return}
-  if(t.hasAttribute('data-rpsave')||d.rpdel!=null){const r=rpCollect();if(d.rpdel!=null)r.cfg.tiers.splice(num(d.rpdel),1);S.settings.rprice=S.settings.rprice||{};S.settings.rprice[r.sel]=Object.assign({},S.settings.rprice[r.sel],r.cfg);saveSettings();toast('המחירון נשמר');return}
+  if(t.hasAttribute('data-rpsave')){if(rpSave())toast('המחירון נשמר');return}
   if(t.hasAttribute('data-woall')){S.woAllItems=!S.woAllItems;renderDrawer(true);return}
   if(d.schedmode){S.schedMode=d.schedmode;renderMain();return}
   if(d.schedoff!=null){S.schedOff=d.schedoff==='0'?0:(S.schedOff||0)+num(d.schedoff);renderMain();return}
@@ -7020,6 +7049,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="fb.js?v=1798277030"></script>
+<script type="module" src="fb.js?v=1798278096"></script>
 </body>
 </html>

@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 00:35</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 00:56</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1201,7 +1201,7 @@ function pickTechs(j,title,ok,date){return new Promise(res=>{const h=document.cr
     ${date?`<div class="field" style="margin-bottom:10px"><label for="pt_d">תאריך לביצוע (לא חובה)</label><input id="pt_d" type="date" value="${esc(planD(j))}"></div>`:''}
     <div class="field"><label>${date?'טכנאי אחד או יותר (לא חובה)':'אפשר לסמן כמה (לא חובה)'}</label><div class="kinds">${techChips(j,'class="pt_c"')}</div></div>
     <div class="foot"><button class="btn primary ptok">${esc(ok)}</button><button class="btn ptno">ביטול</button></div></div>`;
-  const done=v=>{h.remove();res(v)};
+  S._hold=true;const done=v=>{S._hold=false;h.remove();res(v)};
   h.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target.closest('.ptok'))done({date:date?h.querySelector('#pt_d').value:planD(j),techs:[...h.querySelectorAll('.pt_c:checked')].map(x=>x.value)});else if(ev.target.closest('.ptno')||ev.target===h)done(null)});
   document.body.appendChild(h)})}
 function applyPick(j,v){const a=techsTxt(j)+'|'+planD(j);setTechs(j,v.techs);j.plan.start=v.date||'';if(techsTxt(j)+'|'+planD(j)!==a&&(techsTxt(j)||planD(j)))addHist(j,'ביצוע: '+[planD(j)&&fmtD(planD(j)),techsTxt(j)].filter(Boolean).join(' | '))}
@@ -2458,12 +2458,13 @@ function openNew(){S._otJob=null;
     $('#n_sitenewbox').classList.toggle('hidden',$('#n_site').value!=='__new');
     if($('#n_site').value&&$('#n_site').value!=='__new'&&$('#n_site').value!==cur)$('#n_site').dispatchEvent(new Event('change'));
     const ct=c&&(c.contacts||[])[0];const src=ct?{contact:ct.name,phone:ct.phone||c.phone,contactEmail:ct.email||c.email}:c?{phone:c.phone,contactEmail:c.email}:last||{};
-    [['#n_ct','contact'],['#n_p','phone'],['#n_em','contactEmail']].forEach(([id,k])=>{if(!$(id).value&&src[k])$(id).value=src[k]})};
+    [['#n_ct','contact'],['#n_p','phone'],['#n_em','contactEmail']].forEach(([id,k])=>{const el=$(id);if(!el.value||(el.dataset.auto&&el.value===el.dataset.auto&&el.dataset.autoc!==$('#n_c').value.trim()))el.value=src[k]||'';if(src[k]&&el.value===src[k]){el.dataset.auto=el.value;el.dataset.autoc=$('#n_c').value.trim()}})};
+  const ctAuto=()=>['#n_ct','#n_p','#n_em'].forEach(id=>{const el=$(id);if(el.value){el.dataset.auto=el.value;el.dataset.autoc=$('#n_c').value.trim()}});
   $('#n_c').addEventListener('change',()=>{fillCust();const c=custByName($('#n_c').value);$('#n_custnote').textContent=$('#n_c').value.trim()&&!c?'לקוח חדש: הוא יישמר ברשימת הלקוחות. את אנשי הקשר והטלפונים מוסיפים בכרטיס הלקוח.':c&&$('#n_ct').value?'איש קשר: '+$('#n_ct').value+($('#n_p').value?' | '+$('#n_p').value:''):''});
   $('#n_site').addEventListener('change',()=>{const v=$('#n_site').value;$('#n_sitenewbox').classList.toggle('hidden',v!=='__new');if(v==='__new'){$('#n_sitenew').focus();return}
     const c=custByName($('#n_c').value);const st=c&&(c.sites||[]).find(x=>x.id===v);if(!st)return;
     if(st.contact){$('#n_ct').value=st.contact;const x=(c.contacts||[]).find(y=>y.name===st.contact);if(x&&x.email)$('#n_em').value=x.email}
-    if(st.phone)$('#n_p').value=st.phone;if(st.email)$('#n_em').value=st.email;});
+    if(st.phone)$('#n_p').value=st.phone;if(st.email)$('#n_em').value=st.email;ctAuto()});
   $('#n_ct').addEventListener('change',()=>{const c=custByName($('#n_c').value);const x=c&&(c.contacts||[]).find(y=>y.name===$('#n_ct').value.trim());if(x){if(x.phone)$('#n_p').value=x.phone;if(x.email)$('#n_em').value=x.email}});
   if($('#n_c').value)fillCust();
   $('#newForm').addEventListener('submit',e=>{
@@ -2567,7 +2568,7 @@ function closeDrawer(){flushSave();S.openId=null;S.draft=null;$('#drawerHost').i
 function syncDraft(){
   if(!S.openId)return;const j=S.jobs.find(x=>x.id===S.openId);
   if(!j){closeDrawer();return}
-  if(drawerFocused()||saveTimer||busy['jobs/'+j.id])return;
+  if(drawerFocused()||saveTimer||busy['jobs/'+j.id]||S._hold)return;
   S.draft=clone(j);renderDrawer(true);
 }
 function isMe(a){const N=v=>String(v||'').replace(/[\u0591-\u05C7'"״׳]/g,'').replace(/\s+/g,' ').trim();const m=N(S.me.name),x=N(a);if(!m||!x)return false;return x===m||x.startsWith(m+' ')||m.startsWith(x+' ')}
@@ -2808,7 +2809,14 @@ function stockRows(j,c){let parts=[];try{parts=woAllParts(j)}catch(e){}
     return {p:{id,item:x.name,qty:qn,_sup:x.taken?'נלקח מהמלאי':x.inv?'מהמלאי':((qi&&qi.sup)||'')},u,raw,cur,r:qi,cp,manual:!!(qi&&qi.manual),qty:qn,stock:true,direct,inv:x.inv}})}
 function qItemFor(j,pid){j.quote=j.quote||{};j.quote.items=j.quote.items||[];let it=j.quote.items.find(i=>i.pid===pid);if(!it){const r=stockRows(j,costCalc(j)).find(x=>x.p.id===pid);if(!r)return null;it={pid,sec:defSec(j),desc:r.p.item,qty:r.qty,price:''};j.quote.items.push(it)}return it}
 function defSec(j){return j&&j.kind==='field'?'field':'shop'}
-function syncPriceItems(j){const c=costCalc(j);const rows=priceRows(j,c);j.quote.items=(j.quote.items||[]).filter(i=>i.pid==='disc'||String(i.pid||'').startsWith('lg:')||String(i.pid||'').startsWith('rp:')||String(i.pid||'').startsWith('wd:')?true:i.pid==='labor'?(String(i.price||'').trim()||String(i.cost||'').trim()):i.pid?rows.some(r=>r.p.id===i.pid):(num(i.price)>0&&!rows.some(r=>normT(r.p.item)===normT(i.desc))));
+/* A part has one line in the quote. Before a purchase request exists the line belongs to the form ("w:unit:part"), afterwards to the request.
+   The line must move together with the price, supplier and cost the user wrote, otherwise they are lost. */
+function qKeyOf(j,p){const wk=String(p.woKey||'');if(!wk||/^(s:|ip:)/.test(wk))return '';const us=unitsOf(j);for(let n=1;n<us.length;n++)if(us[n].id&&wk.startsWith(us[n].id+':'))return 'w:'+n+':'+wk.slice(us[n].id.length+1);return 'w:0:'+wk}
+function qTyped(i){return !!i&&(i.manual&&String(i.price??'').trim()!==''||String(i.cost??'').trim()!==''||String(i.sup||'').trim()!=='')}
+function qAdopt(j){if(j.kind==='supply'||!j.quote)return;const I=j.quote.items=j.quote.items||[],all=S.purchases.filter(p=>p.jobId===j.id&&p.woKey);
+  all.filter(p=>p.status!=='cancelled').forEach(p=>{const k=qKeyOf(j,p);if(!k)return;const w=I.find(i=>i.pid===k);if(!qTyped(w))return;const o=I.find(i=>i.pid===p.id);if(qTyped(o))return;if(o)I.splice(I.indexOf(o),1);w.pid=p.id});
+  all.filter(p=>p.status==='cancelled').forEach(p=>{const k=qKeyOf(j,p),o=I.find(i=>i.pid===p.id);if(!k||!qTyped(o)||all.some(x=>x.status!=='cancelled'&&qKeyOf(j,x)===k))return;const w=I.find(i=>i.pid===k);if(qTyped(w))return;if(w)I.splice(I.indexOf(w),1);const q=pQuote(p);if(q){if(!String(o.sup||'').trim())o.sup=q.supplier||'';if(!String(o.cost??'').trim())o.cost=q.price??''}o.pid=k})}
+function syncPriceItems(j){qAdopt(j);const c=costCalc(j);const rows=priceRows(j,c);j.quote.items=(j.quote.items||[]).filter(i=>i.pid==='disc'||String(i.pid||'').startsWith('lg:')||String(i.pid||'').startsWith('rp:')||String(i.pid||'').startsWith('wd:')?true:i.pid==='labor'?(String(i.price||'').trim()||String(i.cost||'').trim()):i.pid?rows.some(r=>r.p.id===i.pid):(num(i.price)>0&&!rows.some(r=>normT(r.p.item)===normT(i.desc))));
   rows.forEach(r=>{let it=j.quote.items.find(i=>i.pid===r.p.id);if(!it){it={pid:r.p.id,sec:defSec(j),desc:r.p.item,qty:r.qty,price:''};j.quote.items.push(it)}if(j.kind==='field'&&it.sec==='shop'&&!it.secSet)it.sec='field';it.desc=r.p.item;it.qty=r.qty;if(it.manual&&!String(it.price??'').trim()&&r.u!=null)it.manual=false;if(!it.manual)it.price=r.cp!=null?String(r.cp):''});
   rpSync(j);autoLabor(j);discItem(j);try{qBuild(j)}catch(e){console.warn(e)}}
 function discAmt(j){const q=j.quote||{};const v=num(q.disc);if(!(v>0))return 0;const base=(q.items||[]).filter(i=>i.pid!=='disc').reduce((s,i)=>s+(num(i.qty)||1)*num(i.price),0);return Math.round((q.discType==='%'?base*Math.min(v,100)/100:Math.min(v,base))*100)/100}
@@ -2894,6 +2902,7 @@ function tabBodyOld(j){
     ${S.me.role!=='worker'?'<h3>שיפוץ תקופתי</h3>'+perCardHtml(j):''}
     <h3>לקוח</h3>
     <div class="grid">${fld('לקוח','customer',{list:'custs'})}${siteFld(j)}</div>
+    <div class="grid">${fld('איש קשר (מופיע בהצעה ליד "לידי")','contact')}${fld('טלפון איש קשר','phone',{type:'tel'})}${fld('מייל איש קשר','contactEmail',{type:'email'})}</div>
     <div class="grid">${fld('מנהל אתר','siteMgr')}${fld('טלפון מנהל אתר','siteMgrPhone',{type:'tel'})}${fld('מייל מנהל אתר','siteMgrEmail',{type:'email'})}</div>
     ${orderBlock(j)}
     ${j.kind!=='supply'?`<h3>פרטי הציוד</h3>${unitTabs(j)}${unitFields(j,'specs')}`:`<h3>מיקום</h3><div class="grid">${fld('מס׳ ציוד / מיקום (אם מחליפים ציוד קיים)','tag')}</div>`}
@@ -5340,9 +5349,11 @@ function woMissing(j){
 function woOrderNew(j,k,ui){
   const x=woPartInfo(j,k,ui);
   const p={id:uid(),no:nextPNo(),jobId:j.id,item:x.name,pn:x.pn,qty:x.qty,status:'requested',needBy:j.plan&&j.plan.start||'',notes:'מטופס העבודה',woKey:x.key,quotes:[],chosen:null,poNo:'',requestedBy:who(),createdAt:new Date().toISOString()};
+  const wi=((j.quote||{}).items||[]).find(i=>i.pid==='w:'+(num(ui)||0)+':'+k),wS=String((wi||{}).sup||'').trim(),wC=String((wi||{}).cost??'').trim();
   if(x.kit)p.notes+=' | כולל: '+x.kit;
   if(x.ext){p.notes='עבודת חוץ (מטופס הבדיקה)';if(x.extPrice){p.quotes=[{supplier:'',price:String(x.extPrice),lead:'',ref:'מטופס הבדיקה'}];p.chosen=0;p.status='quoted'}}
   else if(x.inv&&x.inv.supplier&&x.inv.lastPrice!==''&&x.inv.lastPrice!=null){p.invId=x.inv.id;p.quotes=[Object.assign({supplier:x.inv.supplier,price:String(x.inv.lastPrice),lead:'',ref:'מחיר אחרון'},invQ(x.inv))];p.chosen=0;p.status='quoted'}
+  if(!x.ext&&(wS||wC)){p.quotes=[Object.assign({supplier:wS,price:wC,lead:'',ref:'מהצעת המחיר'},wi.cur?{cur:wi.cur,curSet:true}:{})];p.chosen=0;p.status=wC?'quoted':'requested'}
   return p;
 }
 function woDL(){
@@ -5574,7 +5585,7 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
   const us=unitsOf(j),multi=us.length>1,field=j.kind==='field';
   const uName=U=>[U.equipType==='טבולה'?'משאבה טבולה':(/^אחר$/.test(eqName(U)||'')?'':(eqName(U)||'')),U.maker,U.model,U.kw?String(U.kw).trim().replace(/\s*kw/i,'kW').replace(/^([\d.]+)$/,'$1kW'):''].filter(Boolean).join(' ');
   const li=(t,v,o)=>cell('sub','• '+esc(t),v,o);
-  const isPrt=i=>!/^(w|wd|rp|lg):/.test(P(i))&&P(i)!=='labor'&&((j.parts||[]).some(p=>p.id===P(i))||/^s:/.test(P(i))||!i.manual);
+  const isPrt=i=>!/^(w|wd|rp|lg):/.test(P(i))&&P(i)!=='labor'&&((j.parts||[]).some(p=>p.id===P(i))||/^s:/.test(P(i))||!i.manual||S.purchases.some(p=>p.id===P(i)));
   // the lines of one unit: a part that the form marks for replacement is one line, "supply and replace", and not two
   const lines=(L,ui)=>{const K=new Map(L.map(i=>[i,cqKey(j,i)])),form=new Set(L.filter(i=>K.get(i).form).map(i=>K.get(i).k)),work=[],parts=[];
     L.forEach(i=>{if(!isPrt(i)){work.push(isCab(i)?Object.assign(cqItem(j,i),{price:amt([i])||null}):cqItem(j,i));return}
@@ -6261,7 +6272,10 @@ if(el.dataset.pcur&&S.draft){const p0=S.purchases.find(x=>x.id===el.dataset.pcur
   if(!S.draft)return;
   if(el.dataset.f==='siteId'&&S.draft){const c=custOf(S.draft);const st=c&&(c.sites||[]).find(x=>x.id===el.value);S.draft.site=st?st.name:'';if(st&&st.address)S.draft.siteAddress=st.address;S.draft.siteMgr=st?(st.contact||''):'';S.draft.siteMgrPhone=st?(st.phone||''):'';S.draft.siteMgrEmail=st?(st.email||''):'';addHist(S.draft,st?'אתר: '+st.name:'הוסר שיוך לאתר');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(S.draft));renderDrawer(true);return}
   if(['siteMgr','siteMgrPhone','siteMgrEmail'].includes(el.dataset.f)){const st=siteOf(S.draft),c=custOf(S.draft);if(st&&c){const k={siteMgr:'contact',siteMgrPhone:'phone',siteMgrEmail:'email'}[el.dataset.f];const v=el.value.trim();if((st[k]||'')!==v){const cc=clone(c);const s2=(cc.sites||[]).find(x=>x.id===st.id);if(s2){s2[k]=v;saveCust(cc)}}}}
-  if(el.dataset.f==='customer'){const c=custByName(el.value);S.draft.customerId=c?c.id:'';schedSave()}
+  if(el.dataset.f==='customer'){const c=custByName(el.value),J=S.draft,was=J.customerId||'';J.customerId=c?c.id:'';
+    if(c&&c.id!==was){if(!(c.contacts||[]).some(x=>x.name===J.contact)){const t=(c.contacts||[])[0]||{};J.contact=t.name||'';J.phone=t.phone||c.phone||'';J.contactEmail=t.email||c.email||''}
+      if(J.siteId&&!(c.sites||[]).some(x=>x.id===J.siteId))['siteId','site','siteAddress','siteMgr','siteMgrPhone','siteMgrEmail'].forEach(k=>J[k]='');setTimeout(()=>{if(S.draft===J)renderDrawer(true)},0)}
+    schedSave()}
   if(el.dataset.f==='extraWork'&&S.draft&&el.value.trim()){addHist(S.draft,'דווחה עבודה נוספת: '+el.value.trim());flushSave()}
   if(el.dataset.f==='plan.start'){if(el.value&&el.value<'2020')return;const J=S.draft;addHist(J,el.value?'תאריך לביצוע: '+fmtD(el.value):'התאריך לביצוע הוסר');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(J));setTimeout(()=>renderDrawer(true),0);return}
   if(el.dataset.ptech!=null){const J=S.draft,L=[...document.querySelectorAll('[data-ptech]:checked')].map(x=>x.value);setTechs(J,L);addHist(J,L.length?'טכנאים לביצוע: '+L.join(', '):'הוסרו הטכנאים');if(L.length&&J.stage==='intake'&&['field','shop'].includes(J.kind)&&!dnList(J).length){moveStage(J.kind==='field'?'field':'inspect',J.kind==='field'?'נשלח לעבודת שטח':'נשלח לפירוק ובדיקה');toast('העבודה עברה ל'+L.join(', '));return}clearTimeout(saveTimer);saveTimer=null;saveJob(clone(J));renderDrawer(true);return}
@@ -7141,7 +7155,7 @@ if ('serviceWorker' in navigator) {
     if (!document.getElementById('newver')) {
       const t = document.createElement('button'); t.id = 'newver'; t.type = 'button';
       t.style.cssText = 'position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:#771514;color:#fff;border:0;padding:10px 16px;border-radius:10px;z-index:2000;font:600 15px Assistant,Arial;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer';
-      t.textContent = 'יש גרסה חדשה – לחץ לרענון'; t.onclick = () => location.reload(); document.body.appendChild(t);
+      t.textContent = 'יש גרסה חדשה – לחץ לרענון'; t.onclick = async () => { t.textContent = 'שומר…'; try { if (document.activeElement) document.activeElement.blur(); await new Promise(r => setTimeout(r, 150)); flushSave(); for (let i = 0; i < 40 && Object.values(busy).some(Boolean); i++) await new Promise(r => setTimeout(r, 100)); } catch (e) {} location.reload(); }; document.body.appendChild(t);
     }
   };
   // only a page that is really newer than the open one counts: a slow network or a second server copy of the same version does not
@@ -7161,6 +7175,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798324511"></script>
+<script type="module" src="fb.js?v=1798325800"></script>
 </body>
 </html>

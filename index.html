@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 14:42</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 15:58</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5549,6 +5549,8 @@ async function qmSend(){const X=S.qm,id=X&&X.job;if(!X||X.busy||!S.draft||S.draf
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-qmopen],[data-qmsend],[data-qmclose]');if(!t)return;e.stopPropagation();const d=t.dataset;if(d.qmopen!=null){if($('#modalHost .box'))closeModal();qmOpen()}else if(d.qmsend!=null)qmSend();else{S.qm=null;qmRender()}},true);
 document.addEventListener('input',e=>{const d=e.target.dataset||{};if(!S.qm)return;if(d.qmr!=null)S.qm.R[num(d.qmr)].on=e.target.checked;else if(d.qmk)S.qm[d.qmk]=e.target.value});
 function cqClose(){const h=$('#cqpk');if(h)h.remove();const n=S.draft?cqPhotos(S.draft).length:0;document.querySelectorAll('[data-cqpick]').forEach(b=>b.textContent='📷 תמונות להצעה'+(n?' ('+n+')':''))}
+// one field in the app holds an equipment number or a place: the quote says which of them it is
+function tagLbl(t){t=String(t||'');return !/[\u05d0-\u05ea]/.test(t)?'מס׳ ציוד':!/\d/.test(t)||/(קומה|חדר|בניין|בנין|מבנה|תחנ|אזור|גג|מרתף|אולם|קו |מתחם|שער|בריכ|מגדל)/.test(t)?'מיקום הציוד':'זיהוי הציוד'}
 function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};const sup=j.kind==='supply',all0=(q.items||[]).filter(i=>i.pid!=='disc'&&String(i.desc||'').trim()),items=sup?[]:all0;
   const P=i=>String(i.pid||''),amt=a=>a.reduce((s,i)=>s+(num(i.qty)||1)*num(i.price),0);
   const isRem=i=>/^(lg|wd:f):fieldRemove$/.test(P(i))||P(i)==='lg:fieldRemove',isIns=i=>['lg:fieldInstall','wd:f:fieldInstall','wd:f:test'].includes(P(i)),isCab=i=>/^w:\d+:cable$/.test(P(i));
@@ -5556,13 +5558,17 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
   const base=ref.find(i=>/^rp:\d+:base$/.test(P(i)));const inc=ref.filter(i=>i!==base&&P(i)!=='labor'&&cqClean(i.desc));
   const subj=unitsOf(j).map(U=>[U.equipType==='טבולה'?'משאבה טבולה':(/^אחר$/.test(eqName(U)||'')?'':(eqName(U)||'')),U.maker,U.model,U.kw?String(U.kw).trim().replace(/\s*kw/i,'kW').replace(/^([\d.]+)$/,'$1kW'):''].filter(Boolean).join(' ')).join(' ; ');
   const no=q.extNo||j.no;const dt=fmtD(q.date||today());const T=qTot(j);
+  // one unit: its details stand in a strip under the subject, and its long name is not repeated
+  const U0=unitsOf(j)[0]||j,eqN=U0.equipType==='טבולה'?'משאבה טבולה':(/^אחר$/.test(eqName(U0)||'')?'':(eqName(U0)||'')),kwT=U0.kw?String(U0.kw).trim().replace(/\s*kw/i,'kW').replace(/^([\d.]+)$/,'$1kW'):'';
+  const box=sup||unitsOf(j).length>1?[]:[[nmRow(U0)?'המנוע הקיים':'יצרן ודגם',[U0.maker,U0.model].map(x=>String(x||'').trim()).filter(Boolean).join(' ')],['הספק',kwT],['מס׳ סידורי',String(U0.serial||'').trim()],[tagLbl(U0.tag),String(U0.tag||'').trim()]].filter(x=>x[1]);
+  const boxH=box.length?`<table class="eqb"><tr>${box.map(([l,v])=>`<td><div>${esc(l)}</div><b><bdi>${esc(v)}</bdi></b></td>`).join('')}</tr></table>`:sup&&String(j.tag||'').trim()&&!replOn(j)?`<div style="margin:2px 0 6px">${tagLbl(j.tag)}: <b><bdi>${esc(j.tag)}</bdi></b></div>`:'';
   // "price details": every line shows quantity, unit price and total, and together they add up to the total before discount
   const det=cqDet(j);let seen=0;
   const cell=(cls,t,v,o)=>{if(!det)return `<tr${cls?` class="${cls}"`:''}><td class="d">${t}</td><td class="p">${v!=null?money(Math.round(v)):''}</td></tr>`;o=o||{};if(v)seen+=v;
     return `<tr${cls?` class="${cls}"`:''}><td class="d">${t}</td><td class="q">${o.q||''}</td><td class="u">${v&&o.q?money(Math.round(v/o.q*100)/100):''}</td><td class="p">${v?money(Math.round(v*100)/100):o.part?'כלול':''}</td></tr>`};
   const row=(t,v,sub)=>cell('',t+(sub||''),v);
   let n=0;const R=[];
-  if(rem.length)R.push(row(esc(cqClean(rem[0].desc)),amt(rem)));
+  if(rem.length)R.push(row(esc(cqClean(rem[0].desc)),amt(rem)||null));
   const us=unitsOf(j),multi=us.length>1,field=j.kind==='field';
   const uName=U=>[U.equipType==='טבולה'?'משאבה טבולה':(/^אחר$/.test(eqName(U)||'')?'':(eqName(U)||'')),U.maker,U.model,U.kw?String(U.kw).trim().replace(/\s*kw/i,'kW').replace(/^([\d.]+)$/,'$1kW'):''].filter(Boolean).join(' ');
   const li=(t,v,o)=>cell('sub','• '+esc(t),v,o);
@@ -5585,21 +5591,21 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
     return all.flatMap(o=>{if(Array.isArray(o.t))return o.t.map((x,n)=>li(x,n?null:o.v));let n=o.q||o.own;const cb=o.part&&String(o.t).includes('כבל חשמלי')&&String(o.t).match(/, (\d+(?:\.\d+)?) מטר$/);if(cb)n=n||num(cb[1]);const t=String(o.t).replace(/ \((?:כמות: )?(\d+)(?: יח׳)?\)$/,(m,d)=>{if(o.part){n=n||num(d);return ''}return m});return [li(t,o.v,{q:o.part?n||1:o.own||'',part:o.part&&o.k!=='rewind'})]})};
   const special=U=>String((U.wo||{}).special||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).map(x=>li(x));
   const withCab=L=>{const o=L.filter(i=>!isCab(i)),c0=L.filter(isCab),ix=o.findIndex(i=>/assembly$/.test(P(i)));o.splice(ix>=0?ix:o.length,0,...c0);return o};
-  if(!multi&&det&&(ref.length||cab.length)){const ttlS=subj.replace(/^[\s;]+|[\s;]+$/g,''),lab=ref.filter(i=>P(i)==='labor');R.push(cell('un',`<b>${esc(nmRow(us[0])?nmName(us[0]):(field?'עבודות בשטח':'שיפוץ כללי')+(ttlS?' – '+ttlS:''))}</b>`));
+  if(!multi&&det&&(ref.length||cab.length)){const ttlS=subj.replace(/^[\s;]+|[\s;]+$/g,''),lab=ref.filter(i=>P(i)==='labor');R.push(cell('un',`<b>${esc(nmRow(us[0])?nmName(us[0]):(field?'עבודות בשטח':'שיפוץ כללי')+(ttlS&&!box.length?' – '+ttlS:''))}</b>`));
     if(base&&amt([base]))R.push(li(field?'עבודה בשטח':'עבודת שיפוץ',amt([base])));if(amt(lab))R.push(li('עבודה',amt(lab)));R.push(...special(us[0]),...dLines(withCab([...inc,...cab]),0))}
-  if(!multi&&!det&&(ref.length||cab.length)){const ttlS=subj.replace(/^[\s;]+|[\s;]+$/g,'');R.push(row(`<b>${esc(nmRow(us[0])?nmName(us[0]):base?cqClean(base.desc).replace(/^שיפוץ /,'שיפוץ כללי ל'):field?'עבודות בשטח'+(ttlS?' – '+ttlS:''):'שיפוץ כללי'+(ttlS?' – '+ttlS:''))}</b>, ${field?'הכוללות':'הכולל'}:`,amt(ref)));
+  if(!multi&&!det&&(ref.length||cab.length)){const ttlS=subj.replace(/^[\s;]+|[\s;]+$/g,'');R.push(row(`<b>${esc(nmRow(us[0])?nmName(us[0]):box.length?(field?'עבודות בשטח':'שיפוץ כללי'):base?cqClean(base.desc).replace(/^שיפוץ /,'שיפוץ כללי ל'):field?'עבודות בשטח'+(ttlS?' – '+ttlS:''):'שיפוץ כללי'+(ttlS?' – '+ttlS:''))}</b>, ${field?'הכוללות':'הכולל'}:`,amt(ref)));
     R.push(...special(us[0]),...lines(withCab([...inc,...cab]),0))}
   if(multi&&(ref.length||cab.length)){const isB=i=>/^rp:\d+:base$/.test(P(i)),G=us.map(()=>[]),rest=[];[...ref,...cab].forEach(i=>{const u=cqKey(j,i).ui;(u!=null&&G[u]&&P(i)!=='labor'?G[u]:rest).push(i)});
     // a price next to each unit only when every price really belongs to one of them; otherwise one price for all
     const val=G.map(L=>amt(L.filter(i=>!isCab(i)))),split=amt(rest)===0&&val.every((v,n)=>v>0||!G[n].length)&&val.some(v=>v>0);
     us.forEach((U,n)=>{const L=withCab(G[n].filter(i=>!isB(i)&&cqClean(i.desc))),sp=special(U);if(!L.length&&!sp.length&&!G[n].length)return;
-      const id=nmRow(U)?'במקום המנוע הקיים'+(uName(U)||U.serial?': '+[uName(U),U.serial&&'מס״ד '+U.serial].filter(Boolean).join(' | '):''):[U.serial&&'מס״ד '+U.serial,U.tag&&'מס׳ ציוד '+U.tag].filter(Boolean).join(' | ');
+      const id=nmRow(U)?'במקום המנוע הקיים'+(uName(U)||U.serial?': '+[uName(U),U.serial&&'מס״ד '+U.serial].filter(Boolean).join(' | '):''):[U.serial&&'מס״ד '+U.serial,U.tag&&tagLbl(U.tag)+': '+U.tag].filter(Boolean).join(' | ');
       R.push(cell('un',`<b>פריט ${n+1}: ${nmRow(U)?esc(nmName(U)):(field?'':'שיפוץ ')+esc(uName(U)||'פריט '+(n+1))}</b>${id?`<div class="uid">${esc(id)}</div>`:''}`,!det&&split&&val[n]>0?val[n]:null));
       const bs=G[n].filter(isB);if(det&&amt(bs))R.push(li((field?'עבודה בשטח':'עבודת שיפוץ')+(/כולל המנוע/.test(bs[0].desc)?' (כולל המנוע)':''),amt(bs)));R.push(...sp,...(det?dLines(L,n):lines(L,n)))});
     const rl=(det?dLines:lines)(rest.filter(i=>P(i)!=='labor'&&cqClean(i.desc)),null);if(rl.length)R.push(cell('un','<b>כללי</b>'),...rl);
     if(det){const lv=amt(rest.filter(i=>P(i)==='labor'));if(lv)R.push(cell('un','<b>עבודה – כל הפריטים</b>',lv))}
     if(!det&&!split&&(rem.length||ins.length||cab.length))R.push(`<tr class="un"><td class="d"><b>מחיר ${field?'העבודות':'השיפוץ'} לכל הפריטים</b></td><td class="p">${money(Math.round(amt(ref)))}</td></tr>`)}
-  if(ins.length)R.push(row(esc(ins.map(i=>cqClean(i.desc)).join(', ')),amt(ins)));
+  if(ins.length)R.push(row(esc(ins.map(i=>cqClean(i.desc)).join(', ')),amt(ins)||null));
   if(sup)all0.forEach(i=>{const v=amt([i]),n=num(i.qty)||1,nq=/^(lg:|labor)/.test(P(i));R.push(cell('sup',esc(cqClean(i.desc).replace(/\s*\|\s*כולל\s*/g,', כולל '))+(!det&&n>1?' ('+n+' יח׳)':'')+(T.free&&vat0Item(j,i)?' <span class="uid">(פטור ממע״מ)</span>':''),det?v:null,{q:nq?'':n}))});
   if(det){const d=Math.round((T.gross-seen)*100)/100;if(d>0)R.push(row('עבודות נוספות',d))}
   return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>הצעת מחיר ${esc(no)} – ${esc(j.customer||'')}</title>
@@ -5610,13 +5616,14 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
   tr.un td{border-top:1px solid #ccc;padding-top:10px;padding-bottom:4px}tr.un td.d b{font-size:15px;color:#771514}tr.un .uid{font-size:12px;color:#555}tr{page-break-inside:avoid}tr.un{page-break-after:avoid}
   .subj{font-size:15px;margin:10px 0 4px}.subj b{text-decoration:underline}
   table{width:100%;border-collapse:collapse;margin-top:8px}td{vertical-align:top;padding:6px 0}td.p{width:130px;text-align:left;font-weight:bold;white-space:nowrap}tr.sub td{padding:1px 0}tr.sub td.d{padding-inline-start:22px}tr.sub td.p{font-weight:normal}ul{margin:4px 0 0;padding-inline-start:26px;font-weight:normal}ul li{padding:1px 0}
+  .eqb{margin:6px 0 10px;border:1px solid #d9c9c8;background:#fbf8f7;font-size:13px}.eqb td{padding:7px 12px;border-inline-start:1px solid #e4dcdc}.eqb td:first-child{border-inline-start:0}.eqb td div{font-size:11px;color:#777}
   .rpb{display:flex;gap:16px;align-items:flex-start;margin:10px 0;padding:10px 12px;border:1px solid #d9c9c8;border-radius:6px;background:#fbf8f7}.rpb>div:first-child{flex:1}.cqnp{width:200px;font-size:11px;color:#555;text-align:center}.cqnp img{display:block;max-width:200px;max-height:170px;margin:0 auto 3px}.noph .cqnp{display:none}tr.sup td{border-bottom:1px solid #e4dcdc}
   .det th{background:#f3eeee;border-bottom:1px solid #771514;padding:6px 4px;font-size:13px;text-align:right}.det th:nth-child(n+2){text-align:center}.det td.q{width:55px;text-align:center}.det td.u{width:95px;text-align:center;white-space:nowrap}.det td.p{width:120px;text-align:center}.det tr.sub td{padding:3px 0;border-bottom:1px solid #eee}
   .tot{margin-top:12px;border-top:2px solid #771514;padding-top:12px;break-inside:avoid}.tot table{width:310px;margin:0 auto 0 0;border-collapse:collapse;font-size:14px}.tot td{padding:5px 8px;vertical-align:middle}.tot td:first-child{font-weight:bold}.tot td:last-child{width:150px;border:1px solid #777}.tot td:last-child span{float:right}.tot td:last-child bdi{float:left}.tot tr.last td{font-size:16px;font-weight:bold;color:#771514}
   .terms{margin-top:14px;font-size:13px;color:#333}.sig{display:flex;gap:30px;margin-top:46px}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;font-size:12px}.ft{margin-top:26px;font-size:11px;color:#777;text-align:center}</style></head><body>
   <div class="hd"><div class="co"><b>${esc(c.company||'')}</b><br>${[c.address,c.phone&&'טל׳ '+c.phone].filter(Boolean).map(esc).join(' | ')}<br>${[c.email,c.taxId&&'ח.פ '+c.taxId].filter(Boolean).map(esc).join(' | ')}</div>${logo?`<img src="${logo}" alt="">`:''}</div>
   <div class="meta"><div><div class="ttl">הצעת מחיר מס׳ ${esc(no)}</div>תאריך: ${dt}<br>מס׳ טופס עבודה: <b>${esc(j.no)}</b> <span style="font-size:12px;color:#555">(נא לציין מספר זה בהזמנה)</span></div><div style="text-align:left">לכבוד: <b>${esc(j.customer||'')}</b>${j.site?'<br>'+esc(j.site):''}${j.contact?'<br>לידי: '+esc(j.contact):''}</div></div>
-  <div class="subj">הנדון: <b>${(()=>{if(sup)return 'אספקת ציוד חדש'+(replOn(j)?' במקום ציוד קיים':'');const t=subj.replace(/^[\s;]+|[\s;]+$/g,'');const w=j.kind==='field'?'עבודות בשטח':'שיפוץ';if(unitsOf(j).length>1)return esc(w+' – '+unitsOf(j).map((U,n)=>unitLabel(j,n)+(nmRow(U)?' חדש':'')).join(' + '));if(nmRow(j))return esc(nmName(j)+' במקום המנוע הקיים'+(t?' – '+t:''));return esc(w+(t?' – '+t:(j.site?' – '+j.site:'')))})()}</b>${!multi&&j.serial?` | מס״ד ${esc(j.serial)}`:''}${!multi&&j.tag?` | מס׳ ציוד ${esc(j.tag)}`:''}</div>
+  <div class="subj">הנדון: <b>${(()=>{if(sup)return 'אספקת ציוד חדש'+(replOn(j)?' במקום ציוד קיים':'');const t=box.length?eqN:subj.replace(/^[\s;]+|[\s;]+$/g,'');const w=j.kind==='field'?'עבודות בשטח':'שיפוץ';if(unitsOf(j).length>1)return esc(w+' – '+unitsOf(j).map((U,n)=>unitLabel(j,n)+(nmRow(U)?' חדש':'')).join(' + '));if(nmRow(j))return esc(nmName(j)+' במקום המנוע הקיים'+(t&&!box.length?' – '+t:''));return esc(w+(t?' – '+t:(j.site?' – '+j.site:'')))})()}</b></div>${boxH}
   ${replOn(j)?`<div class="rpb"><div>${esc(replTxt(j))}</div>${np?`<div class="cqnp"><img ${np.startsWith('data:')?'':'data-nc '}src="${esc(np)}" alt=""><div>הציוד הקיים</div></div>`:''}</div>`:''}<p style="margin:8px 0 2px">${sup?'הרינו להגיש את הצעתנו לאספקת הציוד הבא:':(j.kind==='field'?'בהמשך לבדיקת הציוד באתר,':'בהמשך לפירוק ובדיקת הציוד במעבדתנו,')+' הרינו להגיש את הצעתנו לביצוע העבודות הבאות:'}</p>
   <table${det?' class="det"':''}>${det?'<thead><tr><th>תיאור</th><th>כמות</th><th>מחיר ליח׳</th><th>סה״כ לפני מע״מ</th></tr></thead>':''}<tbody>${R.join('')}</tbody></table>
   ${(()=>{const nt=unitsOf(j).map((U,n)=>{const t=String((U.wo||{}).notes||'').trim();return t&&multi?'פריט '+(n+1)+': '+t:t}).filter(Boolean).join('\n');return nt?`<div style="margin-top:10px"><b>הערות:</b><div style="white-space:pre-line">${esc(nt)}</div></div>`:''})()}
@@ -7148,6 +7155,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798288963"></script>
+<script type="module" src="fb.js?v=1798293505"></script>
 </body>
 </html>

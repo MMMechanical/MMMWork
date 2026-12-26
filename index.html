@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 13:09</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 26.12 13:26</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1072,9 +1072,10 @@ function fullDoc(j){
     <div class="sig"><div>הוכן ע״י</div><div>חתימה</div><div>תאריך</div></div>`);
 }
 function estFields(j){if(!laborOn(j))return '';const us=unitsOf(j);const multi=us.length>1;
-  return `<div class="estbox"><b>הערכת מחיר עבודה ללקוח, לא כולל חלקים (₪)</b><div class="grid" style="margin-top:6px">${us.map((U,ui)=>fld(multi?(eqName(U)||('פריט '+(ui+1))):'סכום',ui===0?'estPrice':'units.'+(ui-1)+'.estPrice',{type:'number'})).join('')}</div>${multi&&estTotal(j)?`<div class="note">סה״כ הערכה: <b>${money(estTotal(j))}</b></div>`:''}</div>`}
-function estTotal(j){return unitsOf(j).reduce((a,U,ui)=>a+num(ui===0?j.estPrice:U.estPrice),0)}
-function estBox(j){const t=estTotal(j);if(!t)return '';const us=unitsOf(j);const parts=us.length>1?us.map((U,ui)=>[eqName(U)||('פריט '+(ui+1)),num(ui===0?j.estPrice:U.estPrice)]).filter(x=>x[1]):[];
+  return `<div class="estbox"><b>הערכת מחיר עבודה ללקוח, לא כולל חלקים (₪)</b><div class="grid" style="margin-top:6px">${us.map((U,ui)=>isNm(U)?'':fld(multi?(eqName(U)||('פריט '+(ui+1))):'סכום',ui===0?'estPrice':'units.'+(ui-1)+'.estPrice',{type:'number'})).join('')}</div>${multi&&estTotal(j)?`<div class="note">סה״כ הערכה: <b>${money(estTotal(j))}</b></div>`:''}</div>`}
+function isNm(U){return !!((U&&U.wo)||{}).nm}
+function estTotal(j){return unitsOf(j).reduce((a,U,ui)=>a+(isNm(U)?0:num(ui===0?j.estPrice:U.estPrice)),0)}
+function estBox(j){const t=estTotal(j);if(!t)return '';const us=unitsOf(j);const parts=us.length>1?us.map((U,ui)=>[eqName(U)||('פריט '+(ui+1)),isNm(U)?0:num(ui===0?j.estPrice:U.estPrice)]).filter(x=>x[1]):[];
   return `<div style="margin:14px 0;padding:10px 12px;border:2px solid #771514;border-radius:6px"><b>הערכת מחיר עבודה ללקוח, לא כולל חלקים:</b> ${money(t)}${parts.length>1||(parts.length===1&&us.length>1)?`<div style="font-size:13px;color:#555;margin-top:4px">${parts.map(([n,v])=>esc(n)+': '+money(v)).join(' | ')}</div>`:''}</div>`}
 function inspDoc(j){
   const multi=unitsOf(j).length>1;const log=(j.stageLog||[]);const insp=log.filter(l=>l.stage==='inspect').pop();const done=log.filter(l=>l.stage==='quote_prep').pop();
@@ -2823,7 +2824,7 @@ function fieldRows(j){const items=(j.quote||{}).items||[];return FIELD_K.filter(
   <td><div class="curin"><input data-lgp="${esc(k)}" inputmode="decimal" value="${esc(pv)}" placeholder="מחיר" aria-label="מחיר ${esc(l)}" ${String(pv).trim()?'':'class="need"'}><span>₪</span></div></td><td class="num">${it?money(q*num(it.price)):''}</td></tr>`}).join('')}
 function fieldSum(j){return ((j.quote||{}).items||[]).filter(i=>String(i.pid||'').startsWith('lg:')).reduce((a,i)=>a+(num(i.qty)||1)*num(i.price),0)}
 // supplying equipment has no labour, unless removal/installation is ticked or a labour price was already written
-function laborOn(j){const L=laborItem(j)||{};return j.kind!=='supply'||logiOn(j,'fieldRemove')||logiOn(j,'fieldInstall')||!!num(L.price)||!!num(L.cost)||!!estTotal(j)}
+function laborOn(j){const L=laborItem(j)||{};return (j.kind!=='supply'&&!unitsOf(j).every(isNm))||logiOn(j,'fieldRemove')||logiOn(j,'fieldInstall')||!!num(L.price)||!!num(L.cost)||!!estTotal(j)}
 function laborRow(j){const L=laborItem(j)||{};if(!laborOn(j))return '';return `<tr class="laborrow"><td><b>מחיר עבודה</b></td><td class="num">1</td><td><span class="note">אצלנו (לא מספק)</span></td>
       <td><div class="curin"><input data-lcost="1" inputmode="decimal" value="${esc(L.cost||'')}" placeholder="עלות" aria-label="עלות עבודה"><span>₪</span></div></td>
       <td><input data-lprice="1" inputmode="decimal" value="${esc(L.price||'')}" placeholder="מחיר" aria-label="מחיר עבודה ללקוח" class="${L.manual?'man':''}">${L.manual&&estTotal(j)?`<button class="linkbtn" style="font-size:12px" data-lreset="1" title="חזור לחישוב מההערכה">↺ אוטומטי</button>`:L.auto?`<div class="note" style="font-size:12px">מהערכת העבודה בבדיקה</div>`:''}</td>
@@ -5126,7 +5127,7 @@ function rpPick(cfg,U,kw){if(cfg.seal){const d=sealOf(U,cfg),t=d&&cfg.seals.find
 // why a booster pump got no price from the list
 function rpWhy(j){const M=rpSets(j),us=unitsOf(j);return us.map((U,ui)=>{if(ui in M)return '';const c=rpCfg(rpKey(j,U));if(!c||!c.seal||!(c.seals.some(x=>num(x.base)>0)||c.tiers.some(x=>num(x.base)>0))||rpLines(j).some(l=>l.pid==='rp:'+ui+':base'))return '';const d=sealOf(U,c);return d?`אין במחירון מחיר לאטם ${d} מ״מ`:'חסר קוטר אטם (או הספק) בטופס הבדיקה, ולכן אין מחיר אוטומטי לשיפוץ'}).filter(Boolean).join('. ')}
 function rpLines(j){const out=[],us=unitsOf(j),M=rpSets(j);us.forEach((U,ui)=>{if(ui in M)return;const cfg=(U.wo||{}).nm?null:rpCfg(rpKey(j,U));if(!cfg)return;const mi=Object.keys(M).map(Number).find(m=>M[m]===ui),two=mi!=null?us[mi]:null,kwS=kwNum(U.kw)>0||!two?U.kw:two.kw,kw=kwNum(kwS);const t=rpPick(cfg,U,kw);if(!t||!(num(t.base)>0))return;const px=n=>us.length>1?(n+1)+'. ':'';
-  const kwT=t._seal?'אטם '+t._seal:/hp|כ״ס|כ"ס|כס/i.test(String(kwS))&&!/kw/i.test(String(kwS))?String(kwS).replace(',','.').match(/[\d.]+/)[0]+' כ״ס':kw+'kW';out.push({pid:'rp:'+ui+':base',desc:px(ui)+cfg.work+' '+kwT+(two?' (כולל המנוע)':'')+(cfg.incl?' (כולל חלקים רגילים)':''),price:num(t.base),incl:cfg.incl,ui,uis:two?[ui,mi]:[ui]});
+  const kwT=t._seal?'אטם '+t._seal:/hp|כ״ס|כ"ס|כס/i.test(String(kwS))&&!/kw/i.test(String(kwS))?String(kwS).replace(',','.').match(/[\d.]+/)[0]+' כ״ס':kw+'kW';out.push({pid:'rp:'+ui+':base',desc:px(ui)+cfg.work+' '+kwT+(two&&!isNm(two)?' (כולל המנוע)':'')+(cfg.incl?' (כולל חלקים רגילים)':''),price:num(t.base),incl:cfg.incl,ui,uis:two&&!isNm(two)?[ui,mi]:[ui]});
   (two?[ui,mi]:[ui]).forEach(n=>{const X=us[n],w=X.wo||{};cfg.add.forEach(k=>{const on=k==='newMotor'?rpNewMotor(X):!!(w.c&&w.c[k]);const v=num((t.add||{})[k]);if(on&&v>0)out.push({pid:'rp:'+n+':'+k,desc:px(n)+((WO_ALL.some(x=>x[0]===k)&&qWoDesc(X,k))||RP_ADDL[k]||k),price:v,ui:n})})})});return out}
 function rpSync(j){j.quote=j.quote||{};let items=j.quote.items=j.quote.items||[];const L=rpLines(j);
   j.quote.items=items=items.filter(i=>!String(i.pid||'').startsWith('rp:')||i.manual||L.some(l=>l.pid===i.pid));
@@ -5358,11 +5359,12 @@ function woRow([k,label,ph]){
 // one tap for the usual jobs, and "new motor instead of repair"
 function woQuick(j){const U=unitObj(j,S.unit),w=U.wo||{},mot=U.equipType==='מנוע חשמלי',pump=U.equipType==='משאבה'||U.equipType==='טבולה';if(j.kind==='supply'||(!mot&&!pump))return '';
   if(w.nm){const i=(w.xp||[]).findIndex(r=>r.nm),r=w.xp[i]||{};return `<div class="replbox"><b>מנוע חדש במקום שיפוץ</b><p class="note">בחר את המנוע החדש. ההספק והסל״ד נלקחו מהמנוע הישן.</p>${xpMotor(r,i)}<div class="field" style="margin-top:8px"><label for="nm_d">תיאור המנוע (אפשר להשלים יצרן או דגם)</label><input id="nm_d" data-xp="${i}" data-k="d" dir="auto" value="${esc(r.d||'')}"></div><div class="replcu"><b>בהצעה:</b> ${esc(nmName(U))}, במקום המנוע הקיים</div>${S.me.role!=='worker'?`<div>${woPartLine(j,'x:'+r.id,S.unit)}</div>`:''}<p style="margin:10px 0 0"><button class="btn small" data-nmoff>חזור לשיפוץ המנוע</button></p></div>`}
+  if(mot&&rpNewMotor(U))return `<div class="replbox"><b>רשום כאן מנוע חדש</b><p class="note">העבודות והמחיר לשיפוץ המנוע הישן עדיין בטופס.</p><button class="btn primary" data-nmon>מנוע חדש במקום שיפוץ – הורד את השיפוץ</button></div>`;
   return `<div class="woquick"><span class="note">מילוי מהיר:</span>${mot?'<button class="btn small" data-woq="bear">החלפת מיסבים</button><button class="btn small" data-nmon>מנוע חדש במקום שיפוץ</button>':'<button class="btn small" data-woq="seal">אטם מכני + סט גומיות</button>'}</div>`}
-function nmPurch(j,ui,keep){let n=0,ord=0;const U=unitObj(j,ui),ids=unitsOf(j).slice(1).map(x=>x.id+':');S.purchases.filter(p=>p.jobId===j.id&&p.woKey&&p.status!=='cancelled'&&(ui?String(p.woKey).startsWith(U.id+':'):!ids.some(x=>String(p.woKey).startsWith(x))&&/^(x:|p:|rewind|bear|mseal|oring|oilseal|cable)/.test(p.woKey))).forEach(p0=>{if(!['requested','quoted'].includes(p0.status)){ord++;return}const p=clone(p0);p.status='cancelled';p.notes=[p.notes,keep].filter(Boolean).join(' | ');savePurchase(p);n++});return [n,ord]}
+function nmPurch(j,ui,keep,not){let n=0,ord=0;const U=unitObj(j,ui),ids=unitsOf(j).slice(1).map(x=>x.id+':');S.purchases.filter(p=>p.jobId===j.id&&p.woKey&&p.status!=='cancelled'&&!(not&&String(p.woKey).endsWith('x:'+not))&&(ui?String(p.woKey).startsWith(U.id+':'):!ids.some(x=>String(p.woKey).startsWith(x))&&/^(x:|p:|rewind|bear|mseal|oring|oilseal|cable)/.test(p.woKey))).forEach(p0=>{if(!['requested','quoted'].includes(p0.status)){ord++;return}const p=clone(p0);p.status='cancelled';p.notes=[p.notes,keep].filter(Boolean).join(' | ');savePurchase(p);n++});return [n,ord]}
 function nmSet(on){const j=S.draft,U=unitObj(j,S.unit),w=U.wo=U.wo||{};if(on){const kw=kwNum(U.kw),std=MOT.kw.find(x=>num(x[0])===kw),pole={p2:'2',p4:'4',p6:'6',p8:'8'}[rwPole(U.rpm)]||'',m={kw:std?std[0]:kw?'__o':'',poles:pole,mount:'',frame:''};if(kw&&!std)m.hpc=String(Math.round(kw/0.746*10)/10);
-    const [n,o]=nmPurch(j,S.unit,'בוטל: מנוע חדש במקום שיפוץ');w.keep={c:w.c||{},p:w.p||{},xp:w.xp||[]};w.c={};w.p={};w.xp=[{id:uid(),t:'מנוע חשמלי',d:('מנוע '+motShort(m)).trim(),q:'1',nm:true,m}];w.nm=true;addHist(j,'פריט '+(S.unit+1)+': מנוע חדש במקום שיפוץ');toast(o?'שים לב: יש '+o+' חלקים למנוע הישן שכבר הוזמנו.':n?n+' בקשות רכש למנוע הישן בוטלו':'סומן: מנוע חדש')}
-  else{nmPurch(j,S.unit,'בוטל: חזרה לשיפוץ המנוע');const k=w.keep||{};w.c=k.c||{};w.p=k.p||{};w.xp=k.xp||[];delete w.keep;w.nm=false;addHist(j,'פריט '+(S.unit+1)+': חזרה לשיפוץ המנוע')}
+    const old=(w.xp||[]).find(x=>x.t==='מנוע חשמלי'),[n,o]=nmPurch(j,S.unit,'בוטל: מנוע חדש במקום שיפוץ',old&&old.id);w.keep={c:w.c||{},p:w.p||{},xp:(w.xp||[]).filter(x=>x!==old),special:w.special||'',partsOther:w.partsOther||''};w.c={};w.p={};w.special='';w.partsOther='';w.xp=[old&&String(old.d||'').trim()?Object.assign(old,{nm:true,q:old.q||'1',m:old.m||{}}):{id:(old&&old.id)||uid(),t:'מנוע חשמלי',d:('מנוע '+motShort(m)).trim(),q:'1',nm:true,m}];w.nm=true;addHist(j,'פריט '+(S.unit+1)+': מנוע חדש במקום שיפוץ');toast(o?'שים לב: יש '+o+' חלקים למנוע הישן שכבר הוזמנו.':n?n+' בקשות רכש למנוע הישן בוטלו':'סומן: מנוע חדש');const L=laborItem(j);if(S.me.role!=='worker'&&L&&L.manual&&num(L.price)>0)setTimeout(()=>toast('מחיר העבודה בהצעה נרשם ידנית ('+money(num(L.price))+') ולא השתנה. בדוק אותו.'),2500)}
+  else{nmPurch(j,S.unit,'בוטל: חזרה לשיפוץ המנוע');const k=w.keep||{};w.c=k.c||{};w.p=k.p||{};w.xp=k.xp||[];w.special=k.special||w.special||'';w.partsOther=k.partsOther||w.partsOther||'';delete w.keep;w.nm=false;addHist(j,'פריט '+(S.unit+1)+': חזרה לשיפוץ המנוע')}
   if(showMoney())try{syncPriceItems(j)}catch(e){}clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true)}
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-woq],[data-nmon],[data-nmoff]');if(!t||!S.draft)return;const d=t.dataset,j=S.draft;if(d.nmon!=null){nmSet(true);return}if(d.nmoff!=null){if(await ask('לחזור לשיפוץ? מה שסומן קודם לשיפוץ המנוע יחזור, ובקשת הרכש למנוע החדש תבוטל אם עוד לא הוזמן.','חזור לשיפוץ'))nmSet(false);return}
   const U=unitObj(j,S.unit),w=U.wo=U.wo||{};w.c=w.c||{};w.d=w.d||{};(d.woq==='bear'?['strip','bear1','assembly']:['strip','mseal1','oring1','assembly']).forEach(k=>w.c[k]=true);if(d.woq==='seal'&&!String(w.d.oring1||'').trim())w.d.oring1='סט';S.woOpen=true;if(showMoney())try{syncPriceItems(j)}catch(e){}clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);toast(d.woq==='bear'?'סומן: פירוק, מיסבים והרכבה. השלם דגם מיסב':'סומן: פירוק, אטם, סט גומיות והרכבה. השלם את האטם')});
@@ -5384,11 +5386,11 @@ function woBlock(j){
   <div class="kinds">${WO_PARTS.map(p=>`<label><input type="checkbox" data-wop="${esc(p)}" ${w.p&&w.p[p]?'checked':''}>${esc(p)}</label>`).join('')}</div>
   ${WO_PARTS.filter(p=>w.p&&w.p[p]).map(p=>`<div class="worow on"><span class="wochk">${esc(p)}</span>${woQty(j,'p:'+p,S.unit)}</div>`).join('')}
   </details>`})()}
-  ${eqJobPanel(j)}
+  ${w.nm&&xpRows(w).length<2?'':`${eqJobPanel(j)}
   <details class="wofold" id="woParts" ${S.xpOpen?'open':''}><summary><h3>חלקים נוספים ומיוחדים <span class="note">(${xpRows(w).length} חלקים${xpRows(w).length?': '+esc(xpRows(w).slice(0,3).map(r=>[r.t&&r.t!=='אחר'?r.t:'',r.d].filter(Boolean).join(' ')).join(', '))+(xpRows(w).length>3?'…':''):''})</span></h3><span class="wofold-hint">${S.xpOpen?'סגור ▲':'פתח ▼'}</span></summary>
   <p class="note">מחזירי שמן, גומיות, קיטים וכל חלק נוסף, כמה שצריך (מיסבים ואטמים מכניים בסעיף שלהם). כל שורה שממולאת עוברת אוטומטית למשרד עם שליחת הבדיקה.</p>
-  ${xpTable(U,pf)}</details>
-  <div class="grid">${w.partsOther?fld('חלקים אחרים',pf+'wo.partsOther'):''}${fld('עבודות מיוחדות / ייצור',pf+'wo.special',{wide:true})}${fld('הערות',pf+'wo.notes',{type:'textarea',wide:true})}</div>
+  ${xpTable(U,pf)}</details>`}
+  <div class="grid">${w.partsOther?fld('חלקים אחרים',pf+'wo.partsOther'):''}${w.nm&&!w.special?'':fld('עבודות מיוחדות / ייצור',pf+'wo.special',{wide:true})}${fld('הערות',pf+'wo.notes',{type:'textarea',wide:true})}</div>
   ${woAllParts(j).length?`<p class="note" style="margin-top:12px">בדיקת מלאי, מחירים והזמנה מספקים נעשית במשרד, בלשונית "תמחור והצעה", אחרי שהבדיקה מועברת אליהם.</p>`:''}`;
 }
 function xpTable(U,pf){
@@ -6135,7 +6137,7 @@ if(S.ad&&el.dataset.at){const [i,k]=el.dataset.at.split(':');const t=S.ad.plan[n
   if(el.dataset.f){setP(S.draft,el.dataset.f,el.value);if(/(^|\.)estPrice$/.test(el.dataset.f)){const L=laborItem(S.draft);if(L){L.manual=false;autoLabor(S.draft)}}if(el.dataset.f.startsWith('logiPrice.')&&String(el.value).trim()){const k=el.dataset.f.slice(10);S.draft.logi=S.draft.logi||{};if(!S.draft.logi[k]){S.draft.logi[k]=true;document.querySelectorAll(`[data-logi="${k}"]`).forEach(c=>c.checked=true);el.classList.remove('dim')}}schedSave();if(el.dataset.f.startsWith('quote.')||el.dataset.f==='invoiceAmount')updateTotals()}
   else if(el.dataset.ms!=null){const U=unitObj(S.draft,S.unit);U.wo=U.wo||{};U.wo.ms=U.wo.ms||{};const k=el.dataset.ms;const o=U.wo.ms[k]=U.wo.ms[k]||{};o[el.dataset.k]=el.value;U.wo.d=U.wo.d||{};U.wo.d[k]=msText(o);schedSave();if(['sm','m'].includes(el.dataset.k)){renderDrawer(true);if(el.value==='__o'){const f=document.querySelector(`[data-ms="${k}"][data-k="mo"]`);f&&f.focus()}}else{const inp=document.querySelector(`[data-f$="wo.d.${k}"]`);if(inp)inp.value=U.wo.d[k]}}
   else if(el.dataset.xpm!=null){const U=unitObj(S.draft,S.unit);const r=((U.wo||{}).xp||[])[num(el.dataset.xpm)];if(r){r.m=r.m||{};r.m[el.dataset.k]=el.value;r.d=('מנוע '+motShort(r.m)).trim();schedSave();if(el.dataset.k==='hpc'){const d=document.querySelector(`[data-xp="${el.dataset.xpm}"][data-k="d"]`);if(d)d.value=r.d}else{renderDrawer(true);if(el.value==='__o'){const f=document.querySelector(`[data-xpm="${el.dataset.xpm}"][data-k="hpc"]`);f&&f.focus()}}}}
-  else if(el.dataset.xp!=null){const U=unitObj(S.draft,S.unit);U.wo=U.wo||{};U.wo.xp=U.wo.xp||[];const r=U.wo.xp[num(el.dataset.xp)];if(r){r[el.dataset.k]=el.value;if(el.dataset.k==='d'&&r.inv)delete r.inv;schedSave();if(el.dataset.k==='t'&&(el.value==='מנוע חשמלי'||r.m)){if(el.value!=='מנוע חשמלי')delete r.m;renderDrawer(true);return}if(el.dataset.k==='t'){const inp=document.querySelector(`[data-xp="${el.dataset.xp}"][data-k="d"]`);if(inp){const dl=XP_DL[el.value];if(dl)inp.setAttribute('list',dl);else inp.removeAttribute('list')}}}}
+  else if(el.dataset.xp!=null){const U=unitObj(S.draft,S.unit);U.wo=U.wo||{};U.wo.xp=U.wo.xp||[];const r=U.wo.xp[num(el.dataset.xp)];if(r){r[el.dataset.k]=el.value;if(el.dataset.k==='d'&&r.inv)delete r.inv;schedSave();if(el.dataset.k==='t'&&(el.value==='מנוע חשמלי'||r.m)){if(el.value!=='מנוע חשמלי')delete r.m;else if(U.equipType==='מנוע חשמלי'&&!U.wo.nm&&S.draft.kind!=='supply'){nmSet(true);return}renderDrawer(true);return}if(el.dataset.k==='t'){const inp=document.querySelector(`[data-xp="${el.dataset.xp}"][data-k="d"]`);if(inp){const dl=XP_DL[el.value];if(dl)inp.setAttribute('list',dl);else inp.removeAttribute('list')}}}}
   else if(el.dataset.arr){if(el.dataset.arr==='supplied'){clearTimeout(S._supT);S._supT=setTimeout(()=>{syncSupplyPurch(S.draft);syncPriceItems(S.draft);schedSave()},900)}const arr=getP(S.draft,el.dataset.arr);if(arr&&arr[el.dataset.i]){arr[el.dataset.i][el.dataset.k]=el.value;if(el.dataset.arr==='labor'&&['start','end'].includes(el.dataset.k)){const R=arr[el.dataset.i];const h=hrsBetween(R.start,R.end);if(h!=null){R.hours=String(h);const hi=document.querySelector(`[data-arr=labor][data-i="${el.dataset.i}"][data-k=hours]`);if(hi){hi.value=R.hours;hi.readOnly=true}}}if(el.dataset.arr==='supplied'&&el.dataset.k==='desc'){const it=catInv(el.value),R=arr[el.dataset.i];if(it){const set=(k,v)=>{if(String(R[k]??'').trim()||!String(v??'').trim())return;R[k]=String(v);const inp=document.querySelector(`[data-arr=supplied][data-i="${el.dataset.i}"][data-k=${k}]`);if(inp)inp.value=String(v)};set('supplier',it.supplier);set('cost',it.lastPrice)}}updateTotals();schedSave()}}
 });
 document.addEventListener('change',e=>{
@@ -7109,7 +7111,9 @@ if ('serviceWorker' in navigator) {
       t.textContent = 'יש גרסה חדשה – לחץ לרענון'; t.onclick = () => location.reload(); document.body.appendChild(t);
     }
   };
-  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'updated') newVer(); });
+  navigator.serviceWorker.addEventListener('message', e => { if (!e.data || e.data.type !== 'updated') return;
+    let busy = true; try { busy = !!S.draft || performance.now() > 30000 || Date.now() - Number(sessionStorage.getItem('mmm_rl') || 0) < 600000; if (!busy) sessionStorage.setItem('mmm_rl', String(Date.now())); } catch (x) { busy = true; }
+    if (busy) newVer(); else location.reload(); });
   // the app often stays open all day: look for a newer version every 10 minutes and when returning to the window
   let seen = '', last = 0;
   const look = async () => {
@@ -7119,6 +7123,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798283386"></script>
+<script type="module" src="fb.js?v=1798284391"></script>
 </body>
 </html>

@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 01:04</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 01:12</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -3097,7 +3097,7 @@ async function doAct(a){
       openMsg('quote');break;
     case 'sendQuote':flushSave();openMsg('quote');break;
     case 'sendMsg':openMsg('general');break;
-    case 'markSent':j.quote.sentAt=j.quote.sentAt||today();if(!closeChecks(j).order){go('quote_sent','הצעת מחיר'+(j.quote.extNo?' '+j.quote.extNo:'')+' נשלחה ללקוח'+(sumQuote(j)?' ('+money(sumQuote(j))+')':''));break}
+    case 'markSent':if(!j.quote.sentAt&&!j.quote.date&&cqDate(j).d!==today())j.quote.date=cqDate(j).d;j.quote.sentAt=j.quote.sentAt||today();if(!closeChecks(j).order){go('quote_sent','הצעת מחיר'+(j.quote.extNo?' '+j.quote.extNo:'')+' נשלחה ללקוח'+(sumQuote(j)?' ('+money(sumQuote(j))+')':''));break}
       addHist(j,'הצעת מחיר'+(j.quote.extNo?' '+j.quote.extNo:'')+' נשלחה ללקוח. כבר רשומה הזמנה '+(j.custRef||'')+', ממשיך כאילו אושרה');/* falls through */
     case 'custApproved':{if(!closeChecks(j).order){const po=await askOrder(j);if(po===null)return;if(po){j.hasOrder=true;j.custRef=po;addHist(j,'התקבלה הזמנת לקוח '+po)}}}
       j.quote.approvedAt=j.quote.approvedAt||today();if(j.delivered){if(!closeChecks(j).order){toast('בלי הזמנת לקוח העבודה נשארת בהמתנה להזמנה');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);return}go('invoice','התקבלה הזמנה '+(j.custRef||'')+' (הציוד כבר נמסר)','bill');break}if(j.kind==='supply'){go('supply','הלקוח אישר את ההצעה'+(j.quote.po?' (PO '+j.quote.po+')':''),'purch');break}{const v=await pickTechs(j,'התקבלה הזמנה. מתי מבצעים ומי?','העבר לביצוע',true);if(!v){clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);toast('ההזמנה נשמרה. העבודה עוד לא הועברה לביצוע.');return}applyPick(j,v)}go(j.kind==='field'?'field':'in_work','התקבלה הזמנה'+(j.custRef?' '+j.custRef:'')+', עבר לביצוע'+(techsOf(j).length?' אצל '+techsTxt(j):''),j.kind==='field'?'ship':'repair');openMsg('tech',true);break;
@@ -5567,13 +5567,17 @@ document.addEventListener('input',e=>{const d=e.target.dataset||{};if(!S.qm)retu
 function cqClose(){const h=$('#cqpk');if(h)h.remove();const n=S.draft?cqPhotos(S.draft).length:0;document.querySelectorAll('[data-cqpick]').forEach(b=>b.textContent='📷 תמונות להצעה'+(n?' ('+n+')':''))}
 // one field in the app holds an equipment number or a place: the quote says which of them it is
 function tagLbl(t){t=String(t||'');return !/[\u05d0-\u05ea]/.test(t)?'מס׳ ציוד':!/\d/.test(t)||/(קומה|חדר|בניין|בנין|מבנה|תחנ|אזור|גג|מרתף|אולם|קו |מתחם|שער|בריכ|מגדל)/.test(t)?'מיקום הציוד':'זיהוי הציוד'}
+// date of the quote: written by hand, else the day it was sent, else the delivery note, else the day of the work (never a future day), else today
+function cqDate(j){const q=j.quote||{},D=x=>{const v=String(x||'').slice(0,10);return /^20\d\d-\d\d-\d\d$/.test(v)&&v<=today()?v:''},dn=dnList(j).map(x=>D(x.date)).filter(Boolean).sort().pop()||'';
+  if(q.date)return {d:q.date,why:'נרשם ידנית'};if(D(q.sentAt))return {d:D(q.sentAt),why:'לפי יום השליחה'};if(dn)return {d:dn,why:'לפי תעודת המשלוח'};if(D(planD(j)))return {d:D(planD(j)),why:'לפי תאריך הביצוע'};return {d:today(),why:'היום'}}
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-cqdate]')||!S.draft||(t.value&&t.value<'2020'))return;const j=S.draft;j.quote=j.quote||{};if(t.value)j.quote.date=t.value;else delete j.quote.date;clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));setTimeout(()=>renderDrawer(true),0)});
 function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};const sup=j.kind==='supply',all0=(q.items||[]).filter(i=>i.pid!=='disc'&&String(i.desc||'').trim()),items=sup?[]:all0;
   const P=i=>String(i.pid||''),amt=a=>a.reduce((s,i)=>s+(num(i.qty)||1)*num(i.price),0);
   const isRem=i=>/^(lg|wd:f):fieldRemove$/.test(P(i))||P(i)==='lg:fieldRemove',isIns=i=>['lg:fieldInstall','wd:f:fieldInstall','wd:f:test'].includes(P(i)),isCab=i=>/^w:\d+:cable$/.test(P(i));
   const rem=items.filter(isRem),ins=items.filter(isIns),cab=items.filter(isCab),ref=items.filter(i=>!isRem(i)&&!isIns(i)&&!isCab(i));
   const base=ref.find(i=>/^rp:\d+:base$/.test(P(i)));const inc=ref.filter(i=>i!==base&&P(i)!=='labor'&&cqClean(i.desc));
   const subj=unitsOf(j).map(U=>[U.equipType==='טבולה'?'משאבה טבולה':(/^אחר$/.test(eqName(U)||'')?'':(eqName(U)||'')),U.maker,U.model,U.kw?String(U.kw).trim().replace(/\s*kw/i,'kW').replace(/^([\d.]+)$/,'$1kW'):''].filter(Boolean).join(' ')).join(' ; ');
-  const no=q.extNo||j.no;const dt=fmtD(q.date||today());const T=qTot(j);
+  const no=q.extNo||j.no;const dt=fmtD(cqDate(j).d);const T=qTot(j);
   // one unit: its details stand in a strip under the subject, and its long name is not repeated
   const U0=unitsOf(j)[0]||j,mm=[U0.maker,U0.model].map(x=>String(x||'').trim()).filter(Boolean).join(' '),eqN0=U0.equipType==='טבולה'?'משאבה טבולה':(/^אחר$/.test(eqName(U0)||'')?'':(eqName(U0)||'')),mmN=!eqN0&&/[\u05d0-\u05ea]/.test(mm),eqN=mmN?mm:eqN0,kwT=U0.kw?String(U0.kw).trim().replace(/\s*kw/i,'kW').replace(/^([\d.]+)$/,'$1kW'):'';
   const box=sup||unitsOf(j).length>1?[]:[[nmRow(U0)?'המנוע הקיים':'יצרן ודגם',mmN?'':mm],['הספק',kwT],['מס׳ סידורי',String(U0.serial||'').trim()],[tagLbl(U0.tag),String(U0.tag||'').trim()]].filter(x=>x[1]);
@@ -6938,7 +6942,7 @@ function openSimilarQuotes(){const j=S.draft;if(!j)return;const L=similarQuotes(
       addHist(j,'נוספו להצעה '+picks.length+' שורות מעבודות קודמות');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));h.remove();renderDrawer(true);toast(picks.length+' שורות נוספו להצעה')}});
 }
 function quoteHistBtn(){const j=S.draft;if(!j||S.tab!=='quote'||S.me.role==='worker')return;const host=$('#drawerHost .dbody');if(!host||host.querySelector('.sqbar'))return;
-  const el=document.createElement('div');el.className='sqbar';el.innerHTML=(true?'<button class="btn primary" type="button" data-act="custQuote">📄 הצעת מחיר ללקוח</button> <button class="btn" type="button" data-cqpick>📷 תמונות להצעה'+(cqPhotos(j).length?' ('+cqPhotos(j).length+')':'')+'</button> <button class="btn" type="button" data-qmopen>✉ שלח במייל</button> <label style="display:inline-flex;align-items:center;gap:6px;margin-inline:8px"><input type="checkbox" data-cqdet '+(cqDet(j)?'checked':'')+'> פירוט מחירים בהצעה</label> <label style="display:inline-flex;align-items:center;gap:6px;margin-inline:8px">זמן אספקה <input data-f="quote.lead" inputmode="numeric" value="'+esc((j.quote||{}).lead||'')+'" placeholder="—" style="width:60px"> ימי עבודה <span class="note">(יופיע בהצעה רק אם ממולא)</span></label> ':'')+'<button class="btn" type="button" data-sqopen>💡 מחירים מעבודות דומות</button>';const why=S.me.role!=='worker'?rpWhy(j):'';if(why){const x=document.createElement('p');x.className='lgtw';x.textContent=why;host.prepend(x)}const st=document.createElement('div');st.className='qmst';st.innerHTML=qmStat(j);host.prepend(st);host.prepend(el)}
+  const el=document.createElement('div');el.className='sqbar';el.innerHTML=(true?'<button class="btn primary" type="button" data-act="custQuote">📄 הצעת מחיר ללקוח</button> <button class="btn" type="button" data-cqpick>📷 תמונות להצעה'+(cqPhotos(j).length?' ('+cqPhotos(j).length+')':'')+'</button> <button class="btn" type="button" data-qmopen>✉ שלח במייל</button> <label style="display:inline-flex;align-items:center;gap:6px;margin-inline:8px"><input type="checkbox" data-cqdet '+(cqDet(j)?'checked':'')+'> פירוט מחירים בהצעה</label> <label style="display:inline-flex;align-items:center;gap:6px;margin-inline:8px">תאריך ההצעה <input type="date" data-cqdate value="'+esc(cqDate(j).d)+'"> <span class="note">('+cqDate(j).why+')</span></label> <label style="display:inline-flex;align-items:center;gap:6px;margin-inline:8px">זמן אספקה <input data-f="quote.lead" inputmode="numeric" value="'+esc((j.quote||{}).lead||'')+'" placeholder="—" style="width:60px"> ימי עבודה <span class="note">(יופיע בהצעה רק אם ממולא)</span></label> ':'')+'<button class="btn" type="button" data-sqopen>💡 מחירים מעבודות דומות</button>';const why=S.me.role!=='worker'?rpWhy(j):'';if(why){const x=document.createElement('p');x.className='lgtw';x.textContent=why;host.prepend(x)}const st=document.createElement('div');st.className='qmst';st.innerHTML=qmStat(j);host.prepend(st);host.prepend(el)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-sqopen]')){e.preventDefault();e.stopPropagation();openSimilarQuotes()}},true);
 
 /* ---------- manual search (manager) + manual links for everyone ---------- */
@@ -7178,6 +7182,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798326253"></script>
+<script type="module" src="fb.js?v=1798326775"></script>
 </body>
 </html>

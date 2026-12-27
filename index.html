@@ -747,7 +747,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 10:26</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 10:34</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -4379,17 +4379,18 @@ const OT_SRC=['מייל','טלפון','וואטסאפ','אחר'];
 /* קוביות לפי סוג. הסוג נקבע לפי נושא המייל, ובחירה של אדם (cat) תמיד קובעת */
 const OT_CAT=[['pay','לתשלום'],['supinv','חשבוניות מספקים'],['supq','הצעות מחיר מספקים'],['rfq','לקוח מבקש הצעת מחיר'],['order','הזמנות מלקוחות'],['cust','לענות ללקוח'],['ship','משלוחים ואספקות'],['auth','רשויות ורואה חשבון'],['other','שונות']];
 function otGuess(o){const t=String(o.title||''),a=String(o.addr||'').toLowerCase(),has=x=>x.test(t);
+  if(has(/\(\s*פרסומת\s*\)|^\s*פרסומת/))return 'other';
   if(/(gov\.il|btl\.gov|taxes)/.test(a)||has(/רשות המי?סים|מס הכנסה|ביטוח לאומי|מע["״]מ|ניכוי מס|ניהול ספרים|רואה חשבון|עירי(?:י)?ת|תצהיר/))return 'auth';
   if(has(/לתשלום|לשלם|תשלום|חוב(?:ות)?(?![א-ת])|שובר|כרטסת|יתרה|פיגור|payment due|overdue|past due/i)||has(/החשבון שלך/))return 'pay';
   const ours=has(/מאת מ\.?מ\.?מ/)||(has(/הצע|חשבוני/)&&has(/(?:^|[^\dA-Za-z])1\d{4}(?!\d)/)); // מספרי ההצעות והחשבוניות שלנו
-  if(has(/(?:^|[^א-ת])ה?הזמנ(?:ה|ת)(?![א-ת])|בהזמנה \d{5}|purchase order|(?:^|[^A-Za-z])PO[ -]?\d/i)&&!has(/מאת מ\.?מ\.?מ/))return 'order';
+  if(has(/(?:^|[^א-ת])ה?הזמנ(?:ה|ת)(?![א-ת])|הזמנות ה?(?:רכש|עבודה)|בהזמנה \d{5}|purchase order|(?:^|[^A-Za-z])PO[ -]?\d/i)&&!has(/מאת מ\.?מ\.?מ/))return 'order';
   if(ours)return 'cust';
   if(has(/(?:בקש(?:ה|ת)|מבקש(?:ים|ת)?|נא|לקבל(?:ת)?|קבלת|לתת|להכין) ?(?:ל|את )?ה?הצעת? מחיר|הצעת מחיר ל(?!איש)|\brfq\b.*(?:from|request)/i)&&!has(/לאישור/))return 'rfq';
   if(has(/תעוד(?:ה|ת|ות) משלוח|משלוח|מוביל|הובלה|fedex|\bups\b|\bdhl\b|shipment|tracking|bill of lading|לקבל את/i)||/(fedex|ups|dhl)\./.test(a))return 'ship';
   if(has(/חשבונית|חשבוניות|קבלה(?![א-ת])|invoice|receipt/i))return 'supinv';
   if(has(/הצעת מחיר|הצעה|quot(?:e|ation)|\brfq\b|offer/i))return 'supq';
   if(has(/^(?:re|fw|fwd|השב)\s*:|לענות|לעדכן|לאשר|סיכום/i))return 'cust';
-  return 'other'}
+  return o.po?'order':'other'} // an order number inside the mail or its files
 function otCat(o){return OT_CAT.some(c=>c[0]===o.cat)?o.cat:otGuess(o)}
 function otCatSel(o,attr){const c=otCat(o);return `<select ${attr}>${OT_CAT.map(([k,l])=>`<option value="${k}" ${k===c?'selected':''}>${l}</option>`).join('')}</select>`}
 function otCubes(){const A=(S.ots||[]).filter(otLive),cur=S.otC||'',c=(k,l,L)=>{const late=L.filter(otLate).length;return `<button class="otcube${L.length?'':' zero'}" aria-pressed="${cur===k}" data-otcube="${k}"><b class="num">${L.length}</b><span>${l}</span>${late?`<em>${late} באיחור</em>`:''}</button>`};
@@ -4790,7 +4791,10 @@ function olFind(o){const t=String(o.title||''),qn=[...new Set((o.qn||[]).concat(
   for(const j of S.jobs){const q=olNums((j.quote||{}).extNo),why=qn.find(n=>q.includes(n))?'הצעה '+qn.filter(n=>q.includes(n)).join(', '):inn.some(n=>olNums(j.invoiceNo).includes(n))?'חשבונית '+j.invoiceNo:o.po&&olNums(j.custRef||(j.quote||{}).po).map(x=>x.toUpperCase()).includes(o.po)?'הזמנה '+o.po:'';if(why)out.push({j,why})}
   return out.sort((a,b)=>num(b.j.no)-num(a.j.no))}
 const olName=j=>[j.customer,j.site,jobHead(j)].filter(Boolean).join(' | ');
-function olHint(o){if(o.jobId)return '';const L=olFind(o),id=esc(o.id),nums=[(o.qn||[]).length?'הצעה '+o.qn.join(', '):'',o.po?'הזמנה '+o.po:''].filter(Boolean).join(' | ');
+// several customer orders in one mail: by the names of the files
+const olPos=o=>[...new Set((o.files||[]).flatMap(f=>String(f).match(/PO[- ]?\d{2}[A-Z]{0,3}\d{5,}/gi)||[]).map(x=>x.replace(/[- ]/g,'').toUpperCase()))];
+function olHint(o){const P=olPos(o);return (P.length>1&&otCat(o)==='order'?`<p class="lgtw" style="margin:6px 0 0">במייל ${P.length} הזמנות: <bdi dir="ltr">${esc(P.join(', '))}</bdi></p>`:'')+olHint0(o)}
+function olHint0(o){if(o.jobId)return '';const L=olFind(o),id=esc(o.id),nums=[(o.qn||[]).length?'הצעה '+o.qn.join(', '):'',o.po?'הזמנה '+o.po:''].filter(Boolean).join(' | ');
   if(!L.length)return `<p class="note">${nums?'במייל: '+esc(nums)+'. לא נמצאה עבודה עם המספר הזה. ':''}<button class="linkbtn" data-olopen="${id}">קשר לעבודה קיימת</button></p>`;
   return `<p style="margin:6px 0 0"><b>כבר בתוכנה:</b> ${L.slice(0,3).map(x=>`<button class="btn small" data-olpick="${id}|${esc(x.j.id)}">קשר לעבודה ${esc(x.j.no)}</button> <button class="btn small" data-open="${esc(x.j.id)}" data-opentab="${otCat(o)==='order'?'order':'details'}">פתח את עבודה ${esc(x.j.no)}</button> <span class="note">${esc(olName(x.j))} (${esc(x.why)})</span>`).join('<br>')}${L.length>3?` <button class="linkbtn" data-olopen="${id}">עוד ${L.length-3}</button>`:''}</p>`}
 function olJobBox(j){if(!otCan()||!['details','order','quote','bill'].includes(S.tab))return '';const L=(S.ots||[]).filter(o=>o.jobId===j.id);if(!L.length)return '';
@@ -7312,6 +7316,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798360002"></script>
+<script type="module" src="fb.js?v=1798360470"></script>
 </body>
 </html>

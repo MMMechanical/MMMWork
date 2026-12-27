@@ -241,6 +241,20 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
     const walk = async (u, d) => { for (const f of await all(tok, u + '?$top=100&$select=id,displayName,childFolderCount')) { F.push(f); if (f.childFolderCount && d < 4 && f.id !== deleted) await walk(`${GRAPH}/me/mailFolders/${f.id}/childFolders`, d + 1); } }; await walk(`${GRAPH}/me/mailFolders`, 0);
     return { added: await impSync(tok, { sentId, draftId, junk, deleted, priv: new Set(F.filter(f => String(f.displayName).trim() === 'פרטי').map(f => f.id)) }, taskId) };
   }
+  // ---- search in the whole mailbox, received and sent. Nothing is stored; the private folder and drafts are left out ----
+  async function mailSearch({ q }) {
+    const w = String(q || '').replace(/["\\:()<>=*]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100); if (w.length < 2) throw new UserError('רשום לפחות שני תווים לחיפוש.');
+    const a = (await auth().get()).data(); if (!a) throw new UserError('המייל לא מחובר.'); const tok = await token(a);
+    const well = async n => (await graph(tok, `${GRAPH}/me/mailFolders/${n}?$select=id`)).id, [sentId, draftId, junk, deleted] = await Promise.all(['sentitems', 'drafts', 'junkemail', 'deleteditems'].map(well)), F = [];
+    const walk = async (u, d) => { for (const f of await all(tok, u + '?$top=100&$select=id,displayName,childFolderCount')) { F.push(f); if (f.childFolderCount && d < 4 && f.id !== deleted) await walk(`${GRAPH}/me/mailFolders/${f.id}/childFolders`, d + 1); } }; await walk(`${GRAPH}/me/mailFolders`, 0);
+    const name = new Map(F.map(f => [f.id, String(f.displayName).trim()])), who = p => { const e = (p && p.emailAddress) || {}, n = String(e.name || '').trim(), ad = String(e.address || '').toLowerCase(); return (n && n.toLowerCase() !== ad ? n + ' ' : '') + (ad ? `(${ad})` : ''); };
+    const L = (await graph(tok, `${GRAPH}/me/messages?$search=${encodeURIComponent(`"${w}"`)}&$top=100&$select=id,internetMessageId,conversationId,subject,from,toRecipients,receivedDateTime,webLink,parentFolderId,isDraft,hasAttachments,bodyPreview`)).value || [], seen = new Set(), out = [];
+    for (const m of L) {
+      const f = m.parentFolderId, id = hash(m.internetMessageId || m.id); if (m.isDraft || f === draftId || name.get(f) === 'פרטי' || seen.has(id)) continue; seen.add(id); const sent = f === sentId;
+      out.push({ id, mid: m.id, at: m.receivedDateTime, out: sent, title: String(m.subject || '').trim().slice(0, 300) || '(מייל ללא נושא)', from: who(m.from).slice(0, 160), addr: String(m.from?.emailAddress?.address || '').toLowerCase(), to: (m.toRecipients || []).map(who).join(', ').slice(0, 300), text: String(m.bodyPreview || '').replace(/\s+/g, ' ').trim().slice(0, 200), att: !!m.hasAttachments, conv: m.conversationId || '', mailUrl: String(m.webLink || '').slice(0, 900), place: sent ? 'נשלח' : f === junk ? 'דואר זבל' : f === deleted ? 'נמחק' : name.get(f) || '' });
+    }
+    return { list: out.sort((x, y) => String(y.at).localeCompare(String(x.at))), more: L.length >= 100 };
+  }
   // ---- a quote that is sent to a customer from the app, and what came back: receipts, a bounce, a reply, the customer's click ----
   async function quoteSend({ taskId, to, subject, text, pdf, pdfName, detail, by }) {
     const j = /^[\w-]{3,60}$/.test(taskId || '') ? (await db.doc('jobs/' + taskId).get()).data() : null; if (!j) throw new UserError('העבודה לא נמצאה.');
@@ -326,6 +340,6 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
     try { const r = await billSend({ ym }); if (!r.bad) await db.doc('meta/billing').update({ done: ym }); return r; }
     catch (e) { await billState({ err: 'השליחה החודשית ללקוחות לא יצאה: ' + (e instanceof UserError ? e.message : 'תקלה. ננסה שוב מחר בבוקר.') }); throw e; }
   }
-  return { start, poll, run, disconnect, files, billPreview, billSet, billTest, billSend, billMonthly, impScan, quoteSend, quoteAck };
+  return { start, poll, run, disconnect, files, billPreview, billSet, billTest, billSend, billMonthly, impScan, mailSearch, quoteSend, quoteAck };
 }
 module.exports = { make, UserError, dayStart, dayIL, hash };

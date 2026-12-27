@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 02:12</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 07:38</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -932,7 +932,21 @@ function openSupplied(){
 }
 let pdfLibP=null;
 function getPdfLibs(){if(!pdfLibP)pdfLibP=(async()=>{const b='https://cdnjs.cloudflare.com/ajax/libs/';await loadScript(b+'html2canvas/1.4.1/html2canvas.min.js');await loadScript(b+'jspdf/2.5.1/jspdf.umd.min.js');if(!window.html2canvas||!window.jspdf)throw new Error('pdf');return {h2c:window.html2canvas,jsPDF:window.jspdf.jsPDF}})().catch(e=>{pdfLibP=null;throw e});return pdfLibP}
-async function htmlToPdf(html,scale,qual){
+/* English inside Hebrew text: every English piece (name, model, serial number) is closed in a frame of its own, left to right,
+   so that its brackets, slashes and dashes stay in place on the screen, in print and in the PDF */
+const LTR_RX=/[A-Za-z0-9][A-Za-z0-9.,/&()+\-×°%#_'"@ ]*/g;
+function ltrRuns(t){const out=[];let m;LTR_RX.lastIndex=0;while((m=LTR_RX.exec(t))){let x=m[0],d=0,cut=x.length;
+    for(let i=0;i<x.length;i++){if(x[i]==='(')d++;else if(x[i]===')'){if(!d){cut=i;break}d--}}
+    x=x.slice(0,cut);while(d>0){const k=x.lastIndexOf('(');x=x.slice(0,k);d=(x.match(/\(/g)||[]).length-(x.match(/\)/g)||[]).length}
+    x=x.replace(/[^A-Za-z0-9)%°"]+$/,'').replace(/(^|[^0-9])"$/,'$1');LTR_RX.lastIndex=m.index+Math.max(x.length,1);
+    if(/[A-Za-z]/.test(x))out.push([m.index,x])}return out}
+function ltrFix(html){html=String(html);let d;try{d=new DOMParser().parseFromString(html,'text/html')}catch(e){return html}
+  if(!d.body||(d.documentElement.dir!=='rtl'&&d.body.dir!=='rtl'&&!/direction\s*:\s*rtl/.test(html)))return html;
+  const w=d.createTreeWalker(d.body,NodeFilter.SHOW_TEXT),L=[];while(w.nextNode()){const n=w.currentNode,p=n.parentElement;if(p&&!p.closest('script,style,[dir="ltr"],.ltr'))L.push(n)}
+  L.forEach(n=>{const t=n.nodeValue,cl=x=>x.replace(/[\u2066-\u2069\u200e\u200f]/g,''),R=ltrRuns(t);if(!R.length){if(t!==cl(t))n.nodeValue=cl(t);return}
+    const f=d.createDocumentFragment();let at=0;R.forEach(([i,x])=>{if(i>at)f.append(cl(t.slice(at,i)));const e=d.createElement('span');e.className='ltr';e.dir='ltr';e.style.cssText='direction:ltr;unicode-bidi:isolate'+(x.length<=26?';white-space:nowrap':'');if(x.length<=26)e.textContent=x;else x.split(/( +)/).forEach(w=>{if(/[-/]/.test(w)&&w.length<=26){const b=d.createElement('span');b.style.whiteSpace='nowrap';b.textContent=w;e.append(b)}else e.append(w)});f.append(e);at=i+x.length});if(at<t.length)f.append(cl(t.slice(at)));n.replaceWith(f)});
+  return '<!DOCTYPE html>'+d.documentElement.outerHTML}
+async function htmlToPdf(html,scale,qual){html=ltrFix(html);
   const {h2c,jsPDF}=await getPdfLibs();
   const fr=document.createElement('iframe');fr.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;background:#fff';document.body.appendChild(fr);
   try{
@@ -941,7 +955,12 @@ async function htmlToPdf(html,scale,qual){
     if(doc.fonts&&doc.fonts.ready)await doc.fonts.ready;
     doc.body.style.margin='28px';doc.body.style.background='#fff';
     // a page-break mark grows until the next A4 page, because the PDF is cut from one long picture
-    doc.querySelectorAll('.pgb').forEach(g=>{const P=794*297/210,y=g.getBoundingClientRect().top+doc.defaultView.scrollY;g.style.height=Math.ceil(Math.ceil(y/P)*P-y)+'px'});
+    // and a line or a row that would be cut between two pages moves whole to the next one
+    {const P=794*297/210,top=x=>x.getBoundingClientRect().top+doc.defaultView.scrollY;doc.querySelectorAll('.pgb,tr,.terms,.sig,.ft,.rpb,.note,h1,h2,h3,p,li').forEach(g=>{const y=top(g);
+      if(g.classList.contains('pgb')){g.style.height=Math.ceil(Math.ceil(y/P)*P-y)+'px';return}
+      const h=g.getBoundingClientRect().height,up=g.parentElement&&g.parentElement.closest('tr,.terms,.sig,.ft,.rpb,.note,p,li');if(!h||h>P*.45||(up&&up.getBoundingClientRect().height<=P*.45))return;
+      const end=(Math.floor(y/P)+1)*P;if(y+h<=end-6||y>=end)return;const gap=Math.ceil(end-y)+30;
+      if(g.tagName==='TR'){const t=doc.createElement('tr'),d=doc.createElement('td');d.colSpan=20;d.style.cssText='height:'+gap+'px;padding:0;border:0;background:none';t.append(d);g.before(t)}else{const d=doc.createElement(g.tagName==='LI'?'li':'div');d.style.cssText='height:'+gap+'px;list-style:none;margin:0;padding:0;border:0';g.before(d)}})}
     fr.style.height=doc.documentElement.scrollHeight+'px';
     const cv=await h2c(doc.body,{scale:scale||2,backgroundColor:'#ffffff',useCORS:true,windowWidth:794});
     const pdf=new jsPDF({unit:'mm',format:'a4'});const pw=210,ph=297,imgH=cv.height*pw/cv.width;
@@ -965,7 +984,7 @@ async function sharePdf(html,fname,caption){
   if(downloads){try{await downloads.save({filename:name,data:blob});toast('ה-PDF הורד. צרף אותו בוואטסאפ או במייל.');return true}catch(e){}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('ה-PDF הורד. צרף אותו בוואטסאפ או במייל.');return true}
 }
-function openDocView(title,html,fname,after){
+function openDocView(title,html,fname,after){html=ltrFix(html);
   const h=document.createElement('div');h.className='modal';h.style.zIndex=35;
   h.innerHTML=`<div class="box wide" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="rhead" style="margin-bottom:10px;flex-wrap:wrap"><h2 style="margin:0">${esc(title)}</h2>
     <span class="sendbtns"><button class="btn small primary" data-v="pdf">PDF לשליחה</button><button class="btn small" data-v="print">${/class="cq(ph|np)"/.test(html)?'הדפס (בלי תמונות)':'הדפס'}</button><button class="btn small" data-v="dl">הורד</button><button class="btn small" data-v="close">סגור</button></span></div>
@@ -5497,7 +5516,7 @@ async function logoData(){
 }
 function bd(t){const s=String(t??''),re=/([A-Za-z0-9Ø][A-Za-z0-9Ø\-.\/×x ]*[A-Za-z0-9])/g;let o='',i=0,m;while((m=re.exec(s))){o+=esc(s.slice(i,m.index))+'<bdi>'+esc(m[1])+'</bdi>';i=m.index+m[1].length}return o+esc(s.slice(i))}
 
-function cqClean(t){return String(t||'').replace(/\s*\+\s*מושב[^,|]*/g,'').replace(/\s*\(כולל חלקים רגילים\)/g,'').replace(/^\d+\.\s+/,'').trim()}
+function cqClean(t){return String(t||'').replace(/\s*\+\s*מושב[^,|]*/g,'').replace(/\s*\(כולל חלקים רגילים\)/g,'').replace(/^\d+\.\s+/,'').replace(/קיט\s+קיט(?=\s|$)/g,'קיט').trim()}
 
 const CQ_T={strip:'פירוק לגורמים, ניקוי ושטיפת כל החלקים',shaft:'בדיקת יושר הציר וליטוש',shaftfill:'מילוי וחריטת הציר באזורי הבלאי',balance:'איזון דינמי לרוטור / מאיץ',housing:'שיפוץ בית מיסב',bush:'חריטות לפי הצורך (תותבים / טבעות)',weld:'שחזור חלקים בריתוך / התזה',ceramic:'ציפוי קרמי לחלקים שחוקים',rewind:'ליפוף מחדש של המנוע',impreg:'ייבוש סטטור כולל אימפרגנציה בלכה',sealhouse:'שיפוץ בית האטם',klinger:'ייצור והתקנת אטם קלינגרית',assembly:['הרכבת היחידה המושלמת','ביצוע בדיקות חשמליות ומכאניות','צביעה'],transport:'הובלה',pro:'שירותי איש מקצוע',laserAlign:'שיוור מנוע–משאבה בלייזר'};
 const CQ_SR='אספקה והחלפה של ';const CQ_G={bear:'מיסבים',mseal:'אטמים מכניים',oilseal:'מחזירי שמן',oring:'אורינגים'};
@@ -5584,6 +5603,7 @@ function tagLbl(t){t=String(t||'');return !/[\u05d0-\u05ea]/.test(t)?'מס׳ צ�
 function cqDate(j){const q=j.quote||{},D=x=>{const v=String(x||'').slice(0,10);return /^20\d\d-\d\d-\d\d$/.test(v)&&v<=today()?v:''},dn=dnList(j).map(x=>D(x.date)).filter(Boolean).sort().pop()||'';
   if(q.date)return {d:q.date,why:'נרשם ידנית'};if(D(q.sentAt))return {d:D(q.sentAt),why:'לפי יום השליחה'};if(dn)return {d:dn,why:'לפי תעודת המשלוח'};if(D(planD(j)))return {d:D(planD(j)),why:'לפי תאריך הביצוע'};return {d:today(),why:'היום'}}
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-cqdate]')||!S.draft||(t.value&&t.value<'2020'))return;const j=S.draft;j.quote=j.quote||{};if(t.value)j.quote.date=t.value;else delete j.quote.date;clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));setTimeout(()=>renderDrawer(true),0)});
+function cqPay(j){const c=custOf(j)||{},t=String((j.quote||{}).pay||c.terms||'').trim();return /^\+?\s*\d+$/.test(t)?'שוטף + '+t.replace(/\D/g,''):t}
 function cqDays(j){const n=Math.round(num((j.quote||{}).validDays));return n>0?n:30}
 function cqEnd(j){return (j.quote||{}).validity||addDays(cqDate(j).d,cqDays(j))}
 function sqEndHtml(j){const over=cqEnd(j)<today();return `<span class="note" id="sq_vn" ${over?'style="color:#b71c1c;font-weight:600"':''}>${over?'התוקף כבר נגמר ב-':'בתוקף עד '}${fmtD(cqEnd(j))}</span>`}
@@ -5615,7 +5635,7 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
     L.forEach(i=>{if(!isPrt(i)){work.push(isCab(i)?Object.assign(cqItem(j,i),{price:amt([i])||null}):cqItem(j,i));return}
       const k=K.get(i).k;if(k&&(form.has(k)||k==='rewind'))return;let t=cqClean(i.desc);if(multi&&ui!=null)t=t.replace(' ('+unitLabel(j,ui)+')','').trim();
       if(k.startsWith('x:')){const r=((us[ui||0].wo||{}).xp||[]).find(x=>'x:'+x.id===k)||{};if(r.t==='הובלה דחופה'){parts.push({t:'הובלה דחופה: '+r.d});return}if(r.nm){parts.push({t:'אספקה והרכבה של המנוע החדש'});return}if(r.t==='כבל'){parts.push({t:CQ_SR+cabTxt(r.d,i.qty)});return}if(r.t==='מנוע חשמלי'&&form.has('newMotor')){const n=L.find(x=>K.get(x).k==='newMotor'),w=work.find(x=>x.t===cqItem(j,n).t);if(w){w.t=CQ_SR+t+cqQ(i.qty);return}}}
-      parts.push({t:(k?CQ_SR:field?'אספקה והתקנה של ':'אספקת ')+t+cqQ(i.qty)})});
+      parts.push({t:(k?CQ_SR:field?'אספקה והתקנה של ':'אספקת ')+(k.startsWith('p:')?k.slice(2):t)+cqQ(i.qty)})});
     const ix=work.findIndex(x=>Array.isArray(x.t)),sp=ui==null?[]:spLines(us[ui].wo).map(t=>({t})),all=ix>=0?[...work.slice(0,ix),...parts,...sp,...work.slice(ix)]:[...work,...parts,...sp],out=[];
     all.forEach(x=>{const last=out[out.length-1];if(x.g&&last&&last.g===x.g){last.ds.push(String(x.d).trim());last.n++;return}out.push({g:x.g,t:x.t,ds:[String(x.d||'').trim()],n:1,price:x.price})});
     return out.flatMap(o=>Array.isArray(o.t)?o.t.map(x=>li(x)):[li(o.n>1?CQ_SR+CQ_G[o.g]+(o.ds.filter(Boolean).length?' '+o.ds.filter(Boolean).join(', '):''):o.t,o.price)])};
@@ -5623,7 +5643,7 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
     L.filter(i=>!isPrt(i)).forEach(i=>{const k=K.get(i).k,x=cqItem(j,i);W.push({k,t:x.t,v:amt([i]),part:K.get(i).form&&(!!WO_PARTKEYS[k]||/^[px]:/.test(k)||k==='newMotor'),q:0,own:!K.get(i).form&&num(i.qty)>1?num(i.qty):0})});
     L.filter(isPrt).forEach(i=>{const k=K.get(i).k,v=amt([i]),n=num(i.qty)||1;const xr=k.startsWith('x:')?((us[ui||0].wo||{}).xp||[]).find(x=>'x:'+x.id===k)||{}:{};let w=k?W.find(x=>x.k===k):null,t=cqClean(i.desc);if(multi&&ui!=null)t=t.replace(' ('+unitLabel(j,ui)+')','').trim();
       if(!w&&xr.t==='מנוע חשמלי'){w=W.find(x=>x.k==='newMotor');if(w)w.t=CQ_SR+t}
-      if(w){w.v+=v;w.q=k==='rewind'?0:n;return}Pt.push({k,t:xr.nm?'אספקה והרכבה של המנוע החדש':xr.t==='הובלה דחופה'?'הובלה דחופה: '+xr.d:xr.t==='כבל'?CQ_SR+cabTxt(xr.d,n):(k==='rewind'?'':k?CQ_SR:field?'אספקה והתקנה של ':'אספקת ')+t,v,q:n,part:true})});
+      if(w){w.v+=v;w.q=k==='rewind'?0:n;return}Pt.push({k,t:xr.nm?'אספקה והרכבה של המנוע החדש':xr.t==='הובלה דחופה'?'הובלה דחופה: '+xr.d:xr.t==='כבל'?CQ_SR+cabTxt(xr.d,n):(k==='rewind'?'':k?CQ_SR:field?'אספקה והתקנה של ':'אספקת ')+(k.startsWith('p:')?k.slice(2):t),v,q:n,part:true})});
     const ix=W.findIndex(x=>Array.isArray(x.t)),sp=ui==null?[]:spLines(us[ui].wo).map(t=>({k:'',t,v:null,q:0})),all=ix>=0?[...W.slice(0,ix),...Pt,...sp,...W.slice(ix)]:[...W,...Pt,...sp];
     return all.flatMap(o=>{if(Array.isArray(o.t))return o.t.map((x,n)=>li(x,n?null:o.v));let n=o.q||o.own;const cb=o.part&&String(o.t).includes('כבל חשמלי')&&String(o.t).match(/, (\d+(?:\.\d+)?) מטר$/);if(cb)n=n||num(cb[1]);const t=String(o.t).replace(/ \((?:כמות: )?(\d+)(?: יח׳)?\)$/,(m,d)=>{if(o.part){n=n||num(d);return ''}return m});return [li(t,o.v,{q:o.part?n||1:o.own||'',part:o.part&&o.k!=='rewind'})]})};
   const withCab=L=>{const o=L.filter(i=>!isCab(i)),c0=L.filter(isCab),ix=o.findIndex(i=>/assembly$/.test(P(i)));o.splice(ix>=0?ix:o.length,0,...c0);return o};
@@ -5664,7 +5684,7 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
   <table${det?' class="det"':''}>${det?'<thead><tr><th>תיאור</th><th>כמות</th><th>מחיר ליח׳</th><th>סה״כ לפני מע״מ</th></tr></thead>':''}<tbody>${R.join('')}</tbody></table>
   ${(()=>{const nt=unitsOf(j).map((U,n)=>{const t=String((U.wo||{}).notes||'').trim();return t&&multi?'פריט '+(n+1)+': '+t:t}).filter(Boolean).join('\n');return nt?`<div style="margin-top:10px"><b>הערות:</b><div style="white-space:pre-line">${esc(nt)}</div></div>`:''})()}
   <div class="tot"><table>${[...(T.disc?[['סה״כ לפני הנחה',T.gross],[T.dl,-T.disc]]:[]),...(T.free?[['פטור ממע״מ',T.free]]:[]),[T.disc||T.free?'חייב במע״מ':'סה״כ לפני מע״מ',T.base],['מע״מ '+T.p+'%',T.vat],['סה״כ',T.total]].map(([l,v],i,a)=>`<tr class="${i===a.length-1?'last':''}"><td>${l}</td><td><span>₪</span><bdi dir="ltr">${money2(v)}</bdi></td></tr>`).join('')}</table></div>
-  <div class="terms">${sup?'אחריות: 12 חודשים על הציוד החדש.<br>':'חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>אחריות: 6 חודשים על העבודה והחלקים שהוחלפו'+(us.some(nmRow)?', 12 חודשים על המנוע החדש':'')+'.<br>'}${String(q.lead||'').trim()?`זמן אספקה: ${esc(String(q.lead).trim())} ימי עבודה מקבלת הזמנה.<br>`:''}${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):cqDays(j)===1?'יום אחד':cqDays(j)+' יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
+  <div class="terms">${sup?'אחריות: 12 חודשים על הציוד החדש.<br>':'חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>אחריות: 6 חודשים על העבודה והחלקים שהוחלפו'+(us.some(nmRow)?', 12 חודשים על המנוע החדש':'')+'.<br>'}${String(q.lead||'').trim()?`זמן אספקה: ${esc(String(q.lead).trim())} ימי עבודה מקבלת הזמנה.<br>`:''}${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}${cqPay(j)?`תנאי תשלום: ${esc(cqPay(j))}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):cqDays(j)===1?'יום אחד':cqDays(j)+' יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
   <div class="sig"><div>אישור הלקוח – שם</div><div>חתימה וחותמת</div><div>תאריך</div></div>
   <div class="ft">${esc(c.company||'')}${c.phone?' · '+esc(c.phone):''}${c.email?' · '+esc(c.email):''}</div>${(photos||[]).length?`<div class="cqph">${cqPhotoPages(photos,j.no)}</div>`:''}</body></html>`}
 function quoteDoc(j,logo){
@@ -6882,7 +6902,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-bkne
 });
 
 
-{const st=document.createElement('style');st.textContent=".micbtn{display:inline-flex;align-items:center;justify-content:center;margin:4px 0 8px;border:1px solid #ccc;background:#fff;border-radius:20px;padding:4px 12px;font-size:18px;cursor:pointer}.micbtn.on{background:#771514;color:#fff;border-color:#771514;animation:micp 1s infinite}@keyframes micp{50%{opacity:.6}}.prevbox{border:1px solid #e3c9c8;background:#fbf4f4;border-radius:10px;padding:10px 12px;margin:0 0 14px}.prevbox h3{margin:0 0 6px;font-size:15px}.prevrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #eee}.prevrow:first-of-type{border-top:0}.prevbtns{margin-inline-start:auto;display:flex;gap:6px}.sqbar{margin:0 0 14px;background:var(--paper);border-radius:12px;padding:14px}.sqb{display:flex;flex-wrap:wrap;gap:8px}.sqf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.sqf .note{font-size:12px;margin:0}.sqf .sql{font-size:13px;color:var(--muted);font-weight:600}.sqf .field label.sqc{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:inherit;font-weight:400;cursor:pointer}@media(max-width:620px){.sqb .btn{flex:1 1 calc(50% - 4px)}.sqf{grid-template-columns:1fr 1fr}}.prevq{border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin:8px 0}";document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent=".micbtn{display:inline-flex;align-items:center;justify-content:center;margin:4px 0 8px;border:1px solid #ccc;background:#fff;border-radius:20px;padding:4px 12px;font-size:18px;cursor:pointer}.micbtn.on{background:#771514;color:#fff;border-color:#771514;animation:micp 1s infinite}@keyframes micp{50%{opacity:.6}}.prevbox{border:1px solid #e3c9c8;background:#fbf4f4;border-radius:10px;padding:10px 12px;margin:0 0 14px}.prevbox h3{margin:0 0 6px;font-size:15px}.prevrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #eee}.prevrow:first-of-type{border-top:0}.prevbtns{margin-inline-start:auto;display:flex;gap:6px}.sqbar{margin:0 0 14px;background:var(--paper);border-radius:12px;padding:14px}.sqb{display:flex;flex-wrap:wrap;gap:8px}.sqf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.sqf .note{font-size:12px;margin:0}.sqf .sql{font-size:13px;color:var(--muted);font-weight:600}.sqf .field label.sqc{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:inherit;font-weight:400;cursor:pointer}@media(max-width:620px){.sqb .btn{flex:1 1 calc(50% - 4px)}.sqf{grid-template-columns:1fr 1fr}}.prevq{border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin:8px 0}";document.head.appendChild(st)}
 /* ---------- voice dictation (🎤 next to long text fields) ---------- */
 const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
 function micDecorate(root){if(!SpeechRec)return;(root||document).querySelectorAll('#drawerHost textarea, .modal textarea').forEach(ta=>{
@@ -6963,6 +6983,7 @@ function quoteHistBtn(){const j=S.draft;if(!j||S.tab!=='quote'||S.me.role==='wor
   <div class="sqf"><div class="field"><label for="sq_d">תאריך ההצעה</label><input id="sq_d" type="date" data-cqdate value="${esc(cd.d)}"><span class="note" id="sq_dn">${esc(cd.why)}</span></div>
   <div class="field"><label for="sq_l">זמן אספקה (ימי עבודה)</label><input id="sq_l" data-f="quote.lead" inputmode="numeric" value="${esc((j.quote||{}).lead||'')}" placeholder="לא חובה"><span class="note">יופיע בהצעה רק אם ממולא</span></div>
   <div class="field"><label for="sq_v">תוקף (ימים)</label><input id="sq_v" data-f="quote.validDays" inputmode="numeric" value="${esc((j.quote||{}).validDays||'')}" placeholder="30">${sqEndHtml(j)}</div>
+  <div class="field"><label for="sq_p">תנאי תשלום</label><select id="sq_p" data-f="quote.pay">${(()=>{const cu=String((custOf(j)||{}).terms||'').trim(),v=(j.quote||{}).pay||'',L=[...new Set(['שוטף','שוטף + 30','שוטף + 45','שוטף + 60','שוטף + 75','שוטף + 90','מזומן',...(v?[v]:[])])];return `<option value="">${cu?'לפי הלקוח: '+esc(cqPay({customerId:j.customerId,customer:j.customer,quote:{}})):'לא מוגדר'}</option>`+L.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')})()}</select><span class="note">${cqPay(j)?'יופיע בהצעה':'בחר כאן, או רשום בכרטיס הלקוח'}</span></div>
   <div class="field"><span class="sql">מחירים בהצעה</span><label class="sqc"><input type="checkbox" data-cqdet ${cqDet(j)?'checked':''}>פירוט מחיר לכל שורה</label></div></div>`;const why=S.me.role!=='worker'?rpWhy(j):'';if(why){const x=document.createElement('p');x.className='lgtw';x.textContent=why;host.prepend(x)}const st=document.createElement('div');st.className='qmst';st.innerHTML=qmStat(j);host.prepend(st);host.prepend(el)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-sqopen]')){e.preventDefault();e.stopPropagation();openSimilarQuotes()}},true);
 
@@ -7203,6 +7224,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798330375"></script>
+<script type="module" src="fb.js?v=1798349920"></script>
 </body>
 </html>

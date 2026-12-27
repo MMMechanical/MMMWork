@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 08:54</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 08:56</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -4778,13 +4778,13 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(S.lsg&&
 
 /* ---------- link a task to an existing job: לפי מספר הצעה / חשבונית / הזמנה ---------- */
 const olNums=v=>String(v||'').split(/[^0-9A-Za-z]+/).filter(Boolean);
-function olFind(o){const t=String(o.title||''),qn=(o.qn||[]).concat(/הצע/.test(t)?t.match(/\b1\d{4}\b/g)||[]:[]),inn=o.inn||[],out=[];
+function olFind(o){const t=String(o.title||''),qn=[...new Set((o.qn||[]).concat(/הצע/.test(t)?t.match(/\b1\d{4}\b/g)||[]:[]))],inn=o.inn||[],out=[];
   for(const j of S.jobs){const q=olNums((j.quote||{}).extNo),why=qn.find(n=>q.includes(n))?'הצעה '+qn.filter(n=>q.includes(n)).join(', '):inn.some(n=>olNums(j.invoiceNo).includes(n))?'חשבונית '+j.invoiceNo:o.po&&olNums(j.custRef||(j.quote||{}).po).map(x=>x.toUpperCase()).includes(o.po)?'הזמנה '+o.po:'';if(why)out.push({j,why})}
   return out.sort((a,b)=>num(b.j.no)-num(a.j.no))}
 const olName=j=>[j.customer,j.site,jobHead(j)].filter(Boolean).join(' | ');
 function olHint(o){if(o.jobId)return '';const L=olFind(o),id=esc(o.id),nums=[(o.qn||[]).length?'הצעה '+o.qn.join(', '):'',o.po?'הזמנה '+o.po:''].filter(Boolean).join(' | ');
   if(!L.length)return `<p class="note">${nums?'במייל: '+esc(nums)+'. לא נמצאה עבודה עם המספר הזה. ':''}<button class="linkbtn" data-olopen="${id}">קשר לעבודה קיימת</button></p>`;
-  return `<p style="margin:6px 0 0"><b>כבר בתוכנה:</b> ${L.slice(0,3).map(x=>`<button class="btn small" data-olpick="${id}|${esc(x.j.id)}">קשר לעבודה ${esc(x.j.no)}</button> <span class="note">${esc(olName(x.j))} (${esc(x.why)})</span>`).join('<br>')}${L.length>3?` <button class="linkbtn" data-olopen="${id}">עוד ${L.length-3}</button>`:''}</p>`}
+  return `<p style="margin:6px 0 0"><b>כבר בתוכנה:</b> ${L.slice(0,3).map(x=>`<button class="btn small" data-olpick="${id}|${esc(x.j.id)}">קשר לעבודה ${esc(x.j.no)}</button> <button class="btn small" data-open="${esc(x.j.id)}" data-opentab="${otCat(o)==='order'?'order':'details'}">פתח את עבודה ${esc(x.j.no)}</button> <span class="note">${esc(olName(x.j))} (${esc(x.why)})</span>`).join('<br>')}${L.length>3?` <button class="linkbtn" data-olopen="${id}">עוד ${L.length-3}</button>`:''}</p>`}
 function olJobBox(j){if(!otCan()||!['details','order','quote','bill'].includes(S.tab))return '';const L=(S.ots||[]).filter(o=>o.jobId===j.id);if(!L.length)return '';
   return `<div class="olbox" style="border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:12px"><b>מיילים ומשימות של העבודה</b>${L.map(o=>`<div class="note">${esc(o.title||'')} | ${esc(OT_ST[o.status]||'')}${otMail(o)?' | '+otMail(o):''}</div>`).join('')}</div>`}
 function olPicker(id){const o=(S.ots||[]).find(x=>x.id===id);if(!o)return;S.ot=null;
@@ -4802,7 +4802,7 @@ const olHasOrd=j=>(j.docs||[]).some(f=>f.cat==='order');
 function olAdd(j,F,cat){j.docs=j.docs||[];let n=0;for(const f of F){if(j.docs.some(d=>d.cat===cat&&d.name===f.name&&num(d.size)===num(f.size)))continue;j.docs.push({id:f.id,name:f.name,type:f.type,size:f.size,t:new Date().toISOString(),by:who(),cat});n++}return n}
 /* the customer's order is in a mail that belongs to this job (linked, or the same order number): one press brings the file */
 function olOrdMail(j){if(!otCan()||olHasOrd(j))return '';const have=olNums([j.custRef,(j.quote||{}).po].join(' ')).map(x=>x.toUpperCase());
-  const L=(S.ots||[]).filter(o=>otMail(o)&&o.po&&(o.jobId===j.id||!o.jobId)&&(have.includes(String(o.po).toUpperCase())||(o.jobId===j.id&&!have.length)));
+  const L=(S.ots||[]).filter(o=>otMail(o)&&(o.jobId===j.id||!o.jobId)&&((o.po&&have.includes(String(o.po).toUpperCase()))||(otCat(o)==='order'&&(!o.po||!have.length)&&(o.jobId===j.id||olFind(o).some(m=>m.j.id===j.id)))));
   return L.slice(0,3).map(o=>(o.files||[]).length?`<p><button class="btn small primary" data-olord="${esc(o.id)}|${esc(j.id)}">הבא את ההזמנה מהמייל</button> <span class="note">${esc(o.files.join(', '))} | ${otMail(o)}</span></p>`:`<p class="note">ההזמנה הגיעה במייל בלי קובץ מצורף. ${otMail(o)}</p>`).join('')}
 async function olOrd(b,id,jid){b.disabled=true;b.textContent='מביא מהמייל…';let F;try{F=(await omCall('files',{taskId:id})).files||[]}catch(e){F=null}
   const o0=(S.ots||[]).find(x=>x.id===id),j0=S.jobs.find(x=>x.id===jid);if(!F||!F.length||!o0||!j0){toast(F?'לא נמצא קובץ במייל':'לא הצלחתי להביא את הקובץ מהמייל. אפשר לצרף אותו ידנית');b.disabled=false;b.textContent='הבא את ההזמנה מהמייל';return}
@@ -7264,6 +7264,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798354494"></script>
+<script type="module" src="fb.js?v=1798354578"></script>
 </body>
 </html>

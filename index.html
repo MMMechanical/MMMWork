@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 08:47</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 08:54</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2710,7 +2710,7 @@ function tabBody(j){
     return `<div class="closebox"><h3 style="margin-top:0">הזמנת לקוח</h3>
       <div class="clrow ${cc.order?'ok':''}"><span>${cc.order?'✓':'✗'} הזמנה</span>${String(j.custRef||'').trim()?`<span class="note">מספר הזמנה: <b>${esc(j.custRef)}</b></span>`:`<input id="cl_po" placeholder="מספר הזמנה מהלקוח" aria-label="מספר הזמנה"><button class="btn small" data-act="setOrder">שמור</button>`}</div>
       <div class="grid" style="margin-top:8px">${fld('מספר הזמנה','custRef')}${fld('תאריך הזמנה','orderDate',{type:'date'})}</div>
-      <div style="margin-top:10px">${files.map(f=>`<span style="display:inline-flex;align-items:center;gap:6px;margin:0 0 6px 10px"><a class="doclink" href="${esc(fileUrl(f.id))}" target="_blank" rel="noopener">${/^image\//.test(f.type||'')||/\.(jpe?g|png|webp|heic)$/i.test(f.name||'')?'🖼️':'📄'} ${esc(f.name)}</a>${canUpload()?`<button class="btn small" data-docrm="${esc(f.id)}" aria-label="מחק ${esc(f.name)}" title="מחק קובץ" style="color:var(--red,#b42318);min-height:30px;padding:2px 10px">✕ מחק</button>`:''}</span>`).join('')||'<span class="note">לא צורף קובץ הזמנה</span>'}
+      <div style="margin-top:10px">${files.map(f=>`<span style="display:inline-flex;align-items:center;gap:6px;margin:0 0 6px 10px"><a class="doclink" href="${esc(fileUrl(f.id))}" target="_blank" rel="noopener">${/^image\//.test(f.type||'')||/\.(jpe?g|png|webp|heic)$/i.test(f.name||'')?'🖼️':'📄'} ${esc(f.name)}</a>${canUpload()?`<button class="btn small" data-docrm="${esc(f.id)}" aria-label="מחק ${esc(f.name)}" title="מחק קובץ" style="color:var(--red,#b42318);min-height:30px;padding:2px 10px">✕ מחק</button>`:''}</span>`).join('')||'<span class="note">לא צורף קובץ הזמנה</span>'}${olOrdMail(j)}
       ${canUpload()?`<span class="upbtns">${camBtn('data-upcat="order"')}<label class="btn small filebtn">+ צרף הזמנה (תמונה / PDF)<input type="file" data-upcat="order" multiple accept="image/*,application/pdf,.pdf,.heic,.heif"></label></span>`:''}</div>
       ${j.stage==='quote_sent'?'<p style="margin-top:12px"><button class="btn primary" data-act="custApproved">התקבלה הזמנה, המשך</button></p>':''}</div>`}
   if(S.tab==='details')return raw('details')+sub('log');
@@ -4796,11 +4796,23 @@ function olConfirm(id,jid){const o=(S.ots||[]).find(x=>x.id===id),j=S.jobs.find(
   $('#modalHost').innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="olh"><div class="box"><h2 id="olh">קישור לעבודה ${esc(j.no)}</h2><p><b>${esc(olName(j))}</b><br><span class="note">${esc([(j.quote||{}).extNo?'הצעה '+j.quote.extNo:'',(ST[j.stage]||{}).label].filter(Boolean).join(' | '))}</span></p>
   ${have?`<p class="note">בעבודה כבר רשומה הזמנת לקוח: <b>${esc(have)}</b>${same?' (אותה הזמנה)':o.po?`. במייל מופיעה הזמנה אחרת: <b>${esc(o.po)}</b>`:''}</p>`:''}
   <div class="field"><label for="olPo">מספר הזמנת לקוח לרישום בעבודה${have?' (ריק = לא לשנות)':' (ריק = לא לרשום)'}</label><input id="olPo" dir="ltr" autocomplete="off" value="${have?'':esc(o.po||'')}"></div>
-  ${F.length?`<p><label><input type="checkbox" id="olF" ${same?'':'checked'}> לצרף לעבודה את הקבצים מהמייל: ${esc(F.join(', '))}</label></p>`:''}
+  ${F.length?`<p><label><input type="checkbox" id="olF" ${same&&olHasOrd(j)?'':'checked'}> לצרף לעבודה את הקבצים מהמייל: ${esc(F.join(', '))}</label>${same?`<br><span class="note">${olHasOrd(j)?'בעבודה כבר יש קובץ הזמנה.':'בעבודה עוד אין קובץ הזמנה.'}</span>`:''}</p>`:''}
   <p id="olM" role="status"></p><div class="foot"><button class="btn primary" data-olgo="${esc(o.id)}|${esc(j.id)}">קשר</button><button class="btn" data-close>ביטול</button></div></div></div>`}
+const olHasOrd=j=>(j.docs||[]).some(f=>f.cat==='order');
+function olAdd(j,F,cat){j.docs=j.docs||[];let n=0;for(const f of F){if(j.docs.some(d=>d.cat===cat&&d.name===f.name&&num(d.size)===num(f.size)))continue;j.docs.push({id:f.id,name:f.name,type:f.type,size:f.size,t:new Date().toISOString(),by:who(),cat});n++}return n}
+/* the customer's order is in a mail that belongs to this job (linked, or the same order number): one press brings the file */
+function olOrdMail(j){if(!otCan()||olHasOrd(j))return '';const have=olNums([j.custRef,(j.quote||{}).po].join(' ')).map(x=>x.toUpperCase());
+  const L=(S.ots||[]).filter(o=>otMail(o)&&o.po&&(o.jobId===j.id||!o.jobId)&&(have.includes(String(o.po).toUpperCase())||(o.jobId===j.id&&!have.length)));
+  return L.slice(0,3).map(o=>(o.files||[]).length?`<p><button class="btn small primary" data-olord="${esc(o.id)}|${esc(j.id)}">הבא את ההזמנה מהמייל</button> <span class="note">${esc(o.files.join(', '))} | ${otMail(o)}</span></p>`:`<p class="note">ההזמנה הגיעה במייל בלי קובץ מצורף. ${otMail(o)}</p>`).join('')}
+async function olOrd(b,id,jid){b.disabled=true;b.textContent='מביא מהמייל…';let F;try{F=(await omCall('files',{taskId:id})).files||[]}catch(e){F=null}
+  const o0=(S.ots||[]).find(x=>x.id===id),j0=S.jobs.find(x=>x.id===jid);if(!F||!F.length||!o0||!j0){toast(F?'לא נמצא קובץ במייל':'לא הצלחתי להביא את הקובץ מהמייל. אפשר לצרף אותו ידנית');b.disabled=false;b.textContent='הבא את ההזמנה מהמייל';return}
+  withJob(jid,j=>{const n=olAdd(j,F,'order');addHist(j,'צורפה הזמנת לקוח מהמייל, '+n+' קבצים')});
+  if(!o0.jobId){const o=clone(o0);o.jobId=jid;if(o.status==='sug'){o.status='open';o.owner=o.owner||S.me.name||''}o.log=[otNew('קושרה לעבודה '+j0.no),...(o.log||[])];await otSave(o)}
+  if(S.draft&&S.draft.id===jid)renderDrawer(true);toast('ההזמנה צורפה לעבודה')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-olord]');if(t){const p=t.dataset.olord.split('|');olOrd(t,p[0],p[1])}});
 async function olGo(b,id,jid){const o0=(S.ots||[]).find(x=>x.id===id),j0=S.jobs.find(x=>x.id===jid);if(!o0||!j0)return;const po=$('#olPo').value.trim(),fl=$('#olF');let F=[],miss=false;b.disabled=true;
   if(fl&&fl.checked){$('#olM').textContent='מעביר את הקבצים מהמייל…';try{F=(await omCall('files',{taskId:id})).files||[]}catch(e){miss=true}}
-  let next=false;withJob(jid,j=>{if(F.length){j.docs=j.docs||[];F.forEach(f=>j.docs.push({id:f.id,name:f.name,type:f.type,size:f.size,t:new Date().toISOString(),by:who(),cat:po||o0.po?'order':'other'}))}
+  let next=false;withJob(jid,j=>{if(F.length){olAdd(j,F,po||o0.po?'order':'other')}
     if(po){const old=String(j.custRef||'').trim();j.hasOrder=true;j.custRef=old&&!olNums(old).includes(po)?old+', '+po:old||po;addHist(j,'נרשמה הזמנת לקוח '+po+' מהמייל')}
     addHist(j,'קושר מייל: '+(o0.title||'')+(F.length?' | צורפו '+F.length+' קבצים':''));next=!!po&&j.stage==='quote_sent'});
   const o=clone((S.ots||[]).find(x=>x.id===id));o.jobId=jid;if(o.status==='sug'){o.status='open';o.owner=o.owner||S.me.name||''}o.log=o.log||[];o.log.unshift(otNew('קושרה לעבודה '+j0.no+(po?', נרשמה הזמנה '+po:'')));await otSave(o);
@@ -7252,6 +7264,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798354072"></script>
+<script type="module" src="fb.js?v=1798354494"></script>
 </body>
 </html>

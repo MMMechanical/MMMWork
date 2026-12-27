@@ -747,7 +747,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 10:34</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 10:36</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1353,11 +1353,11 @@ async function connect(){
     const ni=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(same(byId(ni),byId(S.inv||[])))return;S.inv=ni;renderMain();
   },fail);
   db.collection('leads').onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(same(byId(na),byId(S.leads||[])))return;S.leads=na;renderHeader();if(!$('#modalHost .box'))renderMain()},()=>{});
-  db.collection('officeTasks').onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(same(byId(na),byId(S.ots||[])))return;S.ots=na;renderHeader();if(!$('#modalHost .box'))renderMain()},()=>{});
+  db.collection('officeTasks').onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id})).filter(o=>!((o.status||'open')==='sug'&&/^mail-/.test(o.id)&&isRcpt(o.title)));if(same(byId(na),byId(S.ots||[])))return;S.ots=na;renderHeader();if(!$('#modalHost .box'))renderMain()},()=>{});
   if(lgCan())[['supInvoices','sinv'],['custDocs','cdoc'],['payments','pays'],['custDebt','cdebt']].forEach(([c,k],i)=>db.collection(c).onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));S._lgN=(S._lgN||0)|(1<<i);S._lgReady=(S._lgN&7)===7;if(same(byId(na),byId(S[k]||[]))&&!S._lgReady)return;S[k]=na;lgPopup();renderHeader();if(!$('#modalHost .box')&&['led','mine','otask'].includes(S.view)&&!(document.activeElement&&document.activeElement.closest('#main')&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)))renderMain()},()=>{}));
   db.collection('mailRuns').onSnapshot(snap=>{S.mruns=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));omRender()},()=>{});
   db.collection('mailState').onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==='status');S.mstate=d?clone(d.data()):null;const bl=snap.docs.find(x=>x.id==='bill');S.mbill=bl?clone(bl.data()):null;omRender();if(S.view==='led'&&S.lgTab==='auto'&&!$('#modalHost .box')&&!(document.activeElement&&document.activeElement.id==='lga_b'))renderMain()},()=>{});
-  if(otCan())db.collection('mailList').onSnapshot(snap=>{S.mlist=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(S.otTab==='mail')omRender()},()=>{});
+  if(otCan())db.collection('mailList').onSnapshot(snap=>{S.mlist=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));qmPaint();qFixAll();if(S.otTab==='mail')omRender()},()=>{});
   if(lgCan())db.collection('quoteMail').onSnapshot(snap=>{S.qmail=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));qmPaint();qFixAll();if(['mine','list','board'].includes(S.view)&&!S.draft&&!$('#modalHost .box')&&!$('#qmbox')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)))renderMain()},()=>{});
   if(ixCan())db.collection('importMail').onSnapshot(snap=>{S.impm=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));renderHeader();if(['imp','mine'].includes(S.view)&&!$('#modalHost .box')&&!(document.activeElement&&document.activeElement.id==='ixq'))renderMain()},()=>{});
   db.collection('mailSkip').onSnapshot(snap=>{S.mskip=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}))},()=>{});
@@ -5615,7 +5615,10 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   else if(d.cqall!=null){const L=(S.draft.docs||[]).filter(isImgF).map(f=>f.id);cqSet(L.every(x=>cur.includes(x))?[]:L)}else cqClose()},true);
 document.addEventListener('change',async e=>{const t=e.target;if(!t.matches||!t.matches('[data-cqup]')||!S.draft)return;e.stopPropagation();const id=S.draft.id,had=new Set((S.draft.docs||[]).map(f=>f.id)),F=[...t.files];if(!F.length)return;flushSave();await attachFiles(F,'equip',id);if(!S.draft||S.draft.id!==id||!$('#cqpk'))return;const nw=(S.draft.docs||[]).filter(f=>!had.has(f.id)&&isImgF(f)).map(f=>f.id);cqSet([...new Set([...cqSel(S.draft),...nw])])},true);
 /* ---------- the quote by mail, from the app: the server sends it (functions/quotes.js) and writes what came back to quoteMail ---------- */
-function qmOf(j){return j?(S.qmail||[]).filter(q=>q.job===j.id).sort((a,b)=>String(b.sentAt).localeCompare(String(a.sentAt))):[]}
+// delivery and read receipts of our quotes: not a bounce and not a task for the office
+const isRcpt=t=>/^(delivered|read|נמסר[הו]?|נקרא[הו]?)\s*:.*הצעת מחיר/i.test(String(t||'').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim());
+const qReal=q=>q.bounceAt&&(S.mlist||[]).some(m=>m.at===q.bounceAt&&isRcpt(m.title))?Object.assign({},q,{bounceAt:'',dlvAt:q.dlvAt||q.bounceAt}):q;
+function qmOf(j){return j?(S.qmail||[]).filter(q=>q.job===j.id).map(qReal).sort((a,b)=>String(b.sentAt).localeCompare(String(a.sentAt))):[]}
 function qmSt(q){return q.status==='error'?['לא נשלח','late']:q.bounceAt?['המייל חזר, לא נמסר','late']:q.ackAt?['הלקוח אישר קבלה','ok']:q.replyAt?['הלקוח ענה במייל','ok']:q.readAt?['נקרא','ok']:q.dlvAt?['נמסר','ok']:q.status==='check'?['לבדוק בדואר היוצא','late']:q.status==='sending'?['בשליחה','high']:['נשלח, אין עדיין אישור','high']}
 function qmPill(j){const q=j.stage==='quote_sent'?qmOf(j)[0]:null;if(!q)return '';const t=qmSt(q);return ` <span class="pill ${t[1]}">✉ ${t[0]}</span>`}
 function qmStat(j){const W=(j.quote||{}).wa||[];return qmStatM(j)+(W.length?`<b>הצעות בוואטסאפ</b>${W.slice(0,5).map(w=>`<div class="qmr">${fmtDT(w.t)} אל ${esc(w.n)} <bdi dir="ltr">${esc(w.p)}</bdi>${w.by?' | '+esc(w.by):''} | <a class="doclink" href="${esc(w.url)}" target="_blank" rel="noopener">הקובץ</a></div>`).join('')}`:'')}
@@ -5631,8 +5634,8 @@ function qmAdv(){const j=S.draft;if(j.stage==='quote_prep'){doAct('markSent');re
 // the same for quotes that were already sent and stayed behind
 function qFix(id){if(!['manager','office'].includes(S.me.role)||(S.draft&&S.draft.id===id))return;const j0=S.jobs.find(x=>x.id===id);if(!j0||quotedOk(j0)||['closed','rejected'].includes(j0.stage))return;const own=qmOwn();
   const t=[...qmOf(j0).filter(q=>['sent','check'].includes(q.status)&&!q.bounceAt&&(q.to||[]).some(e=>!own.has(String(e).toLowerCase()))).map(q=>q.sentAt),...((j0.quote||{}).wa||[]).map(w=>w.t)].sort().pop();if(!t)return;
-  const j=clone(j0),last=String(((j.stageLog||[]).slice(-1)[0]||{}).t||'');j.quote=j.quote||{};
-  if((qEarly(j)||(j.stage==='quote_prep'&&!closeChecks(j).order))){if(t<last)return;j.stage='quote_sent';(j.stageLog=j.stageLog||[]).push({stage:'quote_sent',t:new Date().toISOString(),by:who()});addHist(j,'הצעת מחיר נשלחה ללקוח ב-'+fmtDT(t)+'. העבודה עברה ל"ממתין להזמנת לקוח"')}
+  const j=clone(j0);j.quote=j.quote||{};
+  if((qEarly(j)||(j.stage==='quote_prep'&&!closeChecks(j).order))){if((j.stageLog||[]).some(l=>['quote_sent','approval','in_work'].includes(l.stage)))return;j.stage='quote_sent';(j.stageLog=j.stageLog||[]).push({stage:'quote_sent',t:new Date().toISOString(),by:who()});addHist(j,'הצעת מחיר נשלחה ללקוח ב-'+fmtDT(t)+'. העבודה עברה ל"ממתין להזמנת לקוח"')}
   j.quote.sentAt=locISO(new Date(t));saveJob(j)}
 let qFixT=0;function qFixAll(){clearTimeout(qFixT);qFixT=setTimeout(()=>{if(S.draft||$('#modalHost .box')||$('#qmbox'))return;const ids=new Set([...(S.qmail||[]).map(q=>q.job),...S.jobs.filter(j=>((j.quote||{}).wa||[]).length).map(j=>j.id)]);ids.forEach(qFix)},4000+Math.random()*8000)}
 const qmWaOk=p=>/^9725\d{8}$/.test(waPhone(p));
@@ -7316,6 +7319,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798360470"></script>
+<script type="module" src="fb.js?v=1798360609"></script>
 </body>
 </html>

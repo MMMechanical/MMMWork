@@ -266,7 +266,9 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
         if (!same) { if (kind !== 'bounce' || q.bounceAt || new Date(at) - t0 > 5 * 864e5) continue; const b = await graph(tok, `${GRAPH}/me/messages/${encodeURIComponent(m.id)}?$select=body,subject`); const x = String(b.body?.content || '').toLowerCase(); if (!q.to.some(a => x.includes(a.toLowerCase())) || !x.includes(q.no)) continue; }
         // two sendings with one subject: a receipt belongs to the latest one before it
         if (L.some(o => o.id !== d.id && o.data().subject === q.subject && new Date(o.data().sentAt).getTime() > t0 && new Date(o.data().sentAt) <= new Date(at))) continue;
-        if (kind === 'delivered' || kind === 'read') rc.add(m.id); const f = { delivered: 'dlvAt', read: 'readAt', bounce: 'bounceAt', reply: 'replyAt' }[kind]; if (!f || q[f] || up[f]) continue;
+        if (kind === 'delivered' || kind === 'read') rc.add(m.id);
+        if ((kind === 'delivered' || kind === 'read') && q.bounceAt === at) q.bounceAt = up.bounceAt = ''; // a receipt that an older version took for a bounce
+        const f = { delivered: 'dlvAt', read: 'readAt', bounce: 'bounceAt', reply: 'replyAt' }[kind]; if (!f || q[f] || up[f]) continue;
         up[f] = at; if (kind === 'reply') up.url = String(m.webLink || '').slice(0, 900);
       }
       if (Object.keys(up).length) await d.ref.update(up);

@@ -4,10 +4,10 @@ const MAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[A-Za-z]{2,}$/;
 const URL0 = process.env.ACK_URL || 'https://europe-west1-mmmechanical-722f8.cloudfunctions.net/quoteAck';
 function kind(subject, from) {
   const s = String(subject || '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim();
-  if (/^(not read|לא נקרא)\s*:/i.test(s)) return 'other';
+  if (/^(not read|לא נקרא[הו]?)\s*:/i.test(s)) return 'other';
   if (/^(undeliver|delivery status notification|mail delivery failed|returned mail|failure notice|לא ניתן למסירה|delivery (has )?failed|message undeliverable)/i.test(s) && !/\(delay\)/i.test(s)) return 'bounce';
-  if (/^(delivered|relayed|נמסר|הועבר בהצלחה)\s*:/i.test(s)) return 'delivered';
-  if (/^(read|נקרא)\s*:/i.test(s)) return 'read';
+  if (/^(delivered|relayed|נמסר[הו]?|הועבר[הו]? בהצלחה)\s*:/i.test(s)) return 'delivered';
+  if (/^(read|נקרא[הו]?)\s*:/i.test(s)) return 'read';
   if (/^(postmaster|mailer-daemon|microsoftexchange)/i.test(from || '')) return /delay/i.test(s) ? 'other' : 'bounce';
   if (/^(automatic reply|auto(matic)?[ -]?reply|out of office|מענה אוטומטי|תשובה אוטומטית|תגובה אוטומטית|מחוץ למשרד)/i.test(s)) return 'other';
   return 'reply';

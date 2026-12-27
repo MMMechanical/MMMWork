@@ -4,8 +4,8 @@ const PDF = Buffer.from('%PDF-1.4 test').toString('base64'), job = { no: '1395',
 const go = async (send = true) => { const w = world(); await w.connect(send); await w.db.doc('jobs/job1').set(job); await w.db.doc('settings/app').set({}); return w; };
 const S = (w, o) => w.m.quoteSend({ taskId: 'job1', to: ['c@cust.co.il'], subject: 'הצעת מחיר 1395 | מ.מ.מ', text: 'שלום <b>\nמצורף', pdf: PDF, pdfName: 'הצעת-מחיר-1395.pdf', by: 'מעיין', ...o });
 test('what a returning mail means', () => {
-  const T = { 'Delivered: X': 'delivered', 'נמסר: X': 'delivered', 'Read: X': 'read', '\u200fנקרא: X': 'read', 'Not read: X': 'other', 'לא נקרא: X': 'other', 'Undeliverable: X': 'bounce', 'Delivery Status Notification (Failure)': 'bounce', 'Automatic reply: X': 'other', 'RE: X': 'reply', 'השב: X': 'reply' };
-  for (const [s, k] of Object.entries(T)) assert.equal(Q.kind(s, 'c@cust.co.il'), k, s); assert.equal(Q.kind('Delivery Status Notification (Delay)', 'mailer-daemon@x.com'), 'other');
+  const T = { 'Delivered: X': 'delivered', 'נמסר: X': 'delivered', '\u200f\u200fנמסרה: X': 'delivered', 'נקראה: X': 'read', 'לא נקראה: X': 'other', 'Read: X': 'read', '\u200fנקרא: X': 'read', 'Not read: X': 'other', 'לא נקרא: X': 'other', 'Undeliverable: X': 'bounce', 'Delivery Status Notification (Failure)': 'bounce', 'Automatic reply: X': 'other', 'RE: X': 'reply', 'השב: X': 'reply' };
+  for (const [s, k] of Object.entries(T)) assert.equal(Q.kind(s, 'c@cust.co.il'), k, s); assert.equal(Q.kind('\u200fנמסרה: X', 'postmaster@x.com'), 'delivered'); assert.equal(Q.kind('Delivery Status Notification (Delay)', 'mailer-daemon@x.com'), 'other');
 });
 test('sending: file, receipts, link; bad input is refused; nothing without permission', async () => {
   const w = await go(); w.t = new Date('2026-12-26T09:00:00Z'); const r = await S(w); assert.match(r.id, /^[a-f0-9]{32}$/);
@@ -21,6 +21,11 @@ test('receipts, reply and bounce reach the quote; receipts are not office tasks'
   let q = w.get('quoteMail/' + r.id); assert.equal(q.conv, 'C'); assert.equal(q.dlvAt, at('01')); assert.equal(q.readAt, at('05')); assert.equal(q.replyAt, ''); assert.deepEqual(w.tasks().map(t => t.title), ['משהו אחר']);
   w.inbox.push(H('p', { subject: 'RE: ' + sub, conversationId: 'C', receivedDateTime: at('20') })); w.t = new Date(at('30')); await w.m.run(); q = w.get('quoteMail/' + r.id); assert.equal(q.replyAt, at('20')); assert.equal(q.bounceAt, ''); assert.equal(w.tasks().length, 2);
   const r2 = await S(w, { subject: 'הצעה 2', to: ['bad@cust.co.il'] }); w.inbox.push(H('b', { subject: 'Undeliverable mail', from: { emailAddress: { address: 'postmaster@outlook.com' } }, receivedDateTime: at('40'), body: { content: 'failed for BAD@cust.co.il, הצעת מחיר 1395' } })); w.t = new Date(at('45')); await w.m.run(); assert.equal(w.get('quoteMail/' + r2.id).bounceAt, at('40')); assert.equal(w.get('quoteMail/' + r.id).bounceAt, '');
+});
+test('a receipt that was taken for a bounce is corrected', async () => {
+  const w = await go(); w.t = new Date('2026-12-26T09:00:00Z'); const r = await S(w), at = '2026-12-26T09:01:00Z', k = 'quoteMail/' + r.id; await w.db.doc(k).update({ bounceAt: at });
+  w.inbox = [H('d', { subject: '\u200fנמסרה: הצעת מחיר 1395 | מ.מ.מ', from: { emailAddress: { address: 'postmaster@cust.co.il' } }, receivedDateTime: at })]; w.t = new Date('2026-12-26T09:15:00Z'); await w.m.run();
+  assert.equal(w.get(k).bounceAt, ''); assert.equal(w.get(k).dlvAt, at); assert.equal(w.tasks().length, 0);
 });
 test('the confirmation page: opening does nothing, the button records once', async () => {
   const w = await go(), r = await S(w); let p = await w.m.quoteAck({ method: 'GET', token: r.id }); assert.equal(p.status, 200); assert.match(p.html, /<form method="post">/); assert.equal(w.get('quoteMail/' + r.id).ackAt, '');

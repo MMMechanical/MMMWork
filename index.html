@@ -321,6 +321,7 @@ h3:first-child{margin-top:0}
 .doclink{display:block;font-size:13px;color:var(--blue);margin-top:2px}
 input[readonly]{opacity:.75}
 .repl{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.jobuy{background:var(--amber-soft);border-radius:14px;padding:10px 14px;margin:0 0 14px}.jbr{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:8px}.jbr>div:first-child{flex:1 1 260px;min-width:0}.jbr .sendbtns{margin:0}
 .rcard{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
 .rcard.warn{background:var(--amber-soft);border-color:transparent}
 .rcard ul{margin:8px 0 12px;padding-inline-start:18px;font-size:15px}
@@ -750,7 +751,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 19:57</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 20:02</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2811,7 +2812,7 @@ function renderDrawer(keepScroll){if(S.tab==='repair')S.tab='inspect';
       </div></div>
       <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${S.tab===k}" data-tab="${k}">${l}</button>`).join('')}</div>
     </div>
-    <div class="dbody">${olJobBox(j)}${tabBody(j)}</div>
+    <div class="dbody">${jobOrderBox(j)}${olJobBox(j)}${tabBody(j)}</div>
     ${S.me.role==='worker'&&ST[j.stage].role?`<div class="wbar">${actionsFor(j)}${bigCam(j)}</div>`:''}
   </aside>`;
   const host=$('#drawerHost');if(keepScroll&&host._lastH===_dh&&host.firstChild)return;
@@ -3745,7 +3746,12 @@ function jobDoneFor(j){return !!j&&(!!j.delivered||dnList(j).length>0||!!String(
 function purchStale(p){if(!p||p.bcId||purchInvoiced(p)||!p.jobId||!['requested','quoted'].includes(p.status))return false;const j=S.jobs.find(x=>x.id===p.jobId);return jobDoneFor(j)}
 function jobOkToBuy(j){return !!j&&(closeChecks(j).order||['approval','in_work','ready','supply','field'].includes(j.stage))}
 function purchPending(p){if(!p||p.bcId||!p.jobId||!['requested','quoted'].includes(p.status)||purchStale(p))return false;const j=S.jobs.find(x=>x.id===p.jobId);return !!j&&!jobOkToBuy(j)}
-function jobApprovedFor(p){if(!p.jobId)return false;const j=S.jobs.find(x=>x.id===p.jobId);return !!j&&['approval','in_work'].includes(j.stage)}
+function jobApprovedFor(p){if(!p.jobId)return false;const j=S.jobs.find(x=>x.id===p.jobId);return !!j&&!jobDoneFor(j)&&(['approval','in_work','supply'].includes(j.stage)||(j.stage==='field'&&!inspVisit(j))||closeChecks(j).order)}
+// inside the job itself: what still has to be ordered now that the customer approved, one line for each supplier
+function jobOrderBox(j){if(!['manager','office'].includes(S.me.role)||!showMoney()||!jobApprovedFor({jobId:j.id}))return '';const G=replGroups(),mine=k=>G[k].filter(p=>p.jobId===j.id),K=Object.keys(G).filter(k=>mine(k).length).sort((a,b)=>(a===''?1:0)-(b===''?1:0));if(!K.length)return '';
+  const it=L=>L.map(p=>`<button class="linkbtn" data-popen="${esc(p.id)}"><bdi>${esc(p.item)}</bdi></button> × ${esc(p.qty)}`).join(', ');
+  return `<div class="jobuy"><b>הלקוח אישר. צריך להזמין מהספקים:</b>${K.map(k=>{const L=mine(k),n=G[k].length-L.length;if(!k)return `<div class="jbr"><div><b>חסר ספק או מחיר:</b> ${it(L)}<div class="note">לחץ על הפריט והוסף ספק ומחיר. אז אפשר יהיה להזמין.</div></div></div>`;
+    const si=supInfo(k),ok=si&&si.regular&&waPhone(si.phone);return `<div class="jbr"><div><b>${esc(k)}</b> (${money(L.reduce((a,p)=>a+(pUnit(p)||0)*num(p.qty),0))}): ${it(L)}${n?`<div class="note">ההזמנה תכלול גם ${n===1?'פריט אחד':n+' פריטים'} לעבודות אחרות או למלאי מאותו ספק.</div>`:''}${ok?'':`<div class="note">${si?(si.regular?'חסר מספר וואטסאפ לספק.':'ספק לא קבוע: מזמינים ידנית.'):'הספק לא ברשימת הספקים.'}</div>`}</div><div class="sendbtns">${ok?`<button class="btn small primary" data-replsend="${esc(k)}">שלח הזמנה בוואטסאפ</button>`:''}<button class="btn small" data-replmark="${esc(k)}">${ok?'הוזמן בטלפון / אחר':'סמן כהוזמן'}</button></div></div>`}).join('')}</div>`}
 function replGroups(){
   const ps=S.purchases.filter(p=>!p.bcId&&['requested','quoted'].includes(p.status)&&((p.invId&&!p.jobId)||jobApprovedFor(p)));
   const g={};
@@ -7414,6 +7420,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798394236"></script>
+<script type="module" src="fb.js?v=1798394564"></script>
 </body>
 </html>

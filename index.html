@@ -750,7 +750,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 18:14</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 18:26</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -4574,7 +4574,7 @@ function lgSupDocs(){return (S.sinv||[]).filter(d=>d.kind!=='dn').map(d=>({id:d.
 function lgCustAuto(fr,to){const M=new Map(),R=1+vatR()/100,add=(party,no,date,terms,total,ref,cid)=>{party=String(party||'').trim()||'ללא לקוח';no=String(no).trim();const k='c:'+lgK(party)+'|'+no;let d=M.get(k);if(!d){d={id:k,side:'cust',party,cid,no,date,terms:'',total:0,refs:[],kind:'inv'};M.set(k,d)}d.total=lgR(d.total+total);d.terms=d.terms||terms;if(date&&(!d.date||date<d.date))d.date=date;d.refs.push(ref)};
   S.jobs.forEach(j=>{const no=String(j.invoiceNo||'').trim();if(!no||j.stage==='rejected')return;const dt=String(j.invoiceDate||((j.stageLog||[]).find(l=>['closed','invoice'].includes(l.stage))||{}).t||'').slice(0,10);if(!dt||dt<fr||dt>=to)return;
     const c=S.custs.find(x=>x.id===j.customerId)||S.custs.find(x=>lgK(x.name)===lgK(j.customer));add(c?c.name:j.customer,no,dt,(j.quote||{}).pay||(c||{}).terms||'',jobRev(j)*(vat0Job(j)?(T=>T.net>0?T.total/T.net:1)(qTot(j)):R),{job:j.id,t:'עבודה '+j.no},c&&c.id)});
-  (S.bcalls||[]).forEach(b=>{const no=String(b.invoiceNo||'').trim(),dt=String(b.invoiceDate||'').slice(0,10);if(!no||!dt||dt<fr||dt>=to)return;add(b.customer||b.building,no,dt,'',bcItemsV(b).filter(({x})=>x.appr!==false).reduce((a,{x})=>a+bcInc(b,x,num(x.qty||1)*num(x.price)),0),{t:'קריאה ק-'+b.no})});
+  (S.bcalls||[]).forEach(b=>{const no=String(b.invoiceNo||'').trim(),dt=String(b.invoiceDate||'').slice(0,10);if(!no||!dt||dt<fr||dt>=to)return;add(b.customer||b.building,no,dt,'',bcTotals(b).inc,{t:'קריאה ק-'+b.no})});
   return [...M.values()].map(d=>{const c=S.custs.find(x=>lgK(x.name)===lgK(d.party));const t=d.terms||(c||{}).terms||'';return Object.assign(d,{terms:t,due:lgDue(d.date,lgTerms(t),'')})})}
 function lgCustDocs(){const A=lgCustAuto(lgFrom(),'9');
   (S.cdoc||[]).forEach(d=>A.push({id:d.id,side:'cust',party:String(d.customer||'').trim(),no:d.docNo||'',date:d.date,due:d.due||'',total:d.kind==='credit'?-Math.abs(num(d.total)):num(d.total),kind:d.kind,manual:true,refs:[]}));
@@ -6588,7 +6588,7 @@ function bcWoDoc(c){const B='style="color:#1d4ed8;font-weight:800;-webkit-print-
         <tr><td><b>${esc(r.title)}</b>${r.label?': '+esc(r.label):''}${r.g?`<div style="color:#555;font-size:12px">${r.g.items.filter(({x})=>String(x.desc||'').trim()).map(({x})=>esc(x.desc)+(num(x.qty)>1?' × '+esc(x.qty):'')).join(' | ')}</div>`:''}</td>
         ${ap?`<td style="font-weight:bold;color:${ok?'#2e7045':'#c62828'};-webkit-print-color-adjust:exact;print-color-adjust:exact">${ok?'✓ אושר':'✗ לא אושר'}</td>`:''}${mon?`<td>${v?fmtM(v):''}</td>`:''}<td style="text-align:center">${ok?(r.g&&bcGDone(c,r.g)?'<b>✔</b>':'☐'):''}</td></tr>`}).join('');
       return `<h3>תקלות ועבודות${ap?' – אישור הלקוח מ-'+fmtD(c.apprDate):''}</h3><table><thead><tr><th>תקלה / מה עושים</th>${ap?'<th style="width:95px">אישור</th>':''}${mon?'<th style="width:110px">מחיר כולל מע״מ</th>':''}<th style="width:55px">בוצע</th></tr></thead><tbody>${body||`<tr><td colspan="${cols}" style="height:60px"></td></tr>`}
-      ${mon&&tot?`<tr class="tot"><td colspan="${cols-2}"><b>${ap?'סה״כ מאושר ללקוח':'סה״כ הצעה ללקוח'} (כולל מע״מ)</b></td><td colspan="2"><b>${fmtM(tot)}</b></td></tr>`:''}</tbody></table>`})()}
+      ${mon&&tot?`<tr class="tot"><td colspan="${cols-2}"><b>${ap?'סה״כ מאושר ללקוח':'סה״כ הצעה ללקוח'} (כולל מע״מ${bcTotals(c,!ap).disc?', אחרי '+bcTotals(c,!ap).l:''})</b></td><td colspan="2"><b>${fmtQ(bcTotals(c,!ap).inc)}</b></td></tr>`:''}</tbody></table>`})()}
     ${R.length?`<h3>חלקים מספקים</h3><table><thead><tr><th>פריט</th><th style="width:50px">כמות</th><th style="width:130px">ספק</th>${anyCost?'<th style="width:90px">מחיר ליח׳</th><th style="width:90px">סה״כ</th>':''}<th style="width:110px">סטטוס</th></tr></thead><tbody>${R.map(r=>{const p=r.pid&&S.purchases.find(q=>q.id===r.pid);return `<tr><td>${esc(r.desc)}</td><td>${esc(r.qty||1)}</td><td>${esc(r.supplier||'')}</td>${anyCost?`<td>${String(r.cost||'').trim()?fmtM(r.cost):''}</td><td>${String(r.cost||'').trim()?fmtM(num(r.qty||1)*num(r.cost)):''}</td>`:''}<td>${p?esc(PST[p.status]||''):String(r.supplier||'').trim()?'לא הוזמן':'מאצלנו'}</td></tr>`}).join('')}${anyCost?`<tr class="tot"><td colspan="4">סה״כ עלות חלקים</td><td>${fmtM(ptot)}</td><td></td></tr>`:''}</tbody></table>`:''}
     ${ph.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${ph.map(p=>`<img src="${location.origin}${fileUrl(p.id)}" alt="" style="height:110px;border:1px solid #ccc">`).join('')}</div>`:''}
     <h3>מה בוצע</h3><div style="border:1px solid #999;min-height:70px;padding:6px">${esc(c.doneNote||'')}</div>
@@ -6636,10 +6636,10 @@ function bcInc(c,x,v){return Math.round(num(v)*(bcVat0(c,x)?1:1+vatR()/100)*100)
 function bcGSumInc(g,c){return g.items.reduce((a,{x})=>a+bcInc(c,x,num(x.qty||1)*num(x.price)),0)}
 function bcGSum(g){return g.items.reduce((a,{x})=>a+num(x.qty||1)*num(x.price),0)}
 function bcGCost(g){return g.items.reduce((a,{x})=>a+(String(x.supplier||'').trim()?num(x.qty||1)*num(x.cost):0),0)}
-function bcProfitHtml(c){const G=bcGroups(c);const tp=G.reduce((a,g)=>a+bcGSum(g),0),tc=G.reduce((a,g)=>a+bcGCost(g),0);
+function bcProfitHtml(c){const G=bcGroups(c);const tp=bcTotals(c,true).net,tc=G.reduce((a,g)=>a+bcGCost(g),0);
   return `<b>רווח משוער: ${fmtM(tp-tc)}</b>${tp?` (${Math.round((tp-tc)/tp*100)}%)`:''}<div class="note" style="margin-top:4px">מחיר ללקוח על כל התקלות ${fmtM(tp)} | עלויות ספקים ${fmtM(tc)}. לפנימי בלבד, לא מופיע בהצעה ללקוח.</div>`}
 function bcGOk(g){return g.items.some(({x})=>x.appr!==false)}
-function bcRevOf(c){return bcItemsV(c).filter(({x})=>x.appr!==false).reduce((a,{x})=>a+num(x.qty||1)*num(x.price),0)}
+function bcRevOf(c){return bcTotals(c).net}
 function bcCostOfC(c){return bcItemsV(c).filter(({x})=>x.appr!==false&&String(x.supplier||'').trim()).reduce((a,{x})=>a+num(x.qty||1)*num(x.cost),0)}
 function bcInvM(c){return String(c.invoiceNo||'').trim()?String(c.invoiceDate||c.updatedAt||c.date||'').slice(0,7):''}
 function bcTypesTxt(c){return bcTypes(c).join(', ')}
@@ -6664,12 +6664,17 @@ function bcRepDoc(){const M=S.bcRepM||today().slice(0,7);const D=bcRepData(M);
   ${D.R.length?`<table><thead><tr><th>תאריך</th><th>מס׳</th><th>לקוח / בניין</th><th>מה בוצע</th><th>הכנסה</th><th>הוצאות</th><th>רווח</th><th>חשבונית</th></tr></thead><tbody>${D.R.map(x=>`<tr><td>${fmtD(x.d)}</td><td>${esc(x.no)}</td><td>${esc(x.cust)}</td><td>${esc(x.what)}</td><td>${fmtM(x.rev)}</td><td>${fmtM(x.cost)}</td><td>${fmtM(x.rev-x.cost)}</td><td>${esc(x.inv||'טרם')}</td></tr>`).join('')}<tr class="tot"><td colspan="4">סה״כ</td><td>${fmtM(D.rev)}</td><td>${fmtM(D.cost)}</td><td>${fmtM(D.prof)}</td><td></td></tr></tbody></table>`:'<p>לא נמצאו עבודות בחודש הזה.</p>'}`;
   openDocView('דוח חודשי – בניינים – '+ymLabel(M),docShell('דוח חודשי: הכנסות והוצאות',body),'דוח-חודשי-'+M+'.html')}
 function bcItemsV(c){return (c.items||[]).map((x,i)=>({x,i})).filter(({x})=>String(x.desc||'').trim())}
-function bcApprSum(c){return bcItemsV(c).filter(({x})=>x.appr!==false).reduce((a,{x})=>a+num(x.qty||1)*num(x.price),0)}
+// discount of a building quote: c.disc with c.discType, '%' or '₪' (off the final price, with VAT). all = the whole quote, else only what was approved
+function bcTotals(c,all){const L=bcItemsV(c).filter(({x})=>all||x.appr!==false),R=v=>Math.round(v*100)/100,net0=R(L.reduce((a,{x})=>a+num(x.qty||1)*num(x.price),0)),inc0=R(L.reduce((a,{x})=>a+bcInc(c,x,num(x.qty||1)*num(x.price)),0)),v=num(c.disc);
+  const pct=c.discType!=='₪',k=!(v>0)||!inc0?1:pct?1-Math.min(v,100)/100:1-Math.min(v,inc0)/inc0,inc=R(inc0*k);return {net0,inc0,net:R(net0*k),inc,disc:R(inc0-inc),k,l:'הנחה'+(pct?' '+v+'%':'')}}
+function bcApprSum(c){return bcTotals(c).net}
+const bcTotTxt=c=>{const T=bcTotals(c),A=bcTotals(c,true);return `סה״כ מאושר: ${T.disc?`<s>${fmtQ(T.inc0)}</s> `:''}<b>${fmtQ(T.inc)||'₪0'}</b> כולל מע״מ (${fmtQ(T.net)||'₪0'} לפני)${T.inc0!==A.inc0?` | כל ההצעה ${fmtQ(A.inc)} כולל מע״מ`:''}${T.disc?`<div class="note">${T.l}: ${fmtQ(T.disc)} כולל מע״מ</div>`:''}`};
+const bcDiscHtml=c=>`<div class="field" style="max-width:340px;margin:10px 0"><label for="bcDisc">הנחה (לא חובה)</label><div style="display:flex;gap:8px"><input id="bcDisc" data-bcdisc inputmode="decimal" value="${esc(c.disc||'')}" placeholder="0" style="flex:1;min-width:70px"><select data-bcdisct aria-label="סוג ההנחה" style="flex:1.4"><option value="%" ${c.discType!=='₪'?'selected':''}>אחוז</option><option value="₪" ${c.discType==='₪'?'selected':''}>₪ כולל מע״מ</option></select></div></div>`;
 const BC_AV=[['whatsapp','בוואטסאפ'],['sign','חתימה במקום'],['phone','בטלפון'],['mail','במייל']];
 function bcApprFiles(c){if(c.apprFile){c.apprFiles=[c.apprFile,...(c.apprFiles||[])];delete c.apprFile}return c.apprFiles||[]}
 function bcApprProof(c){const p=[];if(c.apprText)p.push(`<blockquote class="apq">${esc(c.apprText).replace(/\n/g,'<br>')}</blockquote>`);if(c.apprSig)p.push(`<div><img src="${c.apprSig}" alt="חתימת הלקוח" style="height:80px;border-bottom:1px solid var(--line)"><div class="note">נחתם ע״י ${esc(c.apprSigBy||c.apprBy||'')} | ${fmtDT(c.apprSigAt)}</div></div>`);bcApprFiles(c).forEach((f,i)=>p.push(`<p><a class="linkbtn" href="${esc(fileUrl(f.id))}" target="_blank" rel="noopener" data-ftype="${esc(f.type||'')}">${/^image\//.test(f.type||'')?'🖼':'📄'} ${esc(f.name||'קובץ')}</a> ${c.stage==='sent'?`<button class="btn small ghost" data-bcapfdel="${i}">הסר</button>`:''}</p>`));return p.length?`<div class="approof">${p.join('')}</div>`:''}
 function bcSignModal(c,dn){const h=document.createElement('div');h.className='modal';h.style.zIndex=40;
-  h.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-labelledby="bsgt"><h2 id="bsgt">${dn?'אישור ביצוע – תעודת משלוח':'אישור הצעת מחיר'} – ק-${esc(c.no)}</h2><p class="note">${esc(c.building||'')}${dn?' | הלקוח מאשר שהעבודה בוצעה':' | סה״כ מאושר '+fmtM(bcApprSum(c))+' לפני מע״מ'}</p>
+  h.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-labelledby="bsgt"><h2 id="bsgt">${dn?'אישור ביצוע – תעודת משלוח':'אישור הצעת מחיר'} – ק-${esc(c.no)}</h2><p class="note">${esc(c.building||'')}${dn?' | הלקוח מאשר שהעבודה בוצעה':' | סה״כ מאושר '+fmtQ(bcTotals(c).inc)+' כולל מע״מ'+(bcTotals(c).disc?', אחרי הנחה':'')}</p>
   <div class="field"><label for="bsg_n">${dn?'שם מקבל העבודה':'שם המאשר'}</label><input id="bsg_n" value="${esc((dn?c.dnSigBy:c.apprBy)||c.contact||'')}"></div>
   <p class="note">הלקוח חותם באצבע:</p><canvas id="bsg_pad" class="sigpad" width="700" height="220" aria-label="אזור חתימה"></canvas>
   <p><button class="btn small" type="button" id="bsg_clear">נקה</button></p><div class="foot"><button class="btn primary" id="bsg_ok">שמור חתימה</button><button class="btn" id="bsg_no">ביטול</button></div></div>`;
@@ -6683,7 +6688,7 @@ function bcSignModal(c,dn){const h=document.createElement('div');h.className='mo
     const t=document.createElement('canvas');t.width=350;t.height=110;const tc=t.getContext('2d');tc.fillStyle='#fff';tc.fillRect(0,0,350,110);tc.drawImage(cv,0,0,350,110);
     bcCollect();if(dn){Object.assign(S.bc,{dnSig:t.toDataURL('image/jpeg',0.7),dnSigBy:n,dnSigAt:new Date().toISOString()});bcHist(S.bc,'הלקוח חתם על תעודת המשלוח: '+n)}else{Object.assign(S.bc,{apprSig:t.toDataURL('image/jpeg',0.7),apprSigBy:n,apprSigAt:new Date().toISOString(),apprBy:S.bc.apprBy||n,apprVia:'sign'});bcHist(S.bc,'הלקוח חתם על אישור ההצעה: '+n)}bcSave(clone(S.bc),true);h.remove();bcRender();toast('החתימה נשמרה')}}
 function bcApprHtml(c,money){const G=bcGroups(c);if(!G.length)return '';const ok=G.filter(bcGOk),no=G.filter(g=>!bcGOk(g));const li=g=>`<li><b>${esc(g.title)}</b>${g.label?': '+esc(g.label):''}${money?' – '+fmtM(bcGSum(g)):''}<div class="note">${g.items.map(({x})=>esc(x.desc)).join(' | ')}</div></li>`;
-  return `<div class="grid"><div><b style="color:var(--green)">✓ אושר לביצוע (${ok.length})</b><ul style="margin:4px 0">${ok.map(li).join('')||'<li class="note">אין</li>'}</ul></div>${no.length?`<div><b style="color:var(--red)">✗ לא אושר (${no.length})</b><ul style="margin:4px 0">${no.map(li).join('')}</ul></div>`:''}</div>${money&&no.length?`<p>סה״כ מאושר: <b>${fmtM(bcApprSum(c))}</b> מתוך ${fmtM(bcSum(c))}</p>`:''}`}
+  return `<div class="grid"><div><b style="color:var(--green)">✓ אושר לביצוע (${ok.length})</b><ul style="margin:4px 0">${ok.map(li).join('')||'<li class="note">אין</li>'}</ul></div>${no.length?`<div><b style="color:var(--red)">✗ לא אושר (${no.length})</b><ul style="margin:4px 0">${no.map(li).join('')}</ul></div>`:''}</div>${money?`<p>${bcTotTxt(c)}</p>`:''}`}
 function bcSum(c){return (c.items||[]).reduce((s,i)=>s+num(i.qty||1)*num(i.price),0)}
 function bcHist(c,t){c.history=c.history||[];c.history.unshift({t:new Date().toISOString(),by:who(),text:t})}
 function bcTechs(){return (S.settings.team||[]).filter(t=>t.role==='worker'&&(t.maint!=null?t.maint:/שרון/.test(t.name||''))).map(t=>t.name)}
@@ -6753,7 +6758,7 @@ function bcQuoteLines(c){const out=[];let F='';const add=(desc,qty,lp,pk)=>{if(!
   if(!(c.faults||[]).some(x=>bfLabel(x))&&!out.some(l=>/^עבודה/.test(l.desc))&&!bcItemsV(c).some(({x})=>/^עבודה/.test(String(x.desc||''))))add('עבודה',1,bplFind('עבודה'));
   const mk=bcMk(c)/100;const rc=new Map();
   out.forEach(l=>{const ck=normT(l.pk||l.desc);l.price=l.lp!=null?String(l.lp):rc.has(ck)?String(Math.round(rc.get(ck)*(1+mk))):'';l.src=l.lp!=null?'מחירון':rc.has(ck)?'עלות + רווח':''});return out}
-function bcEstimate(c){const it=(c.items||[]).filter(i=>String(i.desc||'').trim());if(it.length&&bcSum(c))return c.apprDate&&c.stage!=='rejected'?{v:bcApprSum(c),src:'אושר'}:{v:bcSum(c),src:'הצעת מחיר'};
+function bcEstimate(c){const it=(c.items||[]).filter(i=>String(i.desc||'').trim());if(it.length&&bcSum(c))return c.apprDate&&c.stage!=='rejected'?{v:bcApprSum(c),src:'אושר'}:{v:bcTotals(c,true).net,src:'הצעת מחיר'};
   const L=bcQuoteLines(c);const v=L.reduce((a,l)=>a+num(l.qty)*num(l.price),0)+num(c.estLabor);return v?{v,src:'הערכה',partial:L.some(l=>!l.price)}:null}
 function renderBpl(){const L=bplList();const cvT=['',...CV_TY];
   return `<p class="note">מחירים קבועים ללקוח. כשממלאים הצעת מחיר מהתקלות, המחיר נלקח מכאן קודם. באל חוזר המחיר לפי גודל (וסוג, אם בחרת סוג). באטם מכני לפי קוטר ציר. שורה בלי קוטר / סוג חלה על כל השאר.</p>
@@ -6824,13 +6829,13 @@ function bcRender(){const c=S.bc;(c.faults||[]).forEach(bfNorm);if(!c.isNew)bcMi
             <td data-l="מחיר ללקוח"><input data-bci="${i}" data-k="price" value="${esc(x.price||'')}" inputmode="decimal" aria-label="מחיר ללקוח" placeholder="מחיר ללקוח"></td><td class="num" data-l="סה״כ" data-bcrt="${i}">${fmtM(num(x.qty||1)*num(x.price))}${bcVat0(c,x)?'<div class="note" style="font-size:11px;color:var(--red)">פטור ממע״מ</div>':''}</td>
             <td data-bcpc="${i}">${bcPCell(x,i)}</td><td>${x.pid?'':`<button class="btn small ghost" data-bcirm="${i}" aria-label="הסר">✕</button>`}</td></tr>`).join('')}
           <tr><td colspan="5"><button class="btn small" data-bciadd="${esc(g.fid)}">+ שורה ל${esc(g.title)}</button> <button class="btn small" data-bcinv="${esc(g.fid)}">+ מהמלאי</button></td><td class="num"><b data-bcgt="${esc(g.fid)}">${fmtM(bcGSum(g))}</b></td><td colspan="2" class="note" data-bcgp="${esc(g.fid)}">${bcGCost(g)?'רווח '+fmtM(bcGSum(g)-bcGCost(g)):''}</td></tr>`}).join('')}
-</tbody></table></div><div class="estbox" style="margin-top:10px" id="bcProfit">${bcProfitHtml(c)}</div><p class="note">כאן רושמים מחירים לפני מע״מ. בהצעה ללקוח ובהודעה המחירים יוצגו כולל מע״מ (${vatR()}%). בהצעה ללקוח אין סה״כ כללי, כי הלקוח יכול לאשר רק חלק מהתקלות.</p>
+</tbody></table></div><div class="estbox" style="margin-top:10px" id="bcProfit">${bcProfitHtml(c)}</div><p class="note">כאן רושמים מחירים לפני מע״מ. בהצעה ללקוח ובהודעה המחירים יוצגו כולל מע״מ (${vatR()}%). בהצעה ללקוח אין סה״כ כללי (אלא אם נתת הנחה), כי הלקוח יכול לאשר רק חלק מהתקלות.</p>
         ${(c.items||[]).filter(x=>String(x.supplier||'').trim()&&!x.pid).length>1?'<div class="sendbtns" style="margin-top:6px"><button class="btn small primary" data-bcpall>בקש רכש לכל השורות עם ספק</button></div>':''}
         <div class="sendbtns" style="margin-top:6px">${bcGroups(c).some(g=>g.fid==='')?'':'<button class="btn small" data-bciadd="">+ שורה כללית</button>'}</div>
         <div class="grid" style="margin-top:8px"><div class="field"><label for="bc_mk">אחוז רווח על חלקים מספק (%)</label><input id="bc_mk" data-bcmk inputmode="decimal" value="${esc(String(bcMk(c)))}"></div>${f('מס׳ הצעה (מהמשרד)','quoteNo')}</div><p class="note">ספק ועלות: המחיר ללקוח מחושב לבד (עלות + אחוז הרווח), ואפשר לשנות אותו. בלי ספק = מאצלנו. בהצעה ללקוח מופיעים רק "מה עושים", כמות ומחיר.</p>
         <div class="foot" style="flex-wrap:wrap"><button class="btn" data-bcdoc>הצעת מחיר להדפסה / PDF</button><button class="btn" data-bcsend>שלח ללקוח</button>${c.stage==='quote'?'<button class="btn primary" data-bcgo="sent">ההצעה נשלחה ללקוח</button>':''}</div>`
         :`<p class="note">${c.stage==='quote'?'המשרד מכין הצעת מחיר.':'ההצעה נשלחה ללקוח.'}</p>`);
-      if(c.stage!=='quote')h+=sec('4. אישור',c.stage==='sent'?(money?`${bcItemsV(c).length?`<p class="note">סמן איזו תקלה הלקוח אישר. מה שלא מסומן נרשם כ"לא אושר".</p><div class="formlist">${bcGroups(c).map(g=>`<label class="formrow" style="cursor:pointer;align-items:flex-start"><span><input type="checkbox" data-bcapg="${esc(g.fid)}" ${bcGOk(g)?'checked':''}> <b>${esc(g.title)}</b>${g.label?': '+esc(g.label):''}<div class="note" style="margin-inline-start:24px">${g.items.map(({x})=>esc(x.desc)+(num(x.qty)>1?' × '+esc(x.qty):'')).join(' | ')}</div></span><span class="num">${fmtM(bcGSum(g))}</span></label>`).join('')}</div><p>סה״כ מאושר: <b id="bcApTot">${fmtM(bcApprSum(c))}</b> מתוך ${fmtM(bcSum(c))}</p>`:''}<h4 style="margin:12px 0 6px">איך הלקוח אישר?</h4><div class="segs" style="margin-bottom:8px">${BC_AV.map(([k,l])=>`<button type="button" class="seg ${c.apprVia===k?'on':''}" data-bcav="${k}">${l}</button>`).join('')}</div>
+      if(c.stage!=='quote')h+=sec('4. אישור',c.stage==='sent'?(money?`${bcItemsV(c).length?`<p class="note">סמן איזו תקלה הלקוח אישר. מה שלא מסומן נרשם כ"לא אושר".</p><div class="formlist">${bcGroups(c).map(g=>`<label class="formrow" style="cursor:pointer;align-items:flex-start"><span><input type="checkbox" data-bcapg="${esc(g.fid)}" ${bcGOk(g)?'checked':''}> <b>${esc(g.title)}</b>${g.label?': '+esc(g.label):''}<div class="note" style="margin-inline-start:24px">${g.items.map(({x})=>esc(x.desc)+(num(x.qty)>1?' × '+esc(x.qty):'')).join(' | ')}</div></span><span class="num">${fmtM(bcGSum(g))}</span></label>`).join('')}</div>${bcDiscHtml(c)}<p id="bcApTot">${bcTotTxt(c)}</p>`:''}<h4 style="margin:12px 0 6px">איך הלקוח אישר?</h4><div class="segs" style="margin-bottom:8px">${BC_AV.map(([k,l])=>`<button type="button" class="seg ${c.apprVia===k?'on':''}" data-bcav="${k}">${l}</button>`).join('')}</div>
   <div class="grid">${f('אושר על ידי (שם)','apprBy')}${f('מס׳ הזמנה (אם יש)','apprRef')}${c.apprVia==='whatsapp'||c.apprVia==='mail'||c.apprText?f('נוסח האישור (להדביק מהוואטסאפ / מהמייל)','apprText',{ta:true,wide:true}):''}</div>
   <div class="sendbtns" style="margin:6px 0">${c.apprVia==='sign'||c.apprSig?`<button class="btn small${c.apprSig?'':' primary'}" data-bcsig>${c.apprSig?'חתום מחדש':'החתם את הלקוח בטלפון'}</button>`:''}${canUpload()?`<label class="btn small filebtn">📎 הוסף תמונה או קובץ<input type="file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.msg,.eml,.txt" data-bcapf hidden></label>`:''}</div>
   ${bcApprProof(c)}
@@ -6854,6 +6859,7 @@ function bcRender(){const c=S.bc;(c.faults||[]).forEach(bfNorm);if(!c.isNew)bcMi
   if(same){mh.querySelectorAll('.modal,.box').forEach((e,i)=>{if(sc[i])e.scrollTop=sc[i]});window.scrollTo(0,wy)}
 }
 function bcCollect(){const c=S.bc;if(!c)return;const h=$('#modalHost');
+  {const D=h.querySelector('[data-bcdisc]');if(D){c.disc=String(D.value).replace(/[,₪%\s]/g,'');c.discType=h.querySelector('[data-bcdisct]').value;if(!(num(c.disc)>0))c.disc=''}}
   h.querySelectorAll('[data-bcf]').forEach(x=>c[x.dataset.bcf]=x.value);
   h.querySelectorAll('[data-bcft]').forEach(x=>{const f=c.faults[num(x.dataset.bcft)];if(f)f.text=x.value});
   h.querySelectorAll('[data-bcperm]').forEach(x=>{c.perM=c.perM||{};c.perM[x.dataset.bcperm]=x.value});
@@ -6867,7 +6873,7 @@ function bcFlush(){clearTimeout(bcTimer);if(S.bc&&!S.bc.isNew){bcCollect();bcSav
 function bcRecips(c){const o=[];if(c.phone||c.contact)o.push({kind:'customer',name:(c.contact||'איש קשר')+(c.building?' | '+c.building:''),phone:c.phone||'',email:'',tag:'בניין'});
   return o}
 // in a paper for the customer: no price means an empty cell, not 0
-function fmtQ(v){v=Math.round(num(v)*100)/100;return v?'₪'+v.toLocaleString('he-IL',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2}):''}
+function fmtQ(v){v=Math.round(num(v)*100)/100;return v<0?'-'+fmtQ(-v):v?'₪'+v.toLocaleString('he-IL',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2}):''}
 function bcDoc(c){const B='style="color:#1d4ed8;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact"';
   const ph=(c.faults||[]).flatMap(x=>x.photos||[]).slice(0,6);
   return docShell('הצעת מחיר'+(c.quoteNo?' '+c.quoteNo:'')+' – קריאת שירות ק-'+c.no,`<table><tr><td class="k">לקוח / בניין</td><td ${B}>${esc(bcLine(c))}</td><td class="k">תאריך</td><td>${fmtD(today())}</td></tr>
@@ -6875,9 +6881,11 @@ function bcDoc(c){const B='style="color:#1d4ed8;font-weight:800;-webkit-print-co
     ${c.contact||c.phone?`<tr><td class="k">איש קשר</td><td ${B} colspan="3">${esc([c.contact,c.phone].filter(Boolean).join(' | '))}</td></tr>`:''}</table>
     <h3>הצעת מחיר</h3><table><thead><tr><th>תקלה / מה עושים</th><th style="width:50px">כמות</th><th style="width:95px">מחיר ליח׳ לפני מע״מ</th><th style="width:95px">סה״כ לפני מע״מ</th><th style="width:100px">סה״כ כולל מע״מ</th></tr></thead><tbody>
     ${bcGroups(c).map(g=>`<tr><td colspan="5" style="background:#eee;font-weight:bold;-webkit-print-color-adjust:exact;print-color-adjust:exact">${esc(g.title)}${g.label?': <span style="font-weight:normal">'+esc(g.label)+'</span>':''}</td></tr>${(()=>{const fx=(c.faults||[]).find(f=>f.id===g.fid);const nt=fx&&String(fx.note||'').trim();return nt?`<tr><td colspan="5" style="font-style:italic">הערה: ${esc(nt)}</td></tr>`:''})()}${g.items.filter(({x})=>String(x.desc||'').trim()).map(({x})=>`<tr><td>${esc(x.desc)}${bcVat0(c,x)?' <b style="color:#c62828;-webkit-print-color-adjust:exact;print-color-adjust:exact">(פטור ממע״מ – אילת)</b>':''}</td><td>${esc(x.qty||1)}</td><td>${fmtQ(num(x.price))}</td><td>${fmtQ(num(x.qty||1)*num(x.price))}</td><td>${fmtQ(bcInc(c,x,num(x.qty||1)*num(x.price)))}</td></tr>`).join('')}<tr><td colspan="3" style="text-align:left">סה״כ ${esc(g.title)}</td><td>${fmtQ(bcGSum(g))}</td><td><b style="font-size:15px">${fmtQ(bcGSumInc(g,c))}</b></td></tr>`).join('')}
+    ${(()=>{const T=bcTotals(c,true);return T.disc?`<tr><td colspan="3" style="text-align:left">סה״כ לפני הנחה</td><td>${fmtQ(T.net0)}</td><td>${fmtQ(T.inc0)}</td></tr><tr><td colspan="3" style="text-align:left">${T.l}</td><td>${fmtQ(-(T.net0-T.net))}</td><td>${fmtQ(-T.disc)}</td></tr><tr><td colspan="3" style="text-align:left"><b>סה״כ אחרי הנחה</b></td><td>${fmtQ(T.net)}</td><td><b style="font-size:16px">${fmtQ(T.inc)}</b></td></tr>`:''})()}
     </tbody></table>
     <p>מע״מ ${vatR()}%. העמודה האחרונה היא המחיר לתשלום כולל מע״מ.${bcItemsV(c).some(({x})=>bcVat0(c,x))?' ציוד חדש לאילת – פטור ממע״מ.':''}</p><div class="sig"><div>אישור הלקוח (שם וחתימה)</div><div>תאריך</div></div>`)}
 function fmtM(v){return '₪'+num(v).toLocaleString('he-IL')}
+document.addEventListener('input',e=>{const el=e.target;if(!S.bc||!el.dataset||(el.dataset.bcdisc==null&&el.dataset.bcdisct==null))return;bcCollect();const T=$('#bcApTot');if(T)T.innerHTML=bcTotTxt(S.bc);const P=$('#bcProfit');if(P)P.innerHTML=bcProfitHtml(S.bc);bcAuto()});
 async function bcUpload(fi,files){const c=S.bc;if(!c)return;toast('מעלה '+files.length+' תמונות…');let ok=0;
   for(const f of files){try{const r=await uploadFile(f);if(!S.bc||S.bc.id!==c.id)return;bcCollect();const P={id:r.id,name:r.name,type:r.type};if(fi==='after'){S.bc.afterPhotos=S.bc.afterPhotos||[];S.bc.afterPhotos.push(P)}else{S.bc.faults[fi].photos=S.bc.faults[fi].photos||[];S.bc.faults[fi].photos.push(P)}ok++}catch(e){toast(upErr(e,f.name))}}
   if(ok&&S.bc){bcSave(clone(S.bc),true);bcRender();toast('נוספו '+ok+' תמונות')}}
@@ -6892,8 +6900,8 @@ document.addEventListener('input',e=>{const el=e.target;if(el.id==='mQ'){S.mQ=el
 document.addEventListener('change',e=>{const el=e.target;if(S.bc&&el.dataset&&el.dataset.bcgdone!=null){bcCollect();S.bc.doneG=S.bc.doneG||{};S.bc.doneG[el.dataset.bcgdone]=el.checked;bcInvTake(S.bc,el.dataset.bcgdone,el.checked);if(el.checked&&!S.bc.doneDate)S.bc.doneDate=today();bcSave(clone(S.bc),true);bcRender();return}
   if(S.bc&&el.dataset&&el.dataset.bceilat!=null){bcCollect();S.bc.eilat=el.checked;bcAuto();bcRender();return}
   if(S.bc&&el.dataset&&el.dataset.bci!=null&&['supplier','cost','qty','desc'].includes(el.dataset.k)){const x=S.bc.items[num(el.dataset.bci)];if(x&&x.pid)bcSyncItem(S.bc,x)}
-  if(S.bc&&el.dataset&&el.dataset.bcapg!=null){bcCollect();const g=bcGroups(S.bc).find(g=>g.fid===el.dataset.bcapg);if(g)g.items.forEach(({x})=>x.appr=el.checked);const T=$('#bcApTot');if(T)T.textContent=fmtM(bcApprSum(S.bc));bcAuto();return}
-  if(S.bc&&el.dataset&&el.dataset.bcap!=null){const x=S.bc.items[num(el.dataset.bcap)];if(x)x.appr=el.checked;const T=$('#bcApTot');if(T)T.textContent=fmtM(bcApprSum(S.bc));bcAuto();return}
+  if(S.bc&&el.dataset&&el.dataset.bcapg!=null){bcCollect();const g=bcGroups(S.bc).find(g=>g.fid===el.dataset.bcapg);if(g)g.items.forEach(({x})=>x.appr=el.checked);const T=$('#bcApTot');if(T)T.innerHTML=bcTotTxt(S.bc);bcAuto();return}
+  if(S.bc&&el.dataset&&el.dataset.bcap!=null){const x=S.bc.items[num(el.dataset.bcap)];if(x)x.appr=el.checked;const T=$('#bcApTot');if(T)T.innerHTML=bcTotTxt(S.bc);bcAuto();return}
   if(S.bc&&el.dataset&&el.dataset.bcperm!=null){bcCollect();clearTimeout(bcTimer);bcSave(clone(S.bc),true);if(S.bc.stage!=='approved')bcRender();return}
   if(S.bc&&el.dataset&&el.dataset.bcpr!=null){bcCollect();const r=(S.bc.prows||[])[num(el.dataset.bcpr)];if(r&&r.pid)bcSyncPurch(S.bc,r);if(el.dataset.k==='supplier'&&!r.pid){const td=el.closest('tr')&&el.closest('tr').children[money0()?4:3];if(td)td.innerHTML=String(r.supplier||'').trim()?`<button class="btn small primary" data-bcprq="${el.dataset.bcpr}">בקש רכש</button>`:'<span class="note">מאצלנו</span>'}if(el.dataset.k==='cost'&&S.bc.stage!=='diag'&&bcRecalc(S.bc)){clearTimeout(bcTimer);bcSave(clone(S.bc),true);bcPaintPrices();toast('מחיר ללקוח עודכן לפי העלות + רווח')}bcAuto();return}
   if(S.bc&&el.dataset&&el.dataset.bcmk!=null){bcCollect();S.bc.mk=el.value.trim();bcRecalc(S.bc);clearTimeout(bcTimer);bcSave(clone(S.bc),true);bcPaintPrices();return}
@@ -6952,7 +6960,7 @@ ${sig()}`,
   if(t.hasAttribute('data-bcapfdel')){bcCollect();const A=bcApprFiles(c);A.splice(num(t.getAttribute('data-bcapfdel'))||0,1);c.apprFiles=A;bcSave(clone(c),true);bcRender();return}
   if(d.bcsend!=null){bcFlush();const it=(c.items||[]).filter(i=>String(i.desc||'').trim());
     S.send={kind:'bcall',title:'שליחת הצעת מחיר ללקוח',subject:`הצעת מחיר | ${bcLine(c)} | קריאה ק-${c.no}`,
-      text:`שלום${c.contact?' '+c.contact:''},\nבעקבות קריאת השירות ב${c.building||'בניין'} (${c.type}):\n\nהצעת מחיר:\n${bcGroups(c).map(g=>g.title+(g.label?' – '+g.label:'')+':\n'+g.items.filter(({x})=>String(x.desc||'').trim()).map(({x})=>'  - '+x.desc+(num(x.qty)>1?' × '+x.qty:'')+(v=>v?': '+v:'')(fmtQ(bcInc(c,x,num(x.qty||1)*num(x.price))))+(bcVat0(c,x)?' (פטור ממע״מ – אילת)':'')).join('\n')+(bcGSum(g)?'\n  סה״כ לפני מע״מ: '+fmtQ(bcGSum(g))+'\n  סה״כ לתשלום: '+fmtQ(bcGSumInc(g,c))+' כולל מע״מ':'')).join('\n\n')}\nהמחירים בשורות כוללים מע״מ.\nאפשר לאשר את כל התקלות או רק חלק מהן.\n\nלאישור ההצעה, השיבו להודעה זו: "מאשר" ושם מלא. אם מאשרים רק חלק מהתקלות, ציינו אילו.\n\n${sig()}`,
+      text:`שלום${c.contact?' '+c.contact:''},\nבעקבות קריאת השירות ב${c.building||'בניין'} (${c.type}):\n\nהצעת מחיר:\n${bcGroups(c).map(g=>g.title+(g.label?' – '+g.label:'')+':\n'+g.items.filter(({x})=>String(x.desc||'').trim()).map(({x})=>'  - '+x.desc+(num(x.qty)>1?' × '+x.qty:'')+(v=>v?': '+v:'')(fmtQ(bcInc(c,x,num(x.qty||1)*num(x.price))))+(bcVat0(c,x)?' (פטור ממע״מ – אילת)':'')).join('\n')+(bcGSum(g)?'\n  סה״כ לפני מע״מ: '+fmtQ(bcGSum(g))+'\n  סה״כ לתשלום: '+fmtQ(bcGSumInc(g,c))+' כולל מע״מ':'')).join('\n\n')}${(T=>T.disc?'\n\nסה״כ לפני הנחה: '+fmtQ(T.inc0)+'\n'+T.l+': '+fmtQ(T.disc)+'\nסה״כ לתשלום אחרי הנחה: '+fmtQ(T.inc)+' כולל מע״מ':'')(bcTotals(c,true))}\nהמחירים בשורות כוללים מע״מ.\nאפשר לאשר את כל התקלות או רק חלק מהן.\n\nלאישור ההצעה, השיבו להודעה זו: "מאשר" ושם מלא. אם מאשרים רק חלק מהתקלות, ציינו אילו.\n\n${sig()}`,
       recips:bcRecips(c),note:'להצעה כ-PDF: "הצעת מחיר להדפסה / PDF" ואז "PDF לשליחה".',
       onLog:(r,via)=>{const x=S.bcalls.find(y=>y.id===c.id);if(x){const y=clone(x);bcHist(y,'הצעת מחיר נשלחה ב'+via+' ל'+r.name);if(y.stage==='quote'){y.stage='sent';y.sentAt=new Date().toISOString()}bcSave(y,true)}}};
     S.bc=null;renderSend();return}
@@ -6968,7 +6976,7 @@ ${sig()}`,
     if(to==='approved'&&bcItemsV(c).length&&!bcItemsV(c).some(({x})=>x.appr!==false)){toast('לא סומנה אף תקלה שאושרה. אם הלקוח לא אישר כלום, לחץ "הלקוח לא אישר".');return}
     if(to==='approved'){const no=bcGroups(c).filter(g=>!bcGOk(g));if(no.length)bcHist(c,'לא אושר: '+no.map(g=>g.title+(g.label?' ('+g.label+')':'')).join(', '))}
     if(to==='approved'||to==='rejected')c.apprDate=today();
-    if(to==='approved'){if(!c.apprVia&&!c.apprSig){toast('סמן איך הלקוח אישר: וואטסאפ, חתימה, טלפון או מייל');return}bcHist(c,'הלקוח אישר '+((BC_AV.find(x=>x[0]===c.apprVia)||['',''])[1])+(c.apprBy?' – '+c.apprBy:''))}
+    if(to==='approved'){if(!c.apprVia&&!c.apprSig){toast('סמן איך הלקוח אישר: וואטסאפ, חתימה, טלפון או מייל');return}bcHist(c,'הלקוח אישר '+((BC_AV.find(x=>x[0]===c.apprVia)||['',''])[1])+(c.apprBy?' – '+c.apprBy:'')+(T=>T.disc?' | '+T.l+': '+fmtQ(T.disc)+' כולל מע״מ':'')(bcTotals(c)))}
     if(to==='closed'&&c.stage==='invoice'&&!String(c.invoiceNo||'').trim()){toast('רשום מספר חשבונית');$('#bc_invoiceNo').focus();return}
     if(to==='invoice')c.doneAt=new Date().toISOString();
     if(to==='closed'){c.closedAt=new Date().toISOString();if(!c.invoiceDate&&c.invoiceNo)c.invoiceDate=today()}
@@ -7383,6 +7391,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798388072"></script>
+<script type="module" src="fb.js?v=1798388791"></script>
 </body>
 </html>

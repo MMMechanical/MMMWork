@@ -38,3 +38,8 @@ test('an old read-only connection keeps reading and cannot send', async () => {
   const w = world(); await seed(w); await w.connect(false); await w.m.run(); assert.equal(w.get('mailState/status').err, ''); assert.ok(w.scopes.at(-1) && !/Mail\.Send/.test(w.scopes.at(-1)));
   await assert.rejects(w.m.billSet({ on: true }), /חבר/); await assert.rejects(w.m.billSend({ ym: '2026-12' })); assert.equal(w.mail.length, 0);
 });
+
+test('building call discount is taken off the invoice total', () => {
+  const t = (disc, discType) => require('./billing').openDocs({ jobs: [], customers: [], custDocs: [], payments: [], settings: { ledgerFrom: '2027-01-01' }, bcalls: [{ building: 'בניין', invoiceNo: '5', invoiceDate: '2027-01-05', disc, discType, items: [{ desc: 'עבודה', qty: 1, price: 1880 }] }] }).map(x => x.total);
+  require('node:assert').deepStrictEqual([t('', ''), t('10', '%'), t('308.4', '₪')], [[2218.4], [1996.56], [1910]]);
+});

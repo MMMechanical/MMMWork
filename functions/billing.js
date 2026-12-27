@@ -39,7 +39,8 @@ function openDocs({ jobs, customers, bcalls, custDocs, payments, settings }) {
   for (const b of bcalls) {
     const no = String(b.invoiceNo || '').trim(), dt = String(b.invoiceDate || '').slice(0, 10); if (!no || !dt || dt < from) continue;
     const ei = b.eilat != null ? !!b.eilat : /אילת/.test([b.building, b.address, b.customer].join(' '));
-    add(b.customer || b.building, no, dt, '', (b.items || []).filter(x => String(x.desc || '').trim() && x.appr !== false).reduce((a, x) => a + r2(num(x.qty || 1) * num(x.price) * (ei && /חדש/.test(String(x.desc)) ? 1 : R)), 0));
+    const inc = r2((b.items || []).filter(x => String(x.desc || '').trim() && x.appr !== false).reduce((a, x) => a + r2(num(x.qty || 1) * num(x.price) * (ei && /חדש/.test(String(x.desc)) ? 1 : R)), 0)), dv = num(b.disc);
+    add(b.customer || b.building, no, dt, '', !(dv > 0) ? inc : r2(b.discType === '₪' ? Math.max(0, inc - dv) : inc * (1 - Math.min(dv, 100) / 100)));
   }
   const A = [...M.values()].map(d => ({ ...d, due: due(d.date, terms(d.terms || (byName(d.party) || {}).terms)) }));
   for (const d of custDocs) A.push({ id: d.id, party: String(d.customer || '').trim(), no: d.docNo || '', open: d.kind === 'open', date: d.date, due: d.due || '', total: d.kind === 'credit' ? -Math.abs(num(d.total)) : num(d.total) });

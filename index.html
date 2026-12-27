@@ -753,7 +753,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 23:26</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 23:31</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -4700,6 +4700,10 @@ function lgGuess(l){if(!/אטם/.test(l.desc))return [];const s=lgSeal(l.desc);i
 function lgTwice(l,D){const pn=lgNo(l.pn);if(D.kind!=='dn'){const dn=(S.sinv||[]).find(x=>x.kind==='dn'&&x.id!==D.id&&lgK(x.supplier)===lgK(D.supplier)&&(!l.ref||lgNo(x.docNo)===lgNo(l.ref))&&(l.ref||String(x.date)>=addMonths(D.date,-2))&&(x.lines||[]).some(y=>y.done&&(pn?lgNo(y.pn)===pn:lgK(y.desc)===lgK(l.desc))));if(dn)return 'כבר נקלט בתעודת משלוח '+dn.docNo}
   if(l.invId){const p=S.purchases.find(x=>x.invId===l.invId&&!x.jobId&&x.status==='received'&&!x.supDoc&&String(x.receivedAt||'')>=addMonths(D.date,-2));if(p)return 'כבר סומן כהתקבל בבקשת רכש '+p.no}return ''}
 function lgPrep(l,D){if(l.done)return;const i=l.invId?S.inv.find(x=>x.id===l.invId):l.forceNew?null:lgFindInv(l,D.supplier);l.invId=i?i.id:'';l.twice=lgTwice(l,D);if(!l.toSet)l.to=l.twice||/משלוח|הובלה|דמי|חיוב לפי/.test(l.desc)&&!l.pn?'none':'stock'}
+/* typing a year sends 0002, 0020, 0202 on the way to 2026. Screens that redraw on a date must wait for the whole year */
+const dtPart=el=>!!el&&el.type==='date'&&!!el.value&&Number(el.value.slice(0,el.value.indexOf('-')))<1950;
+['input','change'].forEach(n=>window.addEventListener(n,e=>{if(dtPart(e.target))e.stopImmediatePropagation()},true));
+window.addEventListener('focusout',e=>{const el=e.target;if(dtPart(el)&&document.contains(el)){el.value='';['input','change'].forEach(n=>el.dispatchEvent(new Event(n,{bubbles:true})))}},true);
 function lgCalcDue(D){const s=lgSupOf(D.supplier);if(!D.dueSet)D.due=D.kind==='dn'?'':lgDue(D.date,s&&s.terms!=null&&s.terms!==''?s.terms:'',s&&s.payDay)}
 function lgDocModal(){const D=S.lsd,sp=lgSupOf(D.supplier),v=k=>esc(D[k]??''),dn=D.kind==='dn',mt=['inv','credit'].includes(D.kind),op=D.kind==='open',paid=!D.isNew&&lgPaid(D.id);D.lines.forEach(l=>lgPrep(l,D));const wait=dn?D.lines.filter(l=>!l.done&&l.to!=='none'&&String(l.desc).trim()).length:0;
   const dest=(l,i)=>{if(mt){const A=lmAl(l),it=l.invId&&S.inv.find(x=>x.id===l.invId),G=it||A.length||!String(l.desc||'').trim()?[]:[...new Set([...lgGuess(l),...lmItemLike(l)])].slice(0,3);return A.map((a,n)=>`<span class="pill ok">${esc(a.q)} ל${esc(lmTxt(a))}</span> <button class="linkbtn" data-lmun="${i}|${n}">בטל</button> `).join('')+(A.length?'':`<div class="note">${it?'אצלנו: <b>'+esc(invName(it))+'</b> (יש '+esc(it.qty??0)+')':l.forceNew?'פריט חדש אצלנו':'<b>הפריט לא מוכר מהספק הזה.</b>'} <button class="linkbtn" data-lspick="${i}">${it?'זה פריט אחר':'בחר פריט קיים'}</button>${it?` <button class="linkbtn" data-lsnew="${i}">פריט חדש</button>`:''}</div>${G.length?`<div class="note">אולי זה: ${G.map(g=>`<button class="btn small" data-lsuse="${i}|${esc(g.id)}">${esc(invName(g))} (יש ${esc(g.qty??0)})</button>`).join(' ')}</div>`:''}`)}if(l.done)return `<span class="pill ok">${l.done.job?'יצא לעבודה '+esc(l.done.job):'נכנס למלאי'}</span>`;const it=l.invId&&S.inv.find(x=>x.id===l.invId),G=it?[]:lgGuess(l);
@@ -4858,7 +4862,7 @@ function lmScore(D,l,d,tk){const it=l.invId||'',L=lmLike(tk,d.tk),same=!!(it&&d.
 /* what a person already approved for the same thing from the same supplier */
 function lmPast(D,l){const sk=lgK(D.supplier),pn=lgNo(l.pn),ds=lgK(l.desc),H=lmAll().filter(x=>!x.a.old&&lgK(x.D.supplier)===sk&&(lgK(x.l.desc)===ds||pn.length>=4&&lgNo(x.l.pn)===pn&&lmSame(l,{name:x.l.desc}))&&['gen','stock'].includes(x.a.k));return H.length?H[H.length-1].a:null}
 /* oil and grease serve many jobs and nobody measures them per job. A seal or a pump "of oil" is a part, not oil */
-const lmOil=t=>/(^|[^א-ת])(שמן|שמני|שמנים|גריז|גריס)(?![א-ת])/.test(t||'')&&!/מחזיר|אטם|אטמי|סימרינג|טבעת|אורינג|משאב|מסנן|פילטר|צינור|מיכל|מד |מדיד|פקק|פיית|רגש|אקדח|מגרזת|מצנן|מקרר/.test(t||'')&&!/(^|[^א-ת])(מיסב|מיסבים|מנוע חשמלי|גיר|ממסרת)(?![א-ת]).*(שמן|גריז)/.test(t||'');
+const lmOil=t=>/(^|[^א-ת])(פח|חבית|ג׳?ריקן|דלי)\s+(של\s+)?הידראולי/.test(t||'')||/(^|[^א-ת])הידראולי\s*(ISO|VG|HLP|AW|-|\s)*(22|32|46|68|100|150|220)(?!\d)/i.test(t||'')&&!/משאב|מנוע|צינור|אטם|מסנן|פילטר|בוכנ|שסתום|מגבה|צילינדר/.test(t||'')||/(^|[^א-ת])(שמן|שמני|שמנים|גריז|גריס)(?![א-ת])/.test(t||'')&&!/מחזיר|אטם|אטמי|סימרינג|טבעת|אורינג|משאב|מסנן|פילטר|צינור|מיכל|מד |מדיד|פקק|פיית|רגש|אקדח|מגרזת|מצנן|מקרר/.test(t||'')&&!/(^|[^א-ת])(מיסב|מיסבים|מנוע חשמלי|גיר|ממסרת)(?![א-ת]).*(שמן|גריז)/.test(t||'');
 function lmPlan(D){const dem=lmDem(),L=(D.lines||[]).map((l,i)=>({l,i})).filter(({l})=>String(l.desc||'').trim()&&lmLeft(l)>0&&!l.chk);
   const R=L.map(({l,i})=>{if(!l.invId){const f=lgFindInv(l,D.supplier);if(f)l=Object.assign({},l,{invId:f.id})}const tk=lmTok(l.desc+' '+(l.pn||''));return {l,i,c:D.kind==='credit'||lmOil(l.desc)?[]:dem.map(d=>({d,s:lmScore(D,l,d,tk)})).filter(x=>x.s>=30)}});
   const near=new Map();R.forEach(r=>{r.c.sort((a,b)=>b.s-a.s||String(a.d.d).localeCompare(String(b.d.d)));const b=r.c[0];if(b&&b.s>=60&&b.d.id)near.set(b.d.id,(near.get(b.d.id)||0)+1)});
@@ -7647,6 +7651,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798406787"></script>
+<script type="module" src="fb.js?v=1798407060"></script>
 </body>
 </html>

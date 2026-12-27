@@ -647,6 +647,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
 .bctype.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
 .bcfault{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
 .bcfault textarea{width:100%;min-height:60px;margin:6px 0}
+.qmp{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.qmp b{min-width:130px}.qmp .qmto{margin:0}.qmw{margin:0 0 10px}
 .cqpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.cqpg button{position:relative;padding:0;border:3px solid transparent;border-radius:10px;overflow:hidden;aspect-ratio:4/3;background:#eee;cursor:pointer}.cqpg img{width:100%;height:100%;object-fit:cover;display:block}.cqpg .ck{display:none;position:absolute;top:6px;inset-inline-start:6px;width:28px;height:28px;border-radius:50%;background:#771514;color:#fff;font-weight:700;align-items:center;justify-content:center}.cqpg [aria-pressed=true]{border-color:#771514}.cqpg [aria-pressed=true] .ck{display:flex}.woquick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.rplp{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));max-width:560px}.baktb{width:100%;min-width:0!important;table-layout:fixed;overflow-wrap:anywhere;border-collapse:collapse;margin:8px 0}.baktb td,.baktb th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}.baktb tr.df td{background:#fdf1e3;font-weight:600}.replbox{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:12px 0;background:#fff}.replhd{display:flex;gap:8px;align-items:center;font-weight:700}.replcu{margin:10px 0 4px;padding:8px 10px;border-radius:8px;background:#f7f3f2;overflow-wrap:anywhere}.qmst:empty{display:none}.qmst{margin:8px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}.qmr{padding:6px 0;overflow-wrap:anywhere}.qmto{display:flex;gap:8px;align-items:center;padding:4px 0;font-weight:400;flex-wrap:wrap}.bcphs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bcph{position:relative;display:inline-block}.bcph img{width:84px;height:84px;object-fit:cover;border-radius:8px;display:block;border:1px solid var(--line)}
 .bcphx{position:absolute;top:-6px;inset-inline-end:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:12px;cursor:pointer}
@@ -746,7 +747,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 08:56</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 09:44</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1211,6 +1212,12 @@ function techsOf(j){return j?[...new Set([j.assignee,...((j.plan&&j.plan.techs)|
 function techsTxt(j){return techsOf(j).join(', ')}
 function mineT(j){return techsOf(j).some(isMe)}
 function setTechs(j,L){L=[...new Set(L.filter(Boolean))];j.plan=j.plan||{};j.plan.techs=L;j.assignee=L[0]||''}
+// a job that was given to this technician although it is not in a workshop stage: new equipment to deliver, or a date that was set after the job came to this stage
+function workerDo(j){if(!mineT(j)||j.delivered||dnList(j).length)return false;if(j.stage==='supply')return true;if(!['approval','ready','quote_prep','quote_sent'].includes(j.stage))return false;
+  const d=planD(j),t=String(((j.stageLog||[]).slice(-1)[0]||{}).t||'').slice(0,10);return !!d&&(j.stage==='approval'||d>t)}
+// given to him, still open, and with the office, the manager or the customer
+function workerRest(shown){return S.jobs.filter(j=>mineT(j)&&!shown.has(j.id)&&ACTIVE.includes(j.stage)&&!['invoice','post_quote'].includes(j.stage)&&!j.delivered&&!dnList(j).length).sort(sortJobs)}
+const wWait=j=>({intake:'עוד לא נשלחה לביצוע',approval:'יש אישור, המנהל עוד לא שלח לביצוע',quote_prep:closeChecks(j).order?'במשרד':'ממתינה להצעת מחיר',quote_sent:closeChecks(j).order?'יש הזמנה, במשרד':'ממתינה להזמנת הלקוח',ready:'מוכנה: להפיק תעודת משלוח ולמסור ללקוח'})[j.stage]||'';
 function noTech(j){return !techsOf(j).length&&!!planD(j)&&['inspect','in_work','field'].includes(j.stage)}
 function techNames(j){return [...new Set([...(S.settings.team||[]).filter(t=>t.role==='worker'),...(S.settings.team||[]).filter(t=>t.role==='manager')].map(t=>t.name).concat(techsOf(j)))].filter(Boolean)}
 function techChips(j,attr){const T=techsOf(j);return techNames(j).map(n=>`<label><input type="checkbox" ${attr} value="${esc(n)}" ${T.includes(n)?'checked':''}>${esc(n)}</label>`).join('')}
@@ -1410,7 +1417,7 @@ function modelHay(j){return [j.equipType,j.maker,j.model,j.tag,j.serial,...(j.un
 function filtered(){
   const q=S.q.trim().toLowerCase();const nx=numExact(q);
   return S.jobs.filter(j=>{
-    if(S.me.role==='worker'&&(!['inspect','in_work','field'].includes(j.stage)||(techsOf(j).length&&S.me.name&&!mineT(j))))return false;
+    if(S.me.role==='worker'&&!workerDo(j)&&(!['inspect','in_work','field'].includes(j.stage)||(techsOf(j).length&&S.me.name&&!mineT(j))))return false;
     if(S.fUrg&&effUrg(j)!==S.fUrg)return false;
     if(S.fKind&&j.kind!==S.fKind)return false;
     if(S.fAs==='__none'&&techsOf(j).length)return false;if(S.fStage&&S.fStage.notech&&!noTech(j)&&j.stage!=='intake')return false;
@@ -1428,7 +1435,7 @@ function myJobs(){
   return S.jobs.filter(j=>{
     const o=ST[j.stage].role;if(!o)return false;
     if(r==='manager')return o==='manager'||noTech(j);
-    if(r==='worker')return o==='worker'&&(!techsOf(j).length||!S.me.name||mineT(j));
+    if(r==='worker')return (o==='worker'&&(!techsOf(j).length||!S.me.name||mineT(j)))||workerDo(j);
     return o==='office'||(j.stage==='intake'&&!j.assignee);
   }).sort((a,b)=>r==='worker'&&S.me.name?(mineT(b)-mineT(a))||((isMe(b.inspBy)?1:0)-(isMe(a.inspBy)?1:0))||sortJobs(a,b):sortJobs(a,b));
 }
@@ -1579,10 +1586,10 @@ function mgrGrid(mine){S.mgrF=S.mgrF||'';const st=[...new Set(mine.map(j=>j.stag
     ${L.length?L.map(row).join(''):'<p class="note">אין דברים שמחכים לך כרגע.</p>'}</section>
   <div class="mside"><section class="dcard"><h3>איפה העבודות עכשיו</h3>${gc.map(([l,ss,n])=>`<button class="hbar hbtn" data-kpi="${ss.length===1?'st:'+ss[0]:ss.includes('in_work')?'st:exec':'st:'+ss[0]}"><span>${l}</span><span class="tr"><span class="fl" style="display:block;width:${Math.round(n/gm*100)}%"></span></span><span class="vl num">${n}</span></button>`).join('')}<p style="margin:8px 0 0"><button class="linkbtn" data-view="board">ללוח העבודה המלא</button></p></section>
   ${techs.length?`<section class="dcard"><h3>עומס טכנאים</h3>${load.map(([n,c])=>`<div class="tload"><span class="avatar sm" aria-hidden="true">${esc(String(n).charAt(0))}</span><span>${esc(n)}</span><span class="dots" aria-label="${c} עבודות פתוחות">${[...Array(Math.max(4,Math.min(8,c)))].map((_,i)=>`<i class="${i<c?(c>=5?'hi':'on'):''}"></i>`).join('')}</span><b class="num">${c}</b></div>`).join('')}<p class="note" style="margin:6px 0 0">עבודות פתוחות בפירוק, בעבודה ובשטח</p></section>`:''}</div></div>`}
-function workerSoon(){return S.jobs.filter(j=>(['intake','approval','supply'].includes(j.stage)||(['quote_prep','quote_sent'].includes(j.stage)&&(closeChecks(j).order||logiOn(j,'noQuote'))))&&techsOf(j).length&&(!S.me.name||mineT(j))&&!j.delivered&&!dnList(j).length&&!(j.stageLog||[]).some(l=>['in_work','ready','field'].includes(l.stage))).sort(sortJobs)}
+function workerSoon(){return S.jobs.filter(j=>(['intake','approval','supply'].includes(j.stage)||(j.stage==='ready'&&logiOn(j,'fieldInstall'))||(['quote_prep','quote_sent'].includes(j.stage)&&(j.kind==='supply'||closeChecks(j).order||logiOn(j,'noQuote'))&&!(j.stageLog||[]).some(l=>['in_work','ready','field'].includes(l.stage))))&&techsOf(j).length&&(!S.me.name||mineT(j))&&!workerDo(j)&&!j.delivered&&!dnList(j).length).sort(sortJobs)}
 function fieldLinks(j){if(j.kind!=='field'&&!j.siteAddress)return '';const ad=String(j.siteAddress||(custOf(j)||{}).address||'').trim();const ph=String(j.siteMgrPhone||j.phone||'').replace(/[^\d+]/g,'');if(!ad&&!ph)return '';
   return `<div class="flinks" style="display:flex;gap:8px;margin:6px 0">${ad?`<a class="btn small" href="https://waze.com/ul?q=${encodeURIComponent(ad)}&navigate=yes" target="_blank" rel="noopener">🧭 ניווט</a>`:''}${ph?`<a class="btn small" href="tel:${esc(ph)}">📞 חייג${j.siteMgr||j.contact?' ל'+esc(j.siteMgr||j.contact):''}</a>`:''}</div>`}
-function techCard(j){const eu=effUrg(j);const c=ctaFor(j)||'פתח';const td=todoNow(j);const pd=(j.plan&&j.plan.start)||'';
+function techCard(j){const eu=effUrg(j);const c=ctaFor(j)||'פתח';const td=(S.me.role==='worker'&&wWait(j))||todoNow(j);const pd=(j.plan&&j.plan.start)||'';
   const sub=[j.kind==='field'&&j.siteAddress?'📍 '+j.siteAddress:'',pd&&pd>locISO()?'לביצוע '+fmtD(pd):''].filter(Boolean).join(' | ');
   return `<article class="tcard tcmini ${eu==='critical'?'hot':''}"><div class="tcb"><b><span class="num">${esc(j.no)}</span> ${esc(custLine(j))}${eu!=='normal'?` <span class="pill ${eu}">${esc(URG[eu].label)}</span>`:''}</b><span>${esc(eqLine(j)||KIND[j.kind]||'')}</span>${td?`<span style="color:var(--accent2,#185FA5)">${esc(td)}</span>`:''}${sub?`<span class="note">${esc(sub)}</span>`:''}</div>
     <div class="tca"><button class="btn primary big" data-open="${esc(j.id)}" data-opentab="${stageTab(j)}">${esc(c)}</button></div></article>`}
@@ -2254,8 +2261,9 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
       if(pool.length)h+=`<section class="group"><h2>ממתינות לפירוק ובדיקה<span class="num">${pool.length}</span></h2><p class="note">עבודות שהגיעו לסדנה ועוד לא התחילו לבדוק אותן.</p><div class="formlist">${pool.map(j=>`<div class="formrow trow"><div><b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(eqLine(j)||KIND[j.kind]||'')}${j.received?' | התקבלה '+esc(fmtD(j.received)):''}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small primary" data-wtake="${esc(j.id)}">התחל פירוק ובדיקה</button><button class="btn small" data-open="${esc(j.id)}">פתח</button></div></div>`).join('')}</div></section>`;
       if(!rest.length&&!hot.length&&!hotS.length&&!pool.length)h+='<div class="callout"><h2>אין עבודות שממתינות לך כרגע</h2></div>'}}
     else h+=mine.length?`<section class="group"><h2>מה צריך לעשות עכשיו<span class="num">${mine.length}</span></h2><div class="formlist">${mine.map(taskRow).join('')}</div></section>`:'';
-    if(S.me.role==='worker'){const soon=workerSoon().filter(j=>effUrg(j)!=='critical');
-      if(soon.length)h+=`<section class="group"><h2>בקרוב אצלך<span class="num">${soon.length}</span></h2><p class="note">עבודות שמשויכות אליך ושיש להן אישור, או ציוד לאספקה שבדרך. הן יעברו אליך לביצוע כשהמנהל ישלח אותן. עבודות שמחכות לאישור הלקוח לא מופיעות כאן.</p><div class="cards">${soon.map(j=>card(j,true,false)).join('')}</div></section>`}
+    if(S.me.role==='worker'){const soon=workerSoon().filter(j=>effUrg(j)!=='critical'&&cm(j)),oth=workerRest(new Set([...myJobs(),...workerSoon()].map(j=>j.id))).filter(cm);
+      if(soon.length)h+=`<section class="group"><h2>בקרוב אצלך<span class="num">${soon.length}</span></h2><p class="note">עבודות שמשויכות אליך ושיש להן אישור, או ציוד לאספקה שבדרך. הן יעברו אליך לביצוע כשהמנהל ישלח אותן. </p><div class="cards">${soon.map(j=>card(j,true,false)).join('')}</div></section>`;
+      if(oth.length)h+=`<details class="group gfold" ${cq?'open':''}><summary><h2>משויכות אליך, אצל המשרד או הלקוח<span class="num">${oth.length}</span></h2></summary><div class="formlist">${oth.map(j=>`<div class="formrow trow"><div><b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(eqLine(j)||KIND[j.kind]||'')} | ${esc(wWait(j)||ST[j.stage].label)}</div></div><button class="btn small" data-open="${esc(j.id)}">פתח</button></div>`).join('')}</div></details>`}
     if(S.me.role==='office'||S.me.role==='manager'){
       h+=replPanel();const lw=invLow().filter(i=>!openStockPurch(i.id));if(lw.length)h+=`<section class="group"><h2>מלאי מתחת למינימום<span class="num">${lw.length}</span></h2><div class="tablewrap flush"><table><thead><tr><th>פריט</th><th>כמות</th><th>מינימום</th><th>ספק</th><th></th></tr></thead><tbody>${lw.map(i=>`<tr data-invopen="${esc(i.id)}"><td>${esc(invName(i))}</td><td class="num">${esc(i.qty)}</td><td class="num">${esc(i.min)}</td><td>${esc(i.supplier||'')}</td><td><button class="btn small" data-invorder="${esc(i.id)}">צור בקשת רכש</button></td></tr>`).join('')}</tbody></table></div></section>`}
     
@@ -2933,7 +2941,7 @@ function tabBodyOld(j){
       
       ${fld('סוג עבודה','kind',{options:Object.entries(KIND).filter(([k])=>k!=='rfq'||j.kind==='rfq')})}
       ${fld('תאריך קבלת עבודה','received',{type:'date'})}
-    </div>${S.me.role!=='worker'&&(planD(j)||techsOf(j).length||['approval','in_work','field'].includes(j.stage))?`<div class="field" style="margin-top:12px" id="techBox"><label>טכנאים לביצוע (אחד או יותר)</label><div class="kinds">${techChips(j,'data-ptech')}</div><p class="note" style="margin:4px 0 0">${planD(j)?'העבודה תופיע לכל מי שמסומן ביומן בתאריך הזה.':'בלי תאריך העבודה לא מופיעה ביומן.'}</p></div>`:''}
+    </div>${S.me.role!=='worker'&&(planD(j)||techsOf(j).length||['approval','in_work','field','ready'].includes(j.stage)||(j.kind==='supply'&&!['closed','rejected'].includes(j.stage)))?`<div class="field" style="margin-top:12px" id="techBox"><label>${j.kind==='supply'?'מי מספק ומתקין (אחד או יותר)':'טכנאים לביצוע (אחד או יותר)'}</label><div class="kinds">${techChips(j,'data-ptech')}</div><p class="note" style="margin:4px 0 0">${planD(j)?'העבודה תופיע לכל מי שמסומן ביומן בתאריך הזה.':(j.kind==='supply'?'העבודה תופיע אצל מי שמסומן. ':'')+'בלי תאריך העבודה לא מופיעה ביומן.'}</p></div>`:''}
     <h3>אופן הטיפול</h3><div class="kinds">${j.kind!=='field'?LOGI.map(([k,v])=>`<label><input type="checkbox" data-logi="${k}" ${logiOn(j,k)?'checked':''}>${v}</label>`).join(''):''}${S.me.role!=='worker'&&j.kind==='field'&&j.urgency!=='critical'?`<label class="noq"><input type="checkbox" data-logi="noQuote" ${logiOn(j,'noQuote')?'checked':''}>לביצוע ללא הצעת מחיר</label>`:''}${j.kind==='supply'&&S.me.role!=='worker'?`<label class="eilchk"><input type="checkbox" data-jeilat ${jobEilat(j)?'checked':''}>אספקה לאילת – ציוד חדש פטור ממע״מ</label>`:''}</div>
     ${S.me.role!=='worker'?'<h3>שיפוץ תקופתי</h3>'+perCardHtml(j):''}
     <h3>לקוח</h3>
@@ -3827,7 +3835,7 @@ function quoteMsg(j){
 const MSG={
   quote:j=>({title:'שליחת הצעת מחיר '+((j.quote||{}).extNo||j.no),subject:`הצעת מחיר ${(j.quote||{}).extNo||j.no}${S.settings.company?' | '+S.settings.company:''}${j.customer?' | '+j.customer:''}`,
     text:quoteMsg(j),recips:[...custRs(j),...teamR(()=>true,'לידיעה')],teamPrefix:true,log:'הצעת מחיר נשלחה',
-    note:'מצרפים את קובץ ההצעה שהופק במשרדית (במייל צירוף רגיל, בוואטסאפ אטב).',extra:'<button class="btn primary" data-qmopen>✉ שלח מהתוכנה, עם PDF ואישור קבלה</button>'+(j.docs||[]).filter(f=>f.cat==='quote').map(f=>`<a class="btn" href="${esc(fileUrl(f.id))}" target="_blank" rel="noopener">פתח את ${esc(f.name)}</a>`).join(''),
+    note:'מצרפים את קובץ ההצעה שהופק במשרדית (במייל צירוף רגיל, בוואטסאפ אטב).',extra:'<button class="btn primary" data-qmopen>✉ שלח עם PDF, במייל או בוואטסאפ</button>'+(j.docs||[]).filter(f=>f.cat==='quote').map(f=>`<a class="btn" href="${esc(fileUrl(f.id))}" target="_blank" rel="noopener">פתח את ${esc(f.name)}</a>`).join(''),
     mark:j.stage==='quote_prep'?{label:'סמן שההצעה נשלחה ללקוח',act:'markSent'}:null}),
   tech:j=>{const t=(S.settings.team||[]).filter(x=>techsOf(j).includes(x.name)&&!isMe(x.name)&&(x.phone||x.email));
     const lines=[`${ST[j.stage].label}: עבודה ${j.no}`,`לקוח: ${j.customer||''}${j.site?' | אתר '+j.site:''}`,eqLine(j)||j.serial?`ציוד: ${jobHead(j)}`:'',
@@ -4967,8 +4975,8 @@ function renderCust(){
       <label class="field wide" style="flex-direction:row;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-cf="eilat" ${(S.cpd.eilat!=null?S.cpd.eilat:/אילת/.test([S.cpd.address,...(S.cpd.sites||[]).map(x=>x.name+' '+x.address)].join(' ')))?'checked':''}> לקוח באילת – פטור ממע״מ על ציוד חדש</label>
     </div>
     <h3>אנשי קשר</h3>
-    <div class="tablewrap flush"><table class="lines"><thead><tr><th>שם</th><th style="width:130px">תפקיד</th><th style="width:140px">טלפון</th><th style="width:200px">מייל</th><th style="width:36px"></th></tr></thead><tbody>
-    ${c.contacts.map((x,i)=>`<tr>${['name','role','phone','email'].map(k=>`<td><input data-cc="${i}" data-k="${k}" value="${esc(x[k]||'')}" ${k==='phone'?'inputmode="tel"':''}${k==='email'?'type="email" multiple':''} aria-label="${{name:'שם',role:'תפקיד',phone:'טלפון',email:'מייל'}[k]}"></td>`).join('')}<td><button class="x" data-ccrm="${i}" aria-label="מחק איש קשר">×</button></td></tr>`).join('')}
+    <div class="tablewrap flush"><table class="lines"><thead><tr><th>שם</th><th style="width:130px">תפקיד</th><th style="width:140px">טלפון</th><th style="width:200px">מייל</th><th style="width:74px">מקבל הצעות מחיר</th><th style="width:36px"></th></tr></thead><tbody>
+    ${c.contacts.map((x,i)=>`<tr>${['name','role','phone','email'].map(k=>`<td><input data-cc="${i}" data-k="${k}" value="${esc(x[k]||'')}" ${k==='phone'?'inputmode="tel"':''}${k==='email'?'type="email" multiple':''} aria-label="${{name:'שם',role:'תפקיד',phone:'טלפון',email:'מייל'}[k]}"></td>`).join('')}<td style="text-align:center"><input type="checkbox" data-cc="${i}" data-k="quotes" ${x.quotes?'checked':''} aria-label="מקבל הצעות מחיר" style="width:20px;height:20px;min-height:0"></td><td><button class="x" data-ccrm="${i}" aria-label="מחק איש קשר">×</button></td></tr>`).join('')}
     </tbody></table></div>
     <button class="btn small" data-ccadd style="margin-top:6px">הוסף איש קשר</button>
     <h3>אתרים</h3>
@@ -5299,7 +5307,7 @@ document.addEventListener('paste',e=>{const t=e.target;if(!t.matches||!t.matches
   const tr=t.closest('tr'),r0=[...tr.parentNode.children].indexOf(tr),I=[...tr.querySelectorAll('[data-rpt]')],c0=I.indexOf(t),K=I.map(i=>i.dataset.k);let n=0;rpLive(L=>x.split('\n').forEach(line=>{const V=line.split('\t').map(rpN);if(!V.some(v=>/\d/.test(v))||(['kw','seal'].includes(K[c0])&&!/\d/.test(V[0])))return;while(L.length<=r0+n)L.push(RP_BLANK());const o=L[r0+n];n++;V.forEach((v,i)=>{const k=K[c0+i];if(!k)return;const m=(v.match(/[\d.]+$/)||v.match(/[\d.]+/)||[''])[0];if(k.startsWith('add.')){o.add=o.add||{};o.add[k.slice(4)]=m}else o[k]=m})}),sl);renderMain();toast('הודבקו '+n+' שורות. בדוק ושמור')});
 function renderSched(main){
   const techs=(S.settings.team||[]).filter(t=>t.role==='worker'||t.role==='manager').map(t=>t.name);
-  const jobs=filtered().filter(j=>['approval','in_work','inspect','field'].includes(j.stage));
+  const jobs=filtered().filter(j=>['approval','in_work','inspect','field'].includes(j.stage)||(j.stage==='supply'&&techsOf(j).length));
   const cols=[...techs,...[...new Set(jobs.flatMap(techsOf).filter(a=>!techs.includes(a)))]];
   const sortP=(a,b)=>String((a.plan||{}).start||'9999').localeCompare(String((b.plan||{}).start||'9999'))||sortJobs(a,b);
   const item=j=>{const p=j.plan||{};const ps=partsState(j);return `<button class="sitem ${j.stage==='approval'?'wait':''} u-${esc(j.urgency||'normal')}" data-open="${esc(j.id)}">
@@ -5606,31 +5614,58 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.matches||!t.
 function qmOf(j){return j?(S.qmail||[]).filter(q=>q.job===j.id).sort((a,b)=>String(b.sentAt).localeCompare(String(a.sentAt))):[]}
 function qmSt(q){return q.status==='error'?['לא נשלח','late']:q.bounceAt?['המייל חזר, לא נמסר','late']:q.ackAt?['הלקוח אישר קבלה','ok']:q.replyAt?['הלקוח ענה במייל','ok']:q.readAt?['נקרא','ok']:q.dlvAt?['נמסר','ok']:q.status==='check'?['לבדוק בדואר היוצא','late']:q.status==='sending'?['בשליחה','high']:['נשלח, אין עדיין אישור','high']}
 function qmPill(j){const q=j.stage==='quote_sent'?qmOf(j)[0]:null;if(!q)return '';const t=qmSt(q);return ` <span class="pill ${t[1]}">✉ ${t[0]}</span>`}
-function qmStat(j){const L=qmOf(j);if(!L.length)return '';return `<b>הצעות שנשלחו במייל</b>${L.slice(0,5).map(q=>{const t=qmSt(q),ev=[['נמסר',q.dlvAt],['נקרא',q.readAt],['הלקוח אישר קבלה',q.ackAt],['הלקוח ענה',q.replyAt],['חזר',q.bounceAt]].filter(x=>x[1]);
+function qmStat(j){const W=(j.quote||{}).wa||[];return qmStatM(j)+(W.length?`<b>הצעות בוואטסאפ</b>${W.slice(0,5).map(w=>`<div class="qmr">${fmtDT(w.t)} אל ${esc(w.n)} <bdi dir="ltr">${esc(w.p)}</bdi>${w.by?' | '+esc(w.by):''} | <a class="doclink" href="${esc(w.url)}" target="_blank" rel="noopener">הקובץ</a></div>`).join('')}`:'')}
+function qmStatM(j){const L=qmOf(j);if(!L.length)return '';return `<b>הצעות שנשלחו במייל</b>${L.slice(0,5).map(q=>{const t=qmSt(q),ev=[['נמסר',q.dlvAt],['נקרא',q.readAt],['הלקוח אישר קבלה',q.ackAt],['הלקוח ענה',q.replyAt],['חזר',q.bounceAt]].filter(x=>x[1]);
   return `<div class="qmr"><span class="pill ${t[1]}">${t[0]}</span> <span>${fmtDT(q.sentAt)} אל <bdi dir="ltr">${esc((q.to||[]).join(', '))}</bdi>${q.detail?' | עם פירוט מחירים':''}${q.by?' | '+esc(q.by):''}</span>${ev.length?`<div class="note">${ev.map(x=>x[0]+' '+fmtDT(x[1])).join(' | ')}</div>`:''}${q.url?otMail({mailUrl:q.url}):''}</div>`}).join('')}`}
 function qmPaint(){const h=document.querySelector('.qmst');if(h&&S.draft)h.innerHTML=qmStat(S.draft)}
-function qmOpen(){const j=S.draft;if(!j)return;flushSave();const m=MSG.quote(j),seen=new Set(),R=[];custRs(j).forEach(r=>String(r.email||'').split(/[,;\s]+/).filter(Boolean).forEach(e=>{if(!seen.has(e.toLowerCase())){seen.add(e.toLowerCase());R.push({e,n:r.name,on:!R.length})}}));const c=custOf(j)||{};(c.contacts||[]).concat({name:c.name,email:c.email}).forEach(x=>String(x.email||'').split(/[,;\s]+/).filter(Boolean).forEach(e=>{if(!seen.has(e.toLowerCase())){seen.add(e.toLowerCase());R.push({e,n:x.name||'',on:false})}}));
-  S.qm={job:j.id,R,more:'',subject:m.subject,text:m.text.replace(sig(),'').trim(),busy:'',err:''};qmRender()}
-function qmTo(){const X=S.qm;return [...X.R.filter(r=>r.on).map(r=>r.e),...X.more.split(/[,;\s]+/).filter(Boolean)]}
-function qmRender(){const X=S.qm,j=S.draft;let h=$('#qmbox');if(!X||!j){if(h)h.remove();return}if(!h){h=document.createElement('div');h.id='qmbox';h.className='modal';h.style.zIndex=34;document.body.appendChild(h)}
+const qmWaOk=p=>/^9725\d{8}$/.test(waPhone(p));
+/* one row per person: a tick for mail and a tick for WhatsApp. Ticked at the start: contacts marked "gets quotes" in the customer card, else the first address that is not ours */
+function qmPeople(j){const c=custOf(j)||{},ct=(c.contacts||[])[0]||{},st=siteOf(j)||{},sm=siteMgrR(j),R=[],sE=new Set(),sP=new Set(),own=new Set([S.settings.email,(S.mstate||{}).account].flatMap(x=>String(x||'').toLowerCase().split(/[,;\s]+/)).filter(Boolean));
+  const add=(n,nm,email,phone,q)=>{let E=String(email||'').split(/[,;\s]+/).filter(Boolean),P=waPhone(phone)?String(phone).trim():'';
+    if(q)R.forEach(x=>{if((x.e&&E.some(e=>e.toLowerCase()===x.e.toLowerCase()))||(x.p&&P&&waPhone(x.p)===waPhone(P))){x.q=true;if(nm){x.nm=nm;x.n=n}}});
+    E=E.filter(e=>!sE.has(e.toLowerCase()));if(P&&sP.has(waPhone(P)))P='';
+    const same=nm&&R.find(x=>x.nm===nm);if(same){if(!same.p&&P){same.p=P;sP.add(waPhone(P));P=''}if(!same.e&&E.length){same.e=E.shift();sE.add(same.e.toLowerCase())}if(q)same.q=true}
+    if(!E.length&&!P)return;(E.length?E:['']).forEach((e,i)=>{if(e)sE.add(e.toLowerCase());const ph=i?'':P;if(ph)sP.add(waPhone(ph));R.push({n,nm,e,p:ph,q:!!q,own:!!e&&own.has(e.toLowerCase()),on:false,wa:false})})};
+  if(sm)add(sm.name,j.siteMgr||st.contact||'',sm.email,sm.phone);
+  const cn=j.contact||ct.name||'',cc=(c.contacts||[]).find(x=>x.name&&x.name===cn);add(cn||j.customer||'הלקוח',cn,j.contactEmail||(cc||(j.contact?{}:ct)).email,j.phone||(cc||(j.contact?{}:ct)).phone,cc&&cc.quotes);
+  (c.contacts||[]).forEach(x=>add(x.name||'',x.name||'',x.email,x.phone,x.quotes));add(c.name||j.customer||'','',c.email,c.phone);
+  const Q=R.filter(x=>x.q&&!x.own);if(Q.length)Q.forEach(x=>{x.on=!!x.e;x.wa=qmWaOk(x.p)});else{const f=R.find(x=>x.e&&!x.own);if(f)f.on=true}
+  return R}
+const qmHi=nm=>`שלום${nm?' '+nm:''},`;
+function qmGreet(){const X=S.qm,N=[...new Set(X.R.filter(r=>r.on||r.wa).map(r=>r.nm))];if(!N.length)return;const h=qmHi(N.length===1&&!X.more.trim()?N[0]:'');if(X.text.split('\n')[0]===X.hi){X.text=h+X.text.slice(X.hi.length);X.hi=h}}
+function qmOpen(){const j=S.draft;if(!j)return;flushSave();const m=MSG.quote(j),text=m.text.replace(sig(),'').trim();
+  S.qm={job:j.id,R:qmPeople(j),more:'',subject:m.subject,text,hi:text.split('\n')[0],busy:'',err:''};qmGreet();qmRender()}
+function qmTo(){const X=S.qm;return [...X.R.filter(r=>r.on&&r.e).map(r=>r.e),...X.more.split(/[,;\s]+/).filter(Boolean)]}
+function qmWaText(r){const X=S.qm,t=X.text.split('\n')[0]===X.hi?qmHi(r.nm)+X.text.slice(X.hi.length):X.text;return [t,'לצפייה בהצעה (PDF):\n'+X.link,sig()].join('\n\n')}
+function qmRender(){const X=S.qm,j=S.draft;let h=$('#qmbox');if(!X||!j||j.id!==X.job){if(h)h.remove();if(X&&(!j||j.id!==X.job))S.qm=null;return}if(!h){h=document.createElement('div');h.id='qmbox';h.className='modal';h.style.zIndex=34;document.body.appendChild(h)}
+  if(X.link){h.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="שליחה בוואטסאפ"><h2>שליחה בוואטסאפ – עבודה ${esc(j.no)}</h2>${X.mailed?`<p><b>${esc(X.mailed)}</b></p>`:''}<p>לחץ על כל שם. וואטסאפ ייפתח עם ההודעה והקישור ל-PDF, ושם לוחצים "שלח".</p>
+    ${X.R.map((r,i)=>r.wa?`<div class="qmw"><a class="btn ${r.done?'':'primary'}" href="${esc(waUrl(waPhone(r.p),qmWaText(r)))}" target="_blank" rel="noopener" data-qmwa="${i}">${r.done?'✓ נפתח. פתח שוב ל':'פתח וואטסאפ אל '}${esc(r.nm||r.n)}</a> <bdi dir="ltr" class="note">${esc(r.p)}</bdi></div>`:'').join('')}
+    <p class="note">כל מי שיש לו את הקישור יכול לפתוח את ההצעה.</p><div class="sendbtns"><button class="btn" data-qmclose>סיום</button></div></div>`;return}
   const can=(S.mbill||{}).canSend,ph=cqPhotos(j).length,np=cqDet(j)?cqNoPrice(j):0,T=qTot(j);
-  h.innerHTML=`<div class="box wide" role="dialog" aria-modal="true" aria-label="שליחת הצעת מחיר במייל"><h2>שליחת הצעת מחיר במייל – עבודה ${esc(j.no)}</h2>
-  ${can?'':'<p class="lgtw">המייל לא מחובר לשליחה. מנהל מחבר אותו ב"משימות משרד" ← "הגדרות מייל".</p>'}
-  <div class="field"><label>למי</label>${X.R.map((r,i)=>`<label class="qmto"><input type="checkbox" data-qmr="${i}" ${r.on?'checked':''}> ${esc(r.n)} <bdi dir="ltr">${esc(r.e)}</bdi></label>`).join('')}<input id="qm_more" data-qmk="more" type="email" multiple dir="ltr" value="${esc(X.more)}" placeholder="כתובת נוספת" aria-label="כתובת מייל נוספת"></div>
-  <div class="field"><label for="qm_s">נושא</label><input id="qm_s" data-qmk="subject" value="${esc(X.subject)}"></div><div class="field"><label for="qm_t">נוסח</label><textarea id="qm_t" data-qmk="text" rows="8">${esc(X.text)}</textarea></div>
-  <p class="note">מצורף: הצעת מחיר ב-PDF, סה״כ ${money2(T.total)} ₪ כולל מע״מ${cqDet(j)?', עם פירוט מחירים':''}${ph?', עם '+ph+' תמונות':''}. במייל יש כפתור ללקוח לאישור שההצעה התקבלה, והלוגו והפרטים שלנו.</p>
+  h.innerHTML=`<div class="box wide" role="dialog" aria-modal="true" aria-label="שליחת הצעת מחיר"><h2>שליחת הצעת מחיר – עבודה ${esc(j.no)}</h2>
+  ${can?'':'<p class="lgtw">המייל לא מחובר לשליחה. אפשר לשלוח בוואטסאפ. מנהל מחבר את המייל ב"משימות משרד" ← "הגדרות מייל".</p>'}
+  <div class="field"><label>למי</label>${X.R.map((r,i)=>`<div class="qmp"><b>${esc(r.n||'ללא שם')}</b>${r.e?`<label class="qmto"><input type="checkbox" data-qmr="${i}" ${r.on?'checked':''}> מייל <bdi dir="ltr">${esc(r.e)}</bdi>${r.own?' (הכתובת שלנו)':''}</label>`:''}${r.p?`<label class="qmto"><input type="checkbox" data-qmp="${i}" ${r.wa?'checked':''}> וואטסאפ <bdi dir="ltr">${esc(r.p)}</bdi></label>`:''}</div>`).join('')}<input id="qm_more" data-qmk="more" type="email" multiple dir="ltr" value="${esc(X.more)}" placeholder="כתובת מייל נוספת" aria-label="כתובת מייל נוספת"></div>
+  <div class="field"><label for="qm_s">נושא (למייל)</label><input id="qm_s" data-qmk="subject" value="${esc(X.subject)}"></div><div class="field"><label for="qm_t">נוסח</label><textarea id="qm_t" data-qmk="text" rows="8">${esc(X.text)}</textarea></div>
+  <p class="note">הצעת מחיר ב-PDF, סה״כ ${money2(T.total)} ₪ כולל מע״מ${cqDet(j)?', עם פירוט מחירים':''}${ph?', עם '+ph+' תמונות':''}. במייל הקובץ מצורף, ויש כפתור ללקוח לאישור שההצעה התקבלה. בוואטסאפ נשלח קישור לקובץ.</p>
   ${np?`<p class="lgtw">${np} ${j.kind==='supply'?'פריטים עוד בלי מחיר. בהצעה המחיר שלהם יהיה ריק.':'חלקים עוד בלי מחיר. בפירוט יופיע לידם "כלול".'}</p>`:''}${T.total?'':'<p class="lgtw">אין מחיר בהצעה.</p>'}${X.err?`<p class="lgtw" role="alert">${esc(X.err)}</p>`:''}
-  <div class="sendbtns" style="flex-wrap:wrap"><button class="btn primary" data-qmsend ${can&&!X.busy?'':'disabled'}>${esc(X.busy||'שלח')}</button><button class="btn" data-qmclose ${X.busy?'disabled':''}>ביטול</button></div></div>`}
-async function qmSend(){const X=S.qm,id=X&&X.job;if(!X||X.busy||!S.draft||S.draft.id!==id)return;const to=[...new Set(qmTo())],bad=to.find(x=>!/^[^\s@<>"]+@[^\s@<>"]+\.[A-Za-z]{2,}$/.test(x));X.err=!to.length?'סמן נמען או רשום כתובת.':bad?'הכתובת לא תקינה: '+bad:to.length>6?'אפשר עד 6 נמענים.':'';if(X.err){qmRender();return}
+  <div class="sendbtns" style="flex-wrap:wrap"><button class="btn primary" data-qmsend ${X.busy?'disabled':''}>${esc(X.busy||'שלח')}</button><button class="btn" data-qmclose ${X.busy?'disabled':''}>ביטול</button></div></div>`}
+function qmDone(id,line,rec){const add=j=>{addHist(j,line);if(rec){j.quote=j.quote||{};j.quote.wa=[rec,...(j.quote.wa||[])].slice(0,20)}};
+  if(S.draft&&S.draft.id===id){add(S.draft);clearTimeout(saveTimer);saveTimer=null;saveJob(clone(S.draft));if(S.draft.stage==='quote_prep')doAct('markSent');else renderDrawer(true);setTimeout(qmPaint,0)}else withJob(id,add)}
+async function qmSend(){const X=S.qm,id=X&&X.job;if(!X||X.busy||X.link||!S.draft||S.draft.id!==id)return;const to=[...new Set(qmTo())],W=X.R.filter(r=>r.wa&&r.p),bad=to.find(x=>!/^[^\s@<>"]+@[^\s@<>"]+\.[A-Za-z]{2,}$/.test(x));X.err=!to.length&&!W.length?'סמן למי לשלוח, במייל או בוואטסאפ.':to.length&&!(S.mbill||{}).canSend?'המייל לא מחובר לשליחה. בטל את סימון המייל, או חבר אותו.':bad?'הכתובת לא תקינה: '+bad:to.length>6?'אפשר עד 6 נמענים במייל.':'';if(X.err){qmRender();return}
   const step=t=>{X.busy=t;if(S.qm===X)qmRender()};
   try{step('מכין את הקובץ…');flushSave();const j=S.draft;try{syncPriceItems(j)}catch(e){}const [lg,ph]=await Promise.all([logoData(),cqPhotoData(j)]);if(ph.bad)throw new Error('התמונות לא נטענו. בדוק את החיבור ונסה שוב, או בטל את סימון התמונות.');const html=custQuoteDoc(j,lg,ph.src,ph.np);
-    let bl=null;for(const [a,b] of [[2,.92],[2,.75],[1.5,.7]]){bl=await htmlToPdf(html,a,b);if(bl.size<2.9e6)break}if(bl.size>=2.9e6)throw new Error('הקובץ גדול מדי למייל. סמן פחות תמונות.');
-    const b64=await new Promise((a,b)=>{const f=new FileReader();f.onload=()=>a(String(f.result).split(',')[1]);f.onerror=b;f.readAsDataURL(bl)});step('שולח…');
-    const no=(j.quote||{}).extNo||j.no,r=await omCall('quoteSend',{taskId:id,to,subject:X.subject,text:X.text,pdf:b64,pdfName:'הצעת-מחיר-'+no+'.pdf',detail:cqDet(j)});S.qm=null;qmRender();
-    const line='הצעת מחיר '+no+' נשלחה במייל אל '+to.join(', ');if(S.draft&&S.draft.id===id){addHist(S.draft,line);clearTimeout(saveTimer);saveTimer=null;saveJob(clone(S.draft));if(S.draft.stage==='quote_prep')doAct('markSent');else renderDrawer(true)}else withJob(id,x=>addHist(x,line));toast(r&&r.status==='check'?'לא התקבלה תשובה מהשרת. בדוק בדואר היוצא לפני ששולחים שוב.':'ההצעה נשלחה')}
+    let bl=null;for(const [a,b] of [[2,.92],[2,.75],[1.5,.7]]){bl=await htmlToPdf(html,a,b);if(bl.size<2.9e6)break}if(to.length&&bl.size>=2.9e6)throw new Error('הקובץ גדול מדי למייל. סמן פחות תמונות.');
+    const no=(j.quote||{}).extNo||j.no,name='הצעת-מחיר-'+no+'.pdf';let link='';
+    if(W.length){step('מעלה את הקובץ…');let f;try{f=await uploadFile(new File([bl],name,{type:'application/pdf'}))}catch(e){throw new Error('העלאת הקובץ לוואטסאפ נכשלה, ולא נשלח כלום. בדוק את החיבור ונסה שוב.')}link=fileUrl(f.id)}
+    if(to.length){const b64=await new Promise((a,b)=>{const f=new FileReader();f.onload=()=>a(String(f.result).split(',')[1]);f.onerror=b;f.readAsDataURL(bl)});step('שולח…');
+      const r=await omCall('quoteSend',{taskId:id,to,subject:X.subject,text:X.text,pdf:b64,pdfName:name,detail:cqDet(j)});X.mailed=r&&r.status==='check'?'לא התקבלה תשובה מהשרת. בדוק בדואר היוצא לפני ששולחים שוב במייל.':'המייל נשלח אל '+to.join(', ');
+      if(!W.length){S.qm=null;qmRender()}qmDone(id,'הצעת מחיר '+no+' נשלחה במייל אל '+to.join(', '));toast(r&&r.status==='check'?X.mailed:'ההצעה נשלחה במייל')}
+    if(W.length){X.busy='';X.link=link;X.no=no;if(S.qm===X)qmRender()}}
   catch(e){X.busy='';X.err=/לא מוכרת/.test(e.message)?'השרת עוד לא עודכן. צריך להריץ את פקודת העדכון.':e.message||'השליחה נכשלה.';if(S.qm===X)qmRender()}}
+// opening WhatsApp: written once per person. The link itself opens by the browser
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-qmwa]'),X=S.qm;if(!t||!X||!X.link)return;const r=X.R[num(t.dataset.qmwa)];if(!r||r.done)return;r.done=true;setTimeout(()=>{qmDone(X.job,'הצעת מחיר '+X.no+' נפתחה לשליחה בוואטסאפ אל '+(r.nm||r.n)+' '+r.p,{t:new Date().toISOString(),n:r.nm||r.n,p:r.p,url:X.link,by:who()});if(S.qm===X)qmRender()},400)});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-qmopen],[data-qmsend],[data-qmclose]');if(!t)return;e.stopPropagation();const d=t.dataset;if(d.qmopen!=null){if($('#modalHost .box'))closeModal();qmOpen()}else if(d.qmsend!=null)qmSend();else{S.qm=null;qmRender()}},true);
-document.addEventListener('input',e=>{const d=e.target.dataset||{};if(!S.qm)return;if(d.qmr!=null)S.qm.R[num(d.qmr)].on=e.target.checked;else if(d.qmk)S.qm[d.qmk]=e.target.value});
+document.addEventListener('input',e=>{const d=e.target.dataset||{};if(!S.qm)return;if(d.qmr!=null||d.qmp!=null){if(d.qmr!=null)S.qm.R[num(d.qmr)].on=e.target.checked;else S.qm.R[num(d.qmp)].wa=e.target.checked;qmGreet();const x=$('#qm_t');if(x)x.value=S.qm.text}else if(d.qmk)S.qm[d.qmk]=e.target.value});
 function cqClose(){const h=$('#cqpk');if(h)h.remove();const n=S.draft?cqPhotos(S.draft).length:0;document.querySelectorAll('[data-cqpick]').forEach(b=>b.textContent='📷 תמונות להצעה'+(n?' ('+n+')':''))}
 // one field in the app holds an equipment number or a place: the quote says which of them it is
 function tagLbl(t){t=String(t||'');return !/[\u05d0-\u05ea]/.test(t)?'מס׳ ציוד':!/\d/.test(t)||/(קומה|חדר|בניין|בנין|מבנה|תחנ|אזור|גג|מרתף|אולם|קו |מתחם|שער|בריכ|מגדל)/.test(t)?'מיקום הציוד':'זיהוי הציוד'}
@@ -6240,7 +6275,7 @@ if(S.ad&&el.dataset.at){const [i,k]=el.dataset.at.split(':');const t=S.ad.plan[n
   if(el.id==='mineCust'){S.mineCust=el.value;renderMain();const f=$('#mineCust');if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}return}
   if(S.cpd&&el.dataset.cf){S.cpd[el.dataset.cf]=el.type==='checkbox'?el.checked:el.value;return}
   if(S.cpd&&el.dataset.cs!=null){S.cpd.sites[num(el.dataset.cs)][el.dataset.k]=el.value;return}
-  if(S.cpd&&el.dataset.cc!=null){S.cpd.contacts[num(el.dataset.cc)][el.dataset.k]=el.value;return}
+  if(S.cpd&&el.dataset.cc!=null){S.cpd.contacts[num(el.dataset.cc)][el.dataset.k]=el.type==='checkbox'?el.checked:el.value;return}
   if(S.send&&$('#modalHost').contains(el)){
     if(el.id==='sendText'){S.send.text=el.value;updSend()}
     else if(el.id==='sendSubj'){S.send.subject=el.value;updSend()}
@@ -7019,7 +7054,7 @@ function openSimilarQuotes(){const j=S.draft;if(!j)return;const L=similarQuotes(
       addHist(j,'נוספו להצעה '+picks.length+' שורות מעבודות קודמות');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));h.remove();renderDrawer(true);toast(picks.length+' שורות נוספו להצעה')}});
 }
 function quoteHistBtn(){const j=S.draft;if(!j||S.tab!=='quote'||S.me.role==='worker')return;const host=$('#drawerHost .dbody');if(!host||host.querySelector('.sqbar'))return;
-  const el=document.createElement('div');el.className='sqbar';const cd=cqDate(j),nP=cqPhotos(j).length;el.innerHTML=`<div class="sqb"><button class="btn primary" type="button" data-act="custQuote">📄 הצעת מחיר ללקוח</button><button class="btn" type="button" data-qmopen>✉ שלח במייל</button><button class="btn" type="button" data-cqpick>📷 תמונות להצעה${nP?' ('+nP+')':''}</button><button class="btn" type="button" data-sqopen>💡 מחירים מעבודות דומות</button></div>
+  const el=document.createElement('div');el.className='sqbar';const cd=cqDate(j),nP=cqPhotos(j).length;el.innerHTML=`<div class="sqb"><button class="btn primary" type="button" data-act="custQuote">📄 הצעת מחיר ללקוח</button><button class="btn" type="button" data-qmopen>✉ שלח במייל / וואטסאפ</button><button class="btn" type="button" data-cqpick>📷 תמונות להצעה${nP?' ('+nP+')':''}</button><button class="btn" type="button" data-sqopen>💡 מחירים מעבודות דומות</button></div>
   <div class="sqf"><div class="field"><label for="sq_d">תאריך ההצעה</label><input id="sq_d" type="date" data-cqdate value="${esc(cd.d)}"><span class="note" id="sq_dn">${esc(cd.why)}</span></div>
   <div class="field"><label for="sq_l">זמן אספקה (ימי עבודה)</label><input id="sq_l" data-f="quote.lead" inputmode="numeric" value="${esc((j.quote||{}).lead||'')}" placeholder="לא חובה"><span class="note">יופיע בהצעה רק אם ממולא</span></div>
   <div class="field"><label for="sq_v">תוקף (ימים)</label><input id="sq_v" data-f="quote.validDays" inputmode="numeric" value="${esc((j.quote||{}).validDays||'')}" placeholder="30">${sqEndHtml(j)}</div>
@@ -7264,6 +7299,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798354578"></script>
+<script type="module" src="fb.js?v=1798357474"></script>
 </body>
 </html>

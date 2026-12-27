@@ -750,7 +750,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 15:23</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 18:14</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -6866,13 +6866,15 @@ let bcTimer=null;function bcAuto(){clearTimeout(bcTimer);bcTimer=setTimeout(()=>
 function bcFlush(){clearTimeout(bcTimer);if(S.bc&&!S.bc.isNew){bcCollect();bcSave(clone(S.bc),true)}}
 function bcRecips(c){const o=[];if(c.phone||c.contact)o.push({kind:'customer',name:(c.contact||'איש קשר')+(c.building?' | '+c.building:''),phone:c.phone||'',email:'',tag:'בניין'});
   return o}
+// in a paper for the customer: no price means an empty cell, not 0
+function fmtQ(v){v=Math.round(num(v)*100)/100;return v?'₪'+v.toLocaleString('he-IL',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2}):''}
 function bcDoc(c){const B='style="color:#1d4ed8;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact"';
   const ph=(c.faults||[]).flatMap(x=>x.photos||[]).slice(0,6);
   return docShell('הצעת מחיר'+(c.quoteNo?' '+c.quoteNo:'')+' – קריאת שירות ק-'+c.no,`<table><tr><td class="k">לקוח / בניין</td><td ${B}>${esc(bcLine(c))}</td><td class="k">תאריך</td><td>${fmtD(today())}</td></tr>
     <tr><td class="k">סוג הקריאה</td><td colspan="3">${esc(c.type||'')}</td></tr>
     ${c.contact||c.phone?`<tr><td class="k">איש קשר</td><td ${B} colspan="3">${esc([c.contact,c.phone].filter(Boolean).join(' | '))}</td></tr>`:''}</table>
     <h3>הצעת מחיר</h3><table><thead><tr><th>תקלה / מה עושים</th><th style="width:50px">כמות</th><th style="width:95px">מחיר ליח׳ לפני מע״מ</th><th style="width:95px">סה״כ לפני מע״מ</th><th style="width:100px">סה״כ כולל מע״מ</th></tr></thead><tbody>
-    ${bcGroups(c).map(g=>`<tr><td colspan="5" style="background:#eee;font-weight:bold;-webkit-print-color-adjust:exact;print-color-adjust:exact">${esc(g.title)}${g.label?': <span style="font-weight:normal">'+esc(g.label)+'</span>':''}</td></tr>${(()=>{const fx=(c.faults||[]).find(f=>f.id===g.fid);const nt=fx&&String(fx.note||'').trim();return nt?`<tr><td colspan="5" style="font-style:italic">הערה: ${esc(nt)}</td></tr>`:''})()}${g.items.filter(({x})=>String(x.desc||'').trim()).map(({x})=>`<tr><td>${esc(x.desc)}${bcVat0(c,x)?' <b style="color:#c62828;-webkit-print-color-adjust:exact;print-color-adjust:exact">(פטור ממע״מ – אילת)</b>':''}</td><td>${esc(x.qty||1)}</td><td>${fmtM(num(x.price))}</td><td>${fmtM(num(x.qty||1)*num(x.price))}</td><td>${fmtM(bcInc(c,x,num(x.qty||1)*num(x.price)))}</td></tr>`).join('')}<tr><td colspan="3" style="text-align:left">סה״כ ${esc(g.title)}</td><td>${fmtM(bcGSum(g))}</td><td><b style="font-size:15px">${fmtM(bcGSumInc(g,c))}</b></td></tr>`).join('')}
+    ${bcGroups(c).map(g=>`<tr><td colspan="5" style="background:#eee;font-weight:bold;-webkit-print-color-adjust:exact;print-color-adjust:exact">${esc(g.title)}${g.label?': <span style="font-weight:normal">'+esc(g.label)+'</span>':''}</td></tr>${(()=>{const fx=(c.faults||[]).find(f=>f.id===g.fid);const nt=fx&&String(fx.note||'').trim();return nt?`<tr><td colspan="5" style="font-style:italic">הערה: ${esc(nt)}</td></tr>`:''})()}${g.items.filter(({x})=>String(x.desc||'').trim()).map(({x})=>`<tr><td>${esc(x.desc)}${bcVat0(c,x)?' <b style="color:#c62828;-webkit-print-color-adjust:exact;print-color-adjust:exact">(פטור ממע״מ – אילת)</b>':''}</td><td>${esc(x.qty||1)}</td><td>${fmtQ(num(x.price))}</td><td>${fmtQ(num(x.qty||1)*num(x.price))}</td><td>${fmtQ(bcInc(c,x,num(x.qty||1)*num(x.price)))}</td></tr>`).join('')}<tr><td colspan="3" style="text-align:left">סה״כ ${esc(g.title)}</td><td>${fmtQ(bcGSum(g))}</td><td><b style="font-size:15px">${fmtQ(bcGSumInc(g,c))}</b></td></tr>`).join('')}
     </tbody></table>
     <p>מע״מ ${vatR()}%. העמודה האחרונה היא המחיר לתשלום כולל מע״מ.${bcItemsV(c).some(({x})=>bcVat0(c,x))?' ציוד חדש לאילת – פטור ממע״מ.':''}</p><div class="sig"><div>אישור הלקוח (שם וחתימה)</div><div>תאריך</div></div>`)}
 function fmtM(v){return '₪'+num(v).toLocaleString('he-IL')}
@@ -6950,7 +6952,7 @@ ${sig()}`,
   if(t.hasAttribute('data-bcapfdel')){bcCollect();const A=bcApprFiles(c);A.splice(num(t.getAttribute('data-bcapfdel'))||0,1);c.apprFiles=A;bcSave(clone(c),true);bcRender();return}
   if(d.bcsend!=null){bcFlush();const it=(c.items||[]).filter(i=>String(i.desc||'').trim());
     S.send={kind:'bcall',title:'שליחת הצעת מחיר ללקוח',subject:`הצעת מחיר | ${bcLine(c)} | קריאה ק-${c.no}`,
-      text:`שלום${c.contact?' '+c.contact:''},\nבעקבות קריאת השירות ב${c.building||'בניין'} (${c.type}):\n\nהצעת מחיר:\n${bcGroups(c).map(g=>g.title+(g.label?' – '+g.label:'')+':\n'+g.items.filter(({x})=>String(x.desc||'').trim()).map(({x})=>'  - '+x.desc+(num(x.qty)>1?' × '+x.qty:'')+': '+fmtM(bcInc(c,x,num(x.qty||1)*num(x.price)))+(bcVat0(c,x)?' (פטור ממע״מ – אילת)':'')).join('\n')+'\n  סה״כ לפני מע״מ: '+fmtM(bcGSum(g))+'\n  סה״כ לתשלום: '+fmtM(bcGSumInc(g,c))+' כולל מע״מ').join('\n\n')}\nהמחירים בשורות כוללים מע״מ.\nאפשר לאשר את כל התקלות או רק חלק מהן.\n\nלאישור ההצעה, השיבו להודעה זו: "מאשר" ושם מלא. אם מאשרים רק חלק מהתקלות, ציינו אילו.\n\n${sig()}`,
+      text:`שלום${c.contact?' '+c.contact:''},\nבעקבות קריאת השירות ב${c.building||'בניין'} (${c.type}):\n\nהצעת מחיר:\n${bcGroups(c).map(g=>g.title+(g.label?' – '+g.label:'')+':\n'+g.items.filter(({x})=>String(x.desc||'').trim()).map(({x})=>'  - '+x.desc+(num(x.qty)>1?' × '+x.qty:'')+(v=>v?': '+v:'')(fmtQ(bcInc(c,x,num(x.qty||1)*num(x.price))))+(bcVat0(c,x)?' (פטור ממע״מ – אילת)':'')).join('\n')+(bcGSum(g)?'\n  סה״כ לפני מע״מ: '+fmtQ(bcGSum(g))+'\n  סה״כ לתשלום: '+fmtQ(bcGSumInc(g,c))+' כולל מע״מ':'')).join('\n\n')}\nהמחירים בשורות כוללים מע״מ.\nאפשר לאשר את כל התקלות או רק חלק מהן.\n\nלאישור ההצעה, השיבו להודעה זו: "מאשר" ושם מלא. אם מאשרים רק חלק מהתקלות, ציינו אילו.\n\n${sig()}`,
       recips:bcRecips(c),note:'להצעה כ-PDF: "הצעת מחיר להדפסה / PDF" ואז "PDF לשליחה".',
       onLog:(r,via)=>{const x=S.bcalls.find(y=>y.id===c.id);if(x){const y=clone(x);bcHist(y,'הצעת מחיר נשלחה ב'+via+' ל'+r.name);if(y.stage==='quote'){y.stage='sent';y.sentAt=new Date().toISOString()}bcSave(y,true)}}};
     S.bc=null;renderSend();return}
@@ -7381,6 +7383,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798377801"></script>
+<script type="module" src="fb.js?v=1798388072"></script>
 </body>
 </html>

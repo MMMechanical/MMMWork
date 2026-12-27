@@ -748,7 +748,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 10:54</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 10:59</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1479,10 +1479,10 @@ function openRepModal(cn){const G={};S.jobs.filter(orOpen).forEach(j=>{const k=n
     ${showMoney()?'<label class="chk" style="margin-top:10px"><input type="checkbox" id="orM" checked> הצג סכומי הצעות (לפני מע״מ)</label>':''}`:'<p class="note">אין עבודות פתוחות.</p>'}
     <div class="foot">${ks.length?'<button class="btn primary" data-orgo>הכן דוח</button>':''}<button class="btn" data-close>סגור</button></div></div></div>`}
 function openRepDoc(cn,o={}){const c=S.custs.find(x=>String(x.name).trim()===cn),L=S.jobs.filter(j=>orOpen(j)&&noOrdCust(j)===cn&&(!o.site||String(j.site||'').trim()===o.site)&&(!o.groups||o.groups.includes(orGroup(j)))).sort((a,b)=>num(a.no)-num(b.no)),
-  site=!o.site&&L.some(j=>String(j.site||'').trim()),amt=j=>{try{return quotedOk(j)?qTot(j).net:0}catch(e){return 0}},q=j=>quotedOk(j)?[String((j.quote||{}).extNo||'').trim()||String(j.no),fmtD((j.quote||{}).extDate||(j.quote||{}).sentAt||'')].filter(Boolean).map(esc).join('<br>'):'';
-  const sum=A=>A.reduce((s,j)=>s+amt(j),0),cols=5;
-  const tbl=([k,T])=>{const A=L.filter(j=>orGroup(j)===k);return A.length?`<h3>${T} (${A.length})</h3><table class="ort"><thead><tr><th style="width:9%">עבודה</th><th>${site?'אתר וציוד':'ציוד'}</th><th style="width:11%">התקבל</th><th style="width:14%">מצב</th><th style="width:12%">הצעת מחיר</th>${o.money?'<th style="width:12%">סכום</th>':''}<th style="width:13%">מס׳ הזמנה</th></tr></thead><tbody>${A.map(j=>`<tr><td><b>${esc(j.no)}</b></td><td>${site&&j.site?`<b>${esc(j.site)}</b><br>`:''}${noOrdEq(j)}${j.serial||j.tag?'<br>'+[j.serial?'מס׳ סידורי '+esc(j.serial):'',j.tag?tagLbl(j.tag)+': '+esc(j.tag):''].filter(Boolean).join(' | '):''}</td><td>${fmtD(j.received)}</td><td>${esc(orStat(j))}</td><td>${q(j)}</td>${o.money?`<td>${amt(j)?money2(amt(j))+' ₪':''}</td>`:''}<td>${esc(j.custRef||(j.quote||{}).po||'')}</td></tr>`).join('')}${o.money&&sum(A)?`<tr class="tot"><td colspan="${cols}">סה״כ</td><td>${money2(sum(A))} ₪</td><td></td></tr>`:''}</tbody></table>`:''};
-  const body=`${kv([['לקוח',cn],['אתר',o.site||''],['עבודות פתוחות',String(L.length)],['סה״כ הצעות מחיר (לפני מע״מ)',o.money&&sum(L)?money2(sum(L))+' ₪':'']])}${OR_G.map(tbl).join('')}${L.some(j=>['wait','donewait'].includes(orGroup(j)))?'<p>נודה לקבלת הזמנת רכש לעבודות שממתינות להזמנה, או לעדכון אם אין בהן צורך.</p>':''}`;
+  amt=j=>{try{return quotedOk(j)?qTot(j).net:0}catch(e){return 0}},q=j=>quotedOk(j)?[String((j.quote||{}).extNo||'').trim()||String(j.no),fmtD((j.quote||{}).extDate||(j.quote||{}).sentAt||'')].filter(Boolean).map(esc).join('<br>'):'';
+  const sum=A=>A.reduce((s,j)=>s+amt(j),0),cols=6;
+  const tbl=([k,T])=>{const A=L.filter(j=>orGroup(j)===k);return A.length?`<h3>${T} (${A.length})</h3><table class="ort"><thead><tr><th style="width:7%">עבודה</th><th style="width:13%">שם אתר</th><th>ציוד</th><th style="width:10%">התקבל</th><th style="width:11%">מצב</th><th style="width:10%">הצעת מחיר</th>${o.money?'<th style="width:11%">סכום</th>':''}<th style="width:11%">מס׳ הזמנה</th></tr></thead><tbody>${A.map(j=>`<tr><td><b>${esc(j.no)}</b></td><td>${esc(j.site||'')}</td><td>${noOrdEq(j)}${j.serial||j.tag?'<br>'+[j.serial?'מס׳ סידורי '+esc(j.serial):'',j.tag?tagLbl(j.tag)+': '+esc(j.tag):''].filter(Boolean).join(' | '):''}</td><td>${fmtD(j.received)}</td><td>${esc(orStat(j))}</td><td>${q(j)}</td>${o.money?`<td>${amt(j)?money2(amt(j))+' ₪':''}</td>`:''}<td>${esc(j.custRef||(j.quote||{}).po||'')}</td></tr>`).join('')}${o.money&&sum(A)?`<tr class="tot"><td colspan="${cols}">סה״כ</td><td>${money2(sum(A))} ₪</td><td></td></tr>`:''}</tbody></table>`:''};
+  const body=`<style>.ort{font-size:12px}.ort th,.ort td{padding:5px;overflow-wrap:break-word}</style>${kv([['לקוח',cn],['אתר',o.site||''],['עבודות פתוחות',String(L.length)],['סה״כ הצעות מחיר (לפני מע״מ)',o.money&&sum(L)?money2(sum(L))+' ₪':'']])}${OR_G.map(tbl).join('')}${L.some(j=>['wait','donewait'].includes(orGroup(j)))?'<p>נודה לקבלת הזמנת רכש לעבודות שממתינות להזמנה, או לעדכון אם אין בהן צורך.</p>':''}`;
   return {n:L.length,html:docShell('דוח עבודות פתוחות',body)}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-openrep],[data-orgo]');if(!t)return;e.stopPropagation();if(t.dataset.openrep!=null){openRepModal(t.dataset.openrep);return}
   const cn=$('#orC').value,g=[...document.querySelectorAll('[data-org]:checked')].map(x=>x.dataset.org);if(!g.length){toast('סמן מה להכניס לדוח');return}const r=openRepDoc(cn,{site:($('#orS')||{}).value||'',money:!!($('#orM')||{}).checked,groups:g});if(!r.n){toast('אין עבודות מתאימות');return}closeModal();openDocView('עבודות פתוחות – '+cn,r.html,'עבודות-פתוחות-'+cn.replace(/[^\w\u0590-\u05FF]+/g,'-')+'.html')},true);
@@ -7345,6 +7345,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798361687"></script>
+<script type="module" src="fb.js?v=1798361952"></script>
 </body>
 </html>

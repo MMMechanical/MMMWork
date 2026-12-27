@@ -750,7 +750,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 19:35</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 19:57</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -4426,7 +4426,11 @@ const OT_ST={sug:'חדשה',open:'פתוחה',wait:'מחכה לתשובה',done:
 const OT_SRC=['מייל','טלפון','וואטסאפ','אחר'];
 /* קוביות לפי סוג. הסוג נקבע לפי נושא המייל, ובחירה של אדם (cat) תמיד קובעת */
 const OT_CAT=[['pay','לתשלום'],['supinv','חשבוניות מספקים'],['supq','הצעות מחיר מספקים'],['rfq','לקוח מבקש הצעת מחיר'],['order','הזמנות מלקוחות'],['cust','לענות ללקוח'],['ship','משלוחים ואספקות'],['auth','רשויות ורואה חשבון'],['other','שונות']];
+// a scan sent straight from the office machine: the subject says nothing ("Attached Image") and the file has no text to read. From anyone who is not a supplier it is nearly always a signed order
+const OT_SCAN=/^(?:(?:re|fwd?|השב|הועבר)\s*:\s*)*(?:attached image|scan(?:ned)?(?:\s(?:image|document|file|from\b.*))?|scan[\d_-]+|(?:מסמך )?סרוק|סריקה|message from .*)[\s\d_.-]*$/i;
+function otScan(o){if(!OT_SCAN.test(String(o.title||'').replace(/[\u200e\u200f\u202a-\u202e]/g,'').trim())||o.po||(o.inn||[]).length||(o.scan&&!(o.files||[]).length))return false;const a=String(o.addr||'').toLowerCase();return !!a&&!((S.settings||{}).suppliers||[]).some(x=>mailsOf(String(x.email||'').toLowerCase()).includes(a))}
 function otGuess(o){const t=String(o.title||''),a=String(o.addr||'').toLowerCase(),has=x=>x.test(t);
+  if(otScan(o))return 'order';
   if(has(/\(\s*פרסומת\s*\)|^\s*פרסומת/))return 'other';
   if(/(gov\.il|btl\.gov|taxes)/.test(a)||has(/רשות המי?סים|מס הכנסה|ביטוח לאומי|מע["״]מ|ניכוי מס|ניהול ספרים|רואה חשבון|עירי(?:י)?ת|תצהיר/))return 'auth';
   if(has(/לתשלום|לשלם|תשלום|חוב(?:ות)?(?![א-ת])|שובר|כרטסת|יתרה|פיגור|payment due|overdue|past due/i)||has(/החשבון שלך/))return 'pay';
@@ -4845,7 +4849,9 @@ function olHint(o){const P=olPos(o);return (P.length>1&&otCat(o)==='order'?`<p c
 // the mail came from a customer whose quotes wait for an order: a scanned order has no text to read, so a person picks the job
 const PUBM=/^(gmail|walla|hotmail|outlook|live|windowslive|yahoo|icloud|bezeqint|netvision|012|013)\./;
 function olCusts(o){const a=String(o.addr||'').toLowerCase(),d=a.split('@')[1]||'';if(!d)return [];const E=c=>[c.email,...(c.contacts||[]).map(x=>x.email),...(c.sites||[]).map(x=>x.email)].flatMap(x=>mailsOf(String(x||'').toLowerCase())),X=S.custs.filter(c=>E(c).includes(a));return X.length||PUBM.test(d)?X:S.custs.filter(c=>E(c).some(e=>e.endsWith('@'+d)))}
-function olWait(o){const C=olCusts(o);if(!C.length)return [];const ids=new Set(C.flatMap(c=>custJobs(c).map(j=>j.id)));return S.jobs.filter(j=>ids.has(j.id)&&ACTIVE.includes(j.stage)&&!j.perOnly&&quotedOk(j)&&!closeChecks(j).order).sort((a,b)=>num(a.no)-num(b.no))}
+// the sender is on the job itself, or our quote for the job was mailed to him
+function olSentTo(o){const a=String(o.addr||'').trim().toLowerCase();if(!a)return [];return S.jobs.filter(j=>[j.contactEmail,j.siteMgrEmail].some(x=>mailsOf(String(x||'').toLowerCase()).includes(a))||(j.history||[]).some(h=>/נשלחה במייל אל/.test(h.text||'')&&mailsOf(String(h.text).toLowerCase()).includes(a)))}
+function olWait(o){const D=olSentTo(o),cid=new Set(D.map(j=>j.customerId).filter(Boolean)),C=[...new Set([...olCusts(o),...S.custs.filter(c=>cid.has(c.id))])];if(!C.length&&!D.length)return [];const ids=new Set([...D.map(j=>j.id),...C.flatMap(c=>custJobs(c).map(j=>j.id))]);return S.jobs.filter(j=>ids.has(j.id)&&ACTIVE.includes(j.stage)&&!j.perOnly&&quotedOk(j)&&!closeChecks(j).order).sort((a,b)=>num(a.no)-num(b.no))}
 function olWaitHtml(o){if(otCat(o)!=='order'||olPos(o).length>1)return '';const L=olWait(o),id=esc(o.id);if(!L.length)return '';
   return `<div class="olw"><b>לא מצאתי במייל מספר הצעה. עבודות של הלקוח שממתינות להזמנה:</b>${L.slice(0,12).map(j=>`<div><button class="btn small" data-olpick="${id}|${esc(j.id)}">קשר לעבודה ${esc(j.no)}</button> <button class="btn small" data-open="${esc(j.id)}" data-opentab="order">פתח</button> <span class="note"><bdi>${esc([j.site,jobHead(j)].filter(Boolean).join(' | '))}</bdi>${showMoney()?' | כולל מע״מ: <b><bdi dir="ltr">'+money2(qTot(j).total)+'</bdi> ₪</b>':''}</span></div>`).join('')}${L.length>12?`<button class="linkbtn" data-olopen="${id}">עוד ${L.length-12}</button>`:''}</div>`}
 function olHint0(o){if(o.jobId)return '';const L=olFind(o),id=esc(o.id),nums=[(o.qn||[]).length?'הצעה '+o.qn.join(', '):'',o.po?'הזמנה '+o.po:''].filter(Boolean).join(' | ');
@@ -7408,6 +7414,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798392940"></script>
+<script type="module" src="fb.js?v=1798394236"></script>
 </body>
 </html>

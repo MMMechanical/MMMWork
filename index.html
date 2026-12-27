@@ -751,7 +751,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 20:02</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 20:08</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2642,7 +2642,7 @@ function openSettings(){
 /* ---------- job drawer ---------- */
 let saveTimer=null;
 function drawerFocused(){const el=document.activeElement;return $('#drawerHost').contains(el)&&el.matches('input,textarea,select')}
-function openDrawer(id){qFix(id);const j=S.jobs.find(x=>x.id===id);if(!j)return;if(S.openId!==id)S.unit=0;S.openId=id;S.draft=draftOf(j);
+function openDrawer(id){qFix(id);const j=S.jobs.find(x=>x.id===id);if(!j)return;if(S.openId!==id)S.unit=0;S.openId=id;S.draft=draftOf(j);setTimeout(()=>{if(S.openId===id)olAuto(S.draft)},400);
   if(S.me.role!=='worker'&&['quote_prep','quote_sent','approval'].includes(S.draft.stage)&&autoRequest(S.draft))saveJob(clone(S.draft));
   if(S.me.role!=='worker'){syncSupplyPurch(S.draft);syncWoPurch(S.draft)}
   if(showMoney()){const b0=JSON.stringify(S.draft.quote.items||[]);syncPriceItems(S.draft);if(JSON.stringify(S.draft.quote.items)!==b0)saveJob(clone(S.draft))}if(S.tab==='quote'&&!showMoney())S.tab='details';renderDrawer()}
@@ -3189,7 +3189,7 @@ async function doAct(a){
     case 'sendMsg':openMsg('general');break;
     case 'markSent':if(!j.quote.sentAt&&!j.quote.date&&cqDate(j).d!==today())j.quote.date=cqDate(j).d;j.quote.sentAt=j.quote.sentAt||today();if(!closeChecks(j).order){go('quote_sent','הצעת מחיר'+(j.quote.extNo?' '+j.quote.extNo:'')+' נשלחה ללקוח'+(sumQuote(j)?' ('+money(sumQuote(j))+')':''));break}
       addHist(j,'הצעת מחיר'+(j.quote.extNo?' '+j.quote.extNo:'')+' נשלחה ללקוח. כבר רשומה הזמנה '+(j.custRef||'')+', ממשיך כאילו אושרה');/* falls through */
-    case 'custApproved':{if(!closeChecks(j).order){const po=await askOrder(j);if(po===null)return;if(po){j.hasOrder=true;j.custRef=po;addHist(j,'התקבלה הזמנת לקוח '+po)}}}
+    case 'custApproved':{if(!closeChecks(j).order||(!j.delivered&&!String(j.custRef||(j.quote||{}).po||'').trim())){const po=await askOrder(j);if(po===null)return;if(po){j.hasOrder=true;j.custRef=po;addHist(j,'התקבלה הזמנת לקוח '+po)}}}
       j.quote.approvedAt=j.quote.approvedAt||today();if(j.delivered){if(!closeChecks(j).order){toast('בלי הזמנת לקוח העבודה נשארת בהמתנה להזמנה');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);return}go('invoice','התקבלה הזמנה '+(j.custRef||'')+' (הציוד כבר נמסר)','bill');break}if(j.kind==='supply'){go('supply','הלקוח אישר את ההצעה'+(j.quote.po?' (PO '+j.quote.po+')':''),'purch');break}{const v=await pickTechs(j,'התקבלה הזמנה. מתי מבצעים ומי?','העבר לביצוע',true);if(!v){clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);toast('ההזמנה נשמרה. העבודה עוד לא הועברה לביצוע.');return}applyPick(j,v)}go(j.kind==='field'?'field':'in_work','התקבלה הזמנה'+(j.custRef?' '+j.custRef:'')+', עבר לביצוע'+(techsOf(j).length?' אצל '+techsTxt(j):''),j.kind==='field'?'ship':'repair');openMsg('tech',true);break;
     case 'custRejected':go('rejected','הלקוח דחה את ההצעה');break;
     case 'toQuoteSent':go('quote_sent','הועבר להמתנה להזמנת לקוח (אין עדיין הזמנה)');break;
@@ -4873,26 +4873,29 @@ function olList(o,q){const w=q.trim().toLowerCase().split(/\s+/).filter(Boolean)
 function olConfirm(id,jid){const o=(S.ots||[]).find(x=>x.id===id),j=S.jobs.find(x=>x.id===jid);if(!o||!j)return;S.ot=null;const have=String(j.custRef||(j.quote||{}).po||'').trim(),same=o.po&&olNums(have).map(x=>x.toUpperCase()).includes(o.po),F=(o.files||[]).length?o.files:o.att&&!o.scan?['כל הקבצים שבמייל']:[];
   $('#modalHost').innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="olh"><div class="box"><h2 id="olh">קישור לעבודה ${esc(j.no)}</h2><p><b>${esc(olName(j))}</b><br><span class="note">${esc([(j.quote||{}).extNo?'הצעה '+j.quote.extNo:'',(ST[j.stage]||{}).label].filter(Boolean).join(' | '))}</span></p>
   ${have?`<p class="note">בעבודה כבר רשומה הזמנת לקוח: <b>${esc(have)}</b>${same?' (אותה הזמנה)':o.po?`. במייל מופיעה הזמנה אחרת: <b>${esc(o.po)}</b>`:''}</p>`:''}
-  <div class="field"><label for="olPo">מספר הזמנת לקוח לרישום בעבודה${have?' (ריק = לא לשנות)':' (ריק = לא לרשום)'}</label><input id="olPo" dir="ltr" autocomplete="off" value="${have?'':esc(o.po||'')}"></div>
+  <div class="field"><label for="olPo">מספר הזמנת לקוח לרישום בעבודה${have?' (ריק = לא לשנות)':' (אפשר להשאיר ריק ולהשלים אחר כך)'}</label><input id="olPo" dir="ltr" autocomplete="off" value="${have?'':esc(o.po||'')}"></div>
   ${F.length?`<p><label><input type="checkbox" id="olF" ${same&&olHasOrd(j)?'':'checked'}> לצרף לעבודה את הקבצים מהמייל: ${esc(F.join(', '))}</label>${same?`<br><span class="note">${olHasOrd(j)?'בעבודה כבר יש קובץ הזמנה.':'בעבודה עוד אין קובץ הזמנה.'}</span>`:''}</p>`:''}
   <p id="olM" role="status"></p><div class="foot"><button class="btn primary" data-olgo="${esc(o.id)}|${esc(j.id)}">קשר</button><button class="btn" data-close>ביטול</button></div></div></div>`}
 const olHasOrd=j=>(j.docs||[]).some(f=>f.cat==='order');
-function olAdd(j,F,cat){j.docs=j.docs||[];let n=0;for(const f of F){if(j.docs.some(d=>d.cat===cat&&d.name===f.name&&num(d.size)===num(f.size)))continue;j.docs.push({id:f.id,name:f.name,type:f.type,size:f.size,t:new Date().toISOString(),by:who(),cat});n++}return n}
+function olAdd(j,F,cat){j.docs=j.docs||[];let n=0;for(const f of F){if(cat==='order'){const g=j.docs.find(d=>d.cat==='other'&&d.name===f.name&&num(d.size)===num(f.size));if(g){g.cat='order';n++;continue}}if(j.docs.some(d=>d.cat===cat&&d.name===f.name&&num(d.size)===num(f.size)))continue;j.docs.push({id:f.id,name:f.name,type:f.type,size:f.size,t:new Date().toISOString(),by:who(),cat});n++}return n}
 /* the customer's order is in a mail that belongs to this job (linked, or the same order number): one press brings the file */
 function olOrdMail(j){if(!otCan()||olHasOrd(j))return '';const have=olNums([j.custRef,(j.quote||{}).po].join(' ')).map(x=>x.toUpperCase());
   const L=(S.ots||[]).filter(o=>otMail(o)&&(o.jobId===j.id||!o.jobId)&&((o.po&&have.includes(String(o.po).toUpperCase()))||(otCat(o)==='order'&&(!o.po||!have.length)&&(o.jobId===j.id||olFind(o).some(m=>m.j.id===j.id)))));
   return L.slice(0,3).map(o=>(o.files||[]).length?`<p><button class="btn small primary" data-olord="${esc(o.id)}|${esc(j.id)}">הבא את ההזמנה מהמייל</button> <span class="note">${esc(o.files.join(', '))} | ${otMail(o)}</span></p>`:`<p class="note">ההזמנה הגיעה במייל בלי קובץ מצורף. ${otMail(o)}</p>`).join('')}
-async function olOrd(b,id,jid){b.disabled=true;b.textContent='מביא מהמייל…';let F;try{F=(await omCall('files',{taskId:id})).files||[]}catch(e){F=null}
+// a mail that a person already linked to the job: its order comes in by itself when the job is opened
+const OL_TRY=new Set();
+function olAuto(j){if(!j||!otCan()||olHasOrd(j)||OL_TRY.has(j.id)||['closed','rejected'].includes(j.stage)||!(window.MMM&&window.MMM.mail))return;const L=(S.ots||[]).filter(o=>o.jobId===j.id&&otMail(o)&&otCat(o)==='order'&&(o.files||[]).length&&olPos(o).length<2);if(L.length!==1)return;OL_TRY.add(j.id);olOrd(null,L[0].id,j.id)}
+async function olOrd(b,id,jid){b=b||{};b.disabled=true;b.textContent='מביא מהמייל…';let F;try{F=(await omCall('files',{taskId:id})).files||[]}catch(e){F=null}
   const o0=(S.ots||[]).find(x=>x.id===id),j0=S.jobs.find(x=>x.id===jid);if(!F||!F.length||!o0||!j0){toast(F?'לא נמצא קובץ במייל':'לא הצלחתי להביא את הקובץ מהמייל. אפשר לצרף אותו ידנית');b.disabled=false;b.textContent='הבא את ההזמנה מהמייל';return}
-  withJob(jid,j=>{const n=olAdd(j,F,'order');addHist(j,'צורפה הזמנת לקוח מהמייל, '+n+' קבצים')});
+  withJob(jid,j=>{const n=olAdd(j,F,'order');if(n)j.hasOrder=true;addHist(j,'צורפה הזמנת לקוח מהמייל, '+n+' קבצים')});
   if(!o0.jobId){const o=clone(o0);o.jobId=jid;if(o.status==='sug'){o.status='open';o.owner=o.owner||S.me.name||''}o.log=[otNew('קושרה לעבודה '+j0.no),...(o.log||[])];await otSave(o)}
-  if(S.draft&&S.draft.id===jid)renderDrawer(true);toast('ההזמנה צורפה לעבודה')}
+  if(S.draft&&S.draft.id===jid)renderDrawer(true);toast('ההזמנה צורפה לעבודה '+j0.no+(j0.stage==='quote_sent'?'. ללחוץ "התקבלה הזמנה" כדי להמשיך':''))}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-olord]');if(t){const p=t.dataset.olord.split('|');olOrd(t,p[0],p[1])}});
 async function olGo(b,id,jid){const o0=(S.ots||[]).find(x=>x.id===id),j0=S.jobs.find(x=>x.id===jid);if(!o0||!j0)return;const po=$('#olPo').value.trim(),fl=$('#olF');let F=[],miss=false;b.disabled=true;
   if(fl&&fl.checked){$('#olM').textContent='מעביר את הקבצים מהמייל…';try{F=(await omCall('files',{taskId:id})).files||[]}catch(e){miss=true}}
-  let next=false;withJob(jid,j=>{if(F.length){olAdd(j,F,po||o0.po?'order':'other')}
+  let next=false;withJob(jid,j=>{const isO=!!(po||o0.po)||otCat(o0)==='order';if(F.length)olAdd(j,F,isO?'order':'other');if(isO&&F.length&&!j.hasOrder){j.hasOrder=true;if(!po)addHist(j,'התקבלה הזמנת לקוח במייל, בלי מספר הזמנה')}
     if(po){const old=String(j.custRef||'').trim();j.hasOrder=true;j.custRef=old&&!olNums(old).includes(po)?old+', '+po:old||po;addHist(j,'נרשמה הזמנת לקוח '+po+' מהמייל')}
-    addHist(j,'קושר מייל: '+(o0.title||'')+(F.length?' | צורפו '+F.length+' קבצים':''));next=!!po&&j.stage==='quote_sent'});
+    addHist(j,'קושר מייל: '+(o0.title||'')+(F.length?' | צורפו '+F.length+' קבצים':''));next=(!!po||isO&&F.length>0)&&j.stage==='quote_sent'});
   const o=clone((S.ots||[]).find(x=>x.id===id));o.jobId=jid;if(o.status==='sug'){o.status='open';o.owner=o.owner||S.me.name||''}o.log=o.log||[];o.log.unshift(otNew('קושרה לעבודה '+j0.no+(po?', נרשמה הזמנה '+po:'')));await otSave(o);
   closeModal();openDrawer(jid);if(next){S.tab='order';renderDrawer()}
   toast((next?'ההזמנה נרשמה. ללחוץ "התקבלה הזמנה" כדי להמשיך לשלב הבא':'קושר לעבודה '+j0.no)+(miss?'. הקבצים לא עברו, צריך לצרף אותם ידנית':''))}
@@ -7420,6 +7423,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798394564"></script>
+<script type="module" src="fb.js?v=1798394904"></script>
 </body>
 </html>

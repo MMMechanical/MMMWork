@@ -751,7 +751,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 20:17</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 20:35</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1419,6 +1419,11 @@ function numExact(q){q=String(q||'').trim();if(!/^\d{3,}$/.test(q))return null;r
 function numToks(j){return [j.no,(j.quote||{}).extNo,j.invoiceNo,j.custRef,...dnList(j).map(d=>d.no)].filter(Boolean).map(x=>String(x).trim())}
 function numHay(j){return [j.no,(j.quote||{}).extNo,j.invoiceNo,j.custRef,...dnList(j).map(d=>d.no)].filter(Boolean).join(' ')}
 function modelHay(j){return [j.equipType,j.maker,j.model,j.tag,j.serial,...(j.units||[]).flatMap(u=>[u.equipType,u.type,u.maker,u.model,u.tag,u.serial]),...(j.supplied||[]).map(r=>r.desc),...(replOn(j)?[j.repl.maker,j.repl.model,j.repl.serial,j.repl.tag]:[])].filter(Boolean).join(' ')}
+// how well a text matches the search: 0 a whole word, 1 the start of a word, 2 only inside another word, 9 not at all
+function wRank(t,q){t=String(t||'').toLowerCase();if(!q)return 0;const L=c=>!!c&&/[0-9a-z\u05d0-\u05ea]/.test(c);let best=9;for(let i=t.indexOf(q);i>=0;i=t.indexOf(q,i+1)){const a=L(t[i-1]),b=L(t[i+q.length]);best=Math.min(best,a?2:b?1:0);if(!best)break}return best}
+// order of the search results: the customer itself, its name as a site or on the equipment, names that start with it, and last names that only contain it
+function qRank(j,q){if(!q||numExact(q))return 0;const c=wRank(j.customer,q),t=wRank(j.site,q),e=wRank(modelHay(j)+' '+numHay(j),q);return !c?0:!t?1:!e?2:c===1?3:t===1||e===1?4:5}
+const byQ=(q,f)=>{const M=new Map(),k=j=>{if(!M.has(j))M.set(j,qRank(j,q));return M.get(j)};return (a,b)=>(q?k(a)-k(b):0)||f(a,b)};
 function filtered(){
   const q=S.q.trim().toLowerCase();const nx=numExact(q);
   return S.jobs.filter(j=>{
@@ -1431,7 +1436,7 @@ function filtered(){
     if(S.fStage){if(S.fStage.supplyall&&!(j.kind==='supply'&&['supply','quote_prep','quote_sent'].includes(j.stage)))return false;if(S.fStage.shop&&!(ACTIVE.includes(j.stage)&&j.kind!=='field'&&j.kind!=='supply'))return false;if(S.fStage.stage&&j.stage!==S.fStage.stage)return false;if(S.fStage.stages&&!S.fStage.stages.includes(j.stage))return false;if(S.fStage.exec&&inspVisit(j))return false;if(S.fStage.insp&&j.stage==='field'&&!inspVisit(j))return false;if(S.fStage.dlv!=null&&!!(j.delivered||(j.dns||[]).length)!==S.fStage.dlv)return false;if(S.fStage.ord!=null&&!!(j.hasOrder||String(j.custRef||'').trim()||String((j.quote||{}).po||'').trim())!==S.fStage.ord)return false}
     if(q&&nx){if(!numToks(j).includes(nx))return false}else if(q){const hay=[numHay(j),j.customer,j.contact,modelHay(j),j.fault,j.custRef,j.quote&&j.quote.po,j.invoiceNo,j.site].join(' ').toLowerCase();if(!hay.includes(q))return false}
     return true;
-  }).sort(sortJobs);
+  }).sort(byQ(q,sortJobs));
 }
 function addHist(j,text){j.history=j.history||[];j.history.unshift({t:new Date().toISOString(),text,by:who()})}
 function canAct(j){const r=ST[j.stage].role;return !r||S.me.role==='manager'||S.me.role===r}
@@ -2279,8 +2284,10 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
         <div class="owners" style="margin-top:10px;opacity:.9">${[PER,...(K_IN[1]?[K_IN]:[])].map(card).join('')}${bldCard()}</div>`;if(!cq)h+=planSection()}
       else h+=mgrKpis(act)}
     if(cq&&S.me.role!=='worker'){const all=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&cm(j));const order=Object.keys(ST);
-      const by=[...new Set(all.map(j=>j.stage))].sort((a,b)=>order.indexOf(a)-order.indexOf(b));
-      h+=all.length?`<p class="note" style="margin:14px 0 4px">כל העבודות הפתוחות (לקוח או דגם) שמתאימות ל"${esc(S.mineCust.trim())}": ${all.length}, לפי שלב.</p>${(()=>{const C=[...new Set(all.map(noOrdCust))];return `<p><button class="btn" data-openrep="${C.length===1?esc(C[0]):''}">דוח עבודות פתוחות${C.length===1?' – '+esc(C[0]):' ללקוח'}</button></p>`})()}`+by.map(st=>{const arr=all.filter(j=>j.stage===st).sort(sortJobs);return `<section class="group"><h2>${esc(ST[st].label)}<span class="num">${arr.length}</span></h2>${ST[st].role?`<p class="note">אצל ה${ROLES[ST[st].role]}</p>`:''}<div class="formlist">${arr.map(taskRow).join('')}</div></section>`}).join(''):`<div class="callout"><p>אין עבודות פתוחות ללקוח "${esc(S.mineCust.trim())}".</p></div>`}
+      const near=all.filter(j=>qRank(j,cq)<3),far=near.length?all.filter(j=>qRank(j,cq)>=3):[],main1=near.length?near:all;
+      const secs=(A,cl)=>[...new Set(A.map(j=>j.stage))].sort((a,b)=>order.indexOf(a)-order.indexOf(b)).map(st=>{const arr=A.filter(j=>j.stage===st).sort(byQ(cq,sortJobs));return `<section class="group"><h2>${esc(ST[st].label)}<span class="num">${arr.length}</span></h2>${ST[st].role?`<p class="note">אצל ה${ROLES[ST[st].role]}</p>`:''}<div class="formlist">${arr.map(taskRow).join('')}</div></section>`}).join('');
+      const own=main1.filter(j=>!qRank(j,cq)),C=[...new Set((own.length?own:main1).map(noOrdCust))],fn=[...new Set(far.map(noOrdCust))];
+      h+=all.length?`<p class="note" style="margin:14px 0 4px">כל העבודות הפתוחות (לקוח או דגם) שמתאימות ל"${esc(S.mineCust.trim())}": ${main1.length}, לפי שלב.${far.length?` אחריהן ${far.length===1?'עבודה אחת':far.length+' עבודות'} בשמות דומים.`:''}</p><p><button class="btn" data-openrep="${C.length===1?esc(C[0]):''}">דוח עבודות פתוחות${C.length===1?' – '+esc(C[0]):' ללקוח'}</button></p>${secs(main1)}${far.length?`<h2 style="margin:26px 0 2px;padding-top:14px;border-top:2px solid var(--line)">שמות דומים <span class="note" style="font-weight:400">${esc(fn.slice(0,4).join(', '))}${fn.length>4?' ועוד':''}</span></h2>${secs(far)}`:''}`:`<div class="callout"><p>אין עבודות פתוחות ללקוח "${esc(S.mineCust.trim())}".</p></div>`}
     else if(S.me.role==='office'&&mine.length){const dl=j=>!!(j.delivered||(j.dns||[]).length);const isQ=j=>j.stage==='quote_prep';
       const gA=mine.filter(j=>isQ(j)&&!dl(j)),gB=mine.filter(j=>isQ(j)&&dl(j)),gW=mine.filter(j=>j.stage==='quote_sent'&&!dl(j)),gW2=mine.filter(j=>j.stage==='quote_sent'&&dl(j)),gS=mine.filter(j=>j.stage==='supply'),gR=mine.filter(j=>j.stage==='ready'),gI=mine.filter(j=>j.stage==='intake'),gC=mine.filter(j=>!isQ(j)&&!['quote_sent','supply','ready','intake'].includes(j.stage));
       S.gOpen=S.gOpen||{};const byCust=(k,arr)=>{const m=new Map();arr.forEach(j=>{const c=String(j.customer||'').trim()||'ללא לקוח';if(!m.has(c))m.set(c,[]);m.get(c).push(j)});return [...m.entries()].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'he')).map(([c,js])=>{const gk=k+':'+c;return `<details class="gfold cfold" data-gk="${esc(gk)}" ${S.gOpen[gk]?'open':''}><summary><h3>${esc(c)}<span class="num">${js.length}</span></h3><span class="gfold-hint">${S.gOpen[gk]?'סגור ▲':'פתח ▼'}</span></summary><div class="formlist">${js.map(taskRow).join('')}</div></details>`}).join('')};
@@ -5031,7 +5038,7 @@ function ldToCust(){const l=S.ld;const nm=String(l.name||l.contact||'').trim();i
 
 function renderCustView(main){if(S.custSel){const c=S.custs.find(x=>x.id===S.custSel);if(c){renderCustCard(main,c);return}S.custSel=null}
   const q=(S.custQ||'').trim().toLowerCase();
-  const list=S.custs.filter(c=>!q||[c.name,c.taxId,c.address,c.phone,c.email,...(c.contacts||[]).map(x=>x.name+' '+x.phone),...(c.sites||[]).map(x=>x.name+' '+x.address)].join(' ').toLowerCase().includes(q)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const list=S.custs.filter(c=>!q||[c.name,c.taxId,c.address,c.phone,c.email,...(c.contacts||[]).map(x=>x.name+' '+x.phone),...(c.sites||[]).map(x=>x.name+' '+x.address)].join(' ').toLowerCase().includes(q)).sort((a,b)=>(q?wRank(a.name,q)-wRank(b.name,q):0)||String(a.name).localeCompare(String(b.name)));
   const missing=[...new Set(S.jobs.map(j=>String(j.customer||'').trim()).filter(n=>n&&!custByName(n)))];
   main.innerHTML=`<div class="pad"><div class="toolbar flush">
     <button class="btn primary" data-custnew>לקוח חדש</button>
@@ -6739,7 +6746,7 @@ function bcRow(c){const st=BST[c.stage]||{};
 function renderMaint(main){
   const q=String(S.mQ||'').trim().toLowerCase();
   const m=c=>!q||String(c.no)===q.replace(/^ק-?/,'')||[c.customer,c.building,c.address,c.type,c.desc,c.contact].join(' ').toLowerCase().includes(q);
-  const L=S.bcalls.filter(m).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||num(b.no)-num(a.no));
+  const mr=c=>q?Math.min(wRank(c.customer,q),wRank(c.building,q)):0,L=S.bcalls.filter(m).sort((a,b)=>mr(a)-mr(b)||String(b.date||'').localeCompare(String(a.date||''))||num(b.no)-num(a.no));
   const grp=(k,t,arr,fold)=>arr.length?`<details class="group gfold" data-gk="bc_${k}" ${(S.gOpen||{})['bc_'+k]??!fold?'open':''}><summary><h2>${t}<span class="num">${arr.length}</span></h2><span class="gfold-hint">פתח / סגור</span></summary><div class="formlist">${arr.map(bcRow).join('')}</div></details>`:'';
   const by=s=>L.filter(c=>s.includes(c.stage));const tab=S.bcTab||'calls';const money=bcMoney();
   bcPSweep();const BP=S.purchases.filter(p=>p.bcId);const bpAll=BP.filter(p=>['requested','quoted','ordered'].includes(p.status));const bpWait=bpAll.filter(p=>bcPState(p)==='wait');const bpOpen=bpAll.filter(p=>bcPState(p)==='order');
@@ -7429,6 +7436,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798395436"></script>
+<script type="module" src="fb.js?v=1798396546"></script>
 </body>
 </html>

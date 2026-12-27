@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 08:36</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 08:39</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -946,6 +946,9 @@ function ltrFix(html){html=String(html);let d;try{d=new DOMParser().parseFromStr
   L.forEach(n=>{const t=n.nodeValue,cl=x=>x.replace(/[\u2066-\u2069\u200e\u200f]/g,''),R=ltrRuns(t);if(!R.length){if(t!==cl(t))n.nodeValue=cl(t);return}
     const f=d.createDocumentFragment();let at=0;R.forEach(([i,x])=>{if(i>at)f.append(cl(t.slice(at,i)));const e=d.createElement('span');e.className='ltr';e.dir='ltr';e.style.cssText='direction:ltr;unicode-bidi:isolate'+(x.length<=26?';white-space:nowrap':'');if(x.length<=26)e.textContent=x;else x.split(/( +)/).forEach(w=>{if(/[-/]/.test(w)&&w.length<=26){const b=d.createElement('span');b.style.whiteSpace='nowrap';b.textContent=w;e.append(b)}else e.append(w)});f.append(e);at=i+x.length});if(at<t.length)f.append(cl(t.slice(at)));n.replaceWith(f)});
   return '<!DOCTYPE html>'+d.documentElement.outerHTML}
+// a quote gets one A4 page: when it is a little too long, the text and the spaces shrink in three steps. A really long one stays readable, on two pages
+function fitDoc(doc,limit){const H=doc.documentElement,ft=doc.querySelector('.ft'),hd=doc.querySelector('.hd');if(!H.dataset.fit||!ft||!hd)return;const L=['f1','f2','f3'],h=()=>ft.getBoundingClientRect().bottom-hd.getBoundingClientRect().top;H.classList.remove(...L);
+  for(const c of ['',...L]){if(c)H.classList.add(c);if(h()<=limit)return}H.classList.remove('f2','f3')}
 async function htmlToPdf(html,scale,qual){html=ltrFix(html);
   const {h2c,jsPDF}=await getPdfLibs();
   const fr=document.createElement('iframe');fr.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;background:#fff';document.body.appendChild(fr);
@@ -953,7 +956,7 @@ async function htmlToPdf(html,scale,qual){html=ltrFix(html);
     await new Promise(r=>{fr.onload=r;fr.srcdoc=html.replace(/<script[\s\S]*?<\/script>/g,'')});
     const doc=fr.contentDocument;await Promise.all([...doc.images].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));
     if(doc.fonts&&doc.fonts.ready)await doc.fonts.ready;
-    doc.body.style.margin='28px';doc.body.style.background='#fff';
+    doc.body.style.margin='28px';doc.body.style.background='#fff';fitDoc(doc,1078);
     // a page-break mark grows until the next A4 page, because the PDF is cut from one long picture
     // and a line or a row that would be cut between two pages moves whole to the next one
     {const P=794*297/210,top=x=>x.getBoundingClientRect().top+doc.defaultView.scrollY;doc.querySelectorAll('.pgb,.tot,tr,.terms,.sig,.ft,.rpb,.note,h1,h2,h3,p,li').forEach(g=>{const y=top(g);
@@ -990,7 +993,7 @@ function openDocView(title,html,fname,after){html=ltrFix(html);
     <span class="sendbtns"><button class="btn small primary" data-v="pdf">PDF לשליחה</button><button class="btn small" data-v="print">${/class="cq(ph|np)"/.test(html)?'הדפס (בלי תמונות)':'הדפס'}</button><button class="btn small" data-v="dl">הורד</button><button class="btn small" data-v="close">סגור</button></span></div>
     <iframe class="docframe" title="${esc(title)}" sandbox="allow-same-origin allow-modals"></iframe>
     <p class="note" style="margin:8px 0 0">לשמירה כ-PDF: "הדפס / שמור PDF", ובחלון ההדפסה לבחור "שמירה כ-PDF". אם ההדפסה חסומה כאן, "הורד", לפתוח את הקובץ ולהדפיס ממנו.</p></div>`;
-  document.body.appendChild(h);const fr=h.querySelector('iframe');fr.srcdoc=html;
+  document.body.appendChild(h);const fr=h.querySelector('iframe');fr.onload=()=>{try{if(fr.clientWidth>=700)fitDoc(fr.contentDocument,1000)}catch(e){}};fr.srcdoc=html;
   h.addEventListener('click',async e=>{e.stopPropagation();const b=e.target.closest('[data-v]');if(!b&&e.target!==h)return;const v=b?b.dataset.v:'close';let html0=html;
     if(v==='close'){h.remove();return}
     if(v==='pdf'){b.disabled=true;const ok=await sharePdf(html,fname,title);b.disabled=false;if(ok&&after)after(()=>h.remove());return}
@@ -1133,7 +1136,7 @@ function openDnView(ix){
   h.innerHTML=`<div class="box wide" role="dialog" aria-modal="true" aria-label="תעודת משלוח ${esc(d.no)}"><div class="rhead" style="margin-bottom:10px"><h2 style="margin:0">תעודת משלוח ${esc(d.no)}</h2>
     <span class="sendbtns">${d.sig?'':'<button class="btn small" data-v="sign">החתם</button>'}<button class="btn small primary" data-v="pdf">PDF לשליחה</button><button class="btn small" data-v="print">הדפס</button><button class="btn small" data-v="send">שלח</button><button class="btn small" data-v="dl">הורד</button><button class="btn small" data-v="close">סגור</button></span></div>
     <iframe class="docframe" title="תעודת משלוח" sandbox="allow-same-origin allow-modals"></iframe></div>`;
-  document.body.appendChild(h);const fr=h.querySelector('iframe');fr.srcdoc=html;
+  document.body.appendChild(h);const fr=h.querySelector('iframe');fr.onload=()=>{try{if(fr.clientWidth>=700)fitDoc(fr.contentDocument,1000)}catch(e){}};fr.srcdoc=html;
   h.addEventListener('click',async e=>{e.stopPropagation();const b=e.target.closest('[data-v]');if(!b&&e.target!==h)return;const v=b?b.dataset.v:'close';
     if(v==='close'){h.remove();return}
     if(v==='pdf'){b.disabled=true;await sharePdf(html,(j.kind==='field'?'דוח-שירות-':'תעודת-משלוח-')+d.no+'.html',`תעודת משלוח ${d.no}`);b.disabled=false;return}
@@ -5684,7 +5687,7 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
   if(ins.length)R.push(row(esc(ins.map(i=>cqClean(i.desc)).join(', ')),amt(ins)||null));
   if(sup)all0.forEach(i=>{const v=amt([i]),n=num(i.qty)||1,nq=/^(lg:|labor)/.test(P(i));R.push(cell('sup',esc(cqClean(i.desc).replace(/\s*\|\s*כולל\s*/g,', כולל '))+(!det&&n>1?' ('+n+' יח׳)':'')+(T.free&&vat0Item(j,i)?' <span class="uid">(פטור ממע״מ)</span>':''),det?v:null,{q:nq?'':n}))});
   if(det){const d=Math.round((T.gross-seen)*100)/100;if(d>0)R.push(row('עבודות נוספות',d))}
-  return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>הצעת מחיר ${esc(no)} – ${esc(j.customer||'')}</title>
+  return `<!DOCTYPE html><html lang="he" dir="rtl" data-fit="1"><head><meta charset="utf-8"><title>הצעת מחיר ${esc(no)} – ${esc(j.customer||'')}</title>
   <style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:14px;margin:0 auto;max-width:182mm;line-height:1.55}
   .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #771514;padding-bottom:10px;margin-bottom:14px}.hd img{height:78px}.hd .co{font-size:12px;color:#333;line-height:1.6}.hd .co b{font-size:16px;color:#771514}
   .meta{display:flex;justify-content:space-between;gap:16px;margin-bottom:12px}.meta div{line-height:1.7}.ttl{font-size:22px;font-weight:bold;color:#771514;margin:6px 0 2px}
@@ -5696,16 +5699,20 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
   .rpb{display:flex;gap:16px;align-items:flex-start;margin:10px 0;padding:10px 12px;border:1px solid #d9c9c8;border-radius:6px;background:#fbf8f7}.rpb>div:first-child{flex:1}.cqnp{width:200px;font-size:11px;color:#555;text-align:center}.cqnp img{display:block;max-width:200px;max-height:170px;margin:0 auto 3px}.noph .cqnp{display:none}tr.sup td{border-bottom:1px solid #e4dcdc}
   .det th{background:#f3eeee;border-bottom:1px solid #771514;padding:6px 4px;font-size:13px;text-align:right}.det th:nth-child(n+2){text-align:center}.det td.q{width:55px;text-align:center}.det td.u{width:95px;text-align:center;white-space:nowrap}.det td.p{width:120px;text-align:center}.det tr.sub td{padding:3px 0;border-bottom:1px solid #eee}
   .tot{margin-top:12px;border-top:2px solid #771514;padding-top:12px;break-inside:avoid}.tot table{width:310px;margin:0 auto 0 0;border-collapse:collapse;font-size:14px}.tot td{padding:5px 8px;vertical-align:middle}.tot td:first-child{font-weight:bold}.tot td:last-child{width:150px;border:1px solid #777}.tot td:last-child span{float:right}.tot td:last-child bdi{float:left}.tot tr.last td{font-size:16px;font-weight:bold;color:#771514}
-  .terms{margin-top:14px;font-size:13px;color:#333}.sig{display:flex;gap:30px;margin-top:46px}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;font-size:12px}.ft{margin-top:26px;font-size:11px;color:#777;text-align:center}</style></head><body>
+  .terms{margin-top:14px;font-size:13px;color:#333}.sig{display:flex;gap:30px;margin-top:46px}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;font-size:12px}.ft{margin-top:26px;font-size:11px;color:#777;text-align:center}
+  .who{font-size:15px;margin-top:10px}.sm{font-size:12px;color:#555}
+  .f1 body{font-size:13px;line-height:1.4}.f1 .hd{padding-bottom:7px;margin-bottom:8px}.f1 .hd img{height:64px}.f1 .hd .co{line-height:1.4}.f1 .meta{margin-bottom:6px}.f1 .meta div{line-height:1.45}.f1 .ttl{font-size:20px;margin:2px 0}.f1 .who{font-size:14px;margin-top:6px}.f1 .subj{font-size:14px;margin:6px 0 2px}.f1 table{margin-top:4px}.f1 td{padding:4px 0}.f1 tr.un td{padding-top:6px;padding-bottom:2px}.f1 tr.un td.d b{font-size:14px}.f1 .eqb td{padding:4px 10px}.f1 .det tr.sub td{padding:2px 0}.f1 .tot{margin-top:8px;padding-top:8px}.f1 .tot table{font-size:13px;margin-top:0}.f1 .tot td{padding:3px 8px}.f1 .tot tr.last td{font-size:15px}.f1 .terms{margin-top:8px;font-size:12px}.f1 .sig{margin-top:30px}.f1 .ft{margin-top:12px}
+  .f2 body{font-size:12.3px;line-height:1.28}.f2 .hd img{height:54px}.f2 .hd{padding-bottom:5px;margin-bottom:5px}.f2 .meta div{line-height:1.3}.f2 .ttl{font-size:18px}.f2 .who,.f2 .subj{font-size:13px;margin-top:4px}.f2 td{padding:2.5px 0}.f2 tr.un td{padding-top:4px;padding-bottom:1px}.f2 tr.un td.d b{font-size:13px}.f2 tr.un .uid{font-size:11px}.f2 tr.sub td{padding:0}.f2 .det tr.sub td{padding:1px 0}.f2 .det th{padding:3px 4px;font-size:12px}.f2 .tot{margin-top:5px;padding-top:6px}.f2 .tot table{font-size:12.3px}.f2 .tot td{padding:2px 8px}.f2 .tot tr.last td{font-size:14px}.f2 .terms{margin-top:6px;font-size:11.5px}.f2 .sig{margin-top:24px}.f2 .sig div{font-size:11px}.f2 .ft{margin-top:8px;font-size:10px}
+  .f3 body{font-size:11.5px;line-height:1.2}.f3 .hd img{height:46px}.f3 .ttl{font-size:17px}.f3 .who,.f3 .subj,.f3 tr.un td.d b{font-size:12.3px}.f3 td{padding:1.5px 0}.f3 tr.un td{padding-top:3px;padding-bottom:0}.f3 .det tr.sub td{padding:0}.f3 .tot table{font-size:11.5px}.f3 .tot td{padding:1px 8px}.f3 .terms{font-size:11px;margin-top:4px}.f3 .sig{margin-top:20px}.f1 tr.sub td.d,.f1 .det tr.sub td.d{padding-inline-start:22px}</style></head><body>
   <div class="hd"><div class="co"><b>${esc(c.company||'')}</b><br>${[c.address,c.phone&&'טל׳ '+c.phone].filter(Boolean).map(esc).join(' | ')}<br>${[c.email,c.taxId&&'ח.פ '+c.taxId].filter(Boolean).map(esc).join(' | ')}</div>${logo?`<img src="${logo}" alt="">`:''}</div>
-  <div class="meta"><div><div class="ttl">הצעת מחיר מס׳ ${esc(no)}</div>תאריך: ${dt} &nbsp;|&nbsp; מס׳ טופס עבודה: <b>${esc(j.no)}</b> <span style="font-size:12px;color:#555">(נא לציין מספר זה בהזמנה)</span>
-    <div style="font-size:15px;margin-top:10px">לכבוד: <b>${esc(j.customer||'')}</b>${j.site?'<br>'+esc(j.site):''}${j.contact?'<br>לידי: '+esc(j.contact):''}</div></div></div>
+  <div class="meta"><div><div class="ttl">הצעת מחיר מס׳ ${esc(no)}</div>תאריך: ${dt} &nbsp;|&nbsp; מס׳ טופס עבודה: <b>${esc(j.no)}</b> <span class="sm">(נא לציין מספר זה בהזמנה)</span>
+    <div class="who">לכבוד: <b>${esc(j.customer||'')}</b>${j.site?'<br>'+esc(j.site):''}${j.contact?'<br>לידי: '+esc(j.contact):''}</div></div></div>
   <div class="subj">הנדון: <b>${(()=>{if(sup)return 'אספקת ציוד חדש'+(replOn(j)?' במקום ציוד קיים':'');const t=box.length?eqN:subj.replace(/^[\s;]+|[\s;]+$/g,'');const w=j.kind==='field'?'עבודות בשטח':'שיפוץ';if(unitsOf(j).length>1)return esc(w+' – '+unitsOf(j).map((U,n)=>unitLabel(j,n)+(nmRow(U)?' חדש':'')).join(' + '));if(nmRow(j))return esc(nmName(j)+' במקום המנוע הקיים'+(t&&!box.length?' – '+t:''));return esc(w+(t?' – '+t:(j.site?' – '+j.site:'')))})()}</b></div>${boxH}
   ${replOn(j)?`<div class="rpb"><div>${esc(replTxt(j))}</div>${np?`<div class="cqnp"><img ${np.startsWith('data:')?'':'data-nc '}src="${esc(np)}" alt=""><div>הציוד הקיים</div></div>`:''}</div>`:''}<p style="margin:8px 0 2px">${sup?'הרינו להגיש את הצעתנו לאספקת הציוד הבא:':(j.kind==='field'?'בהמשך לבדיקת הציוד באתר,':'בהמשך לפירוק ובדיקת הציוד במעבדתנו,')+' הרינו להגיש את הצעתנו לביצוע העבודות הבאות:'}</p>
   <table${det?' class="det"':''}>${det?'<thead><tr><th>תיאור</th><th>כמות</th><th>מחיר ליח׳</th><th>סה״כ לפני מע״מ</th></tr></thead>':''}<tbody>${R.join('')}</tbody></table>
   ${(()=>{const nt=unitsOf(j).map((U,n)=>{const t=String((U.wo||{}).notes||'').trim();return t&&multi?'פריט '+(n+1)+': '+t:t}).filter(Boolean).join('\n');return nt?`<div style="margin-top:10px"><b>הערות:</b><div style="white-space:pre-line">${esc(nt)}</div></div>`:''})()}
   <div class="tot"><table>${[...(T.disc?[['סה״כ לפני הנחה',T.gross],[T.dl,-T.disc]]:[]),...(T.free?[['פטור ממע״מ',T.free]]:[]),[T.disc||T.free?'חייב במע״מ':'סה״כ לפני מע״מ',T.base],['מע״מ '+T.p+'%',T.vat],['סה״כ',T.total]].map(([l,v],i,a)=>`<tr class="${i===a.length-1?'last':''}"><td>${l}</td><td><span>₪</span><bdi dir="ltr">${money2(v)}</bdi></td></tr>`).join('')}</table></div>
-  <div class="terms">${sup?'אחריות: 12 חודשים על הציוד החדש.<br>':'חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>אחריות: 6 חודשים על העבודה והחלקים שהוחלפו'+(us.some(nmRow)?', 12 חודשים על המנוע החדש':'')+'.<br>'}${String(q.lead||'').trim()?`זמן אספקה: ${esc(String(q.lead).trim())} ימי עבודה מקבלת הזמנה.<br>`:''}${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}${cqPay(j)?`תנאי תשלום: ${esc(cqPay(j))}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):cqDays(j)===1?'יום אחד':cqDays(j)+' יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
+  <div class="terms">${sup?'אחריות: 12 חודשים על הציוד החדש.<br>':'חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>אחריות: 6 חודשים על העבודה והחלקים שהוחלפו'+(us.some(nmRow)?', 12 חודשים על המנוע החדש':'')+'.<br>'}${String(q.lead||'').trim()?`זמן אספקה: ${esc(String(q.lead).trim())} ימי עבודה מקבלת הזמנה.<br>`:''}${cqPay(j)?`תנאי תשלום: ${esc(cqPay(j))}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):cqDays(j)===1?'יום אחד':cqDays(j)+' יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
   <div class="sig"><div>אישור הלקוח – שם</div><div>חתימה וחותמת</div><div>תאריך</div></div>
   <div class="ft">${esc(c.company||'')}${c.phone?' · '+esc(c.phone):''}${c.email?' · '+esc(c.email):''}</div>${(photos||[]).length?`<div class="cqph">${cqPhotoPages(photos,j.no)}</div>`:''}</body></html>`}
 function quoteDoc(j,logo){
@@ -7245,6 +7252,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798353414"></script>
+<script type="module" src="fb.js?v=1798353555"></script>
 </body>
 </html>

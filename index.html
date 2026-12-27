@@ -750,7 +750,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 11:38</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 15:11</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -3798,12 +3798,12 @@ function teamR(filter,label){return (S.settings.team||[]).filter(t=>(t.phone||t.
 function siteMgrR(j){const st=siteOf(j)||{};const n=j.siteMgr||st.contact||'',ph=j.siteMgrPhone||st.phone||'',em=j.siteMgrEmail||st.email||'';if(!(n||ph||em))return null;const sn=st.name||j.site||'';return {kind:'customer',name:(n||'מנהל האתר')+(sn?' | אתר '+sn:' | מנהל אתר'),phone:ph,email:em,tag:'מנהל אתר'}}
 function custRs(j){const c=custOf(j)||{};const ct=(c.contacts||[])[0]||{};const out=[];const sm=siteMgrR(j);
   if(sm&&(sm.phone||sm.email))out.push(sm);
-  const main={kind:'customer',name:(j.contact||ct.name||j.customer||'הלקוח'),phone:j.phone||ct.phone||c.phone||'',email:j.contactEmail||ct.email||c.email||'',tag:'לקוח'};
+  const main={kind:'customer',name:(j.contact||ct.name||j.customer||'הלקוח'),phone:j.phone||ct.phone||c.phone||'',email:mailsOf([j.contactEmail,ct.email,c.email].find(x=>mailsOf(x).length)).join(', '),tag:'לקוח'};
   if(!out.length||(main.phone&&main.phone!==out[0].phone)||(main.email&&main.email!==out[0].email))out.push(main);return out}
 function siteOf(j){const c=custOf(j);if(!c)return null;return (j.siteId&&(c.sites||[]).find(x=>x.id===j.siteId))||(j.site&&(c.sites||[]).find(x=>normT(x.name)===normT(j.site)))||null}
 function custR(j){const c=custOf(j)||{};const ct=(c.contacts||[])[0]||{};const sm=siteMgrR(j);
   if(sm&&(sm.phone||sm.email))return sm;
-  return {kind:'customer',name:j.contact||ct.name||j.customer||'הלקוח',phone:j.phone||ct.phone||c.phone||'',email:j.contactEmail||ct.email||c.email||'',tag:'לקוח'}}
+  return {kind:'customer',name:j.contact||ct.name||j.customer||'הלקוח',phone:j.phone||ct.phone||c.phone||'',email:mailsOf([j.contactEmail,ct.email,c.email].find(x=>mailsOf(x).length)).join(', '),tag:'לקוח'}}
 function sig(){const c=S.settings;return ['בברכה,',c.company||'',c.phone||''].filter(Boolean).join('\n')}
 function jobHead(j){return `${eqLine(j)||'הציוד'}${j.serial?' (מס״ד '+ISO(j.serial)+')':''}`}
 function exportData(j,forInv){
@@ -4828,7 +4828,7 @@ const olPos=o=>[...new Set((o.files||[]).flatMap(f=>String(f).match(/PO[- ]?\d{2
 function olHint(o){const P=olPos(o);return (P.length>1&&otCat(o)==='order'?`<p class="lgtw" style="margin:6px 0 0">במייל ${P.length} הזמנות: <bdi dir="ltr">${esc(P.join(', '))}</bdi></p>`:'')+olHint0(o)}
 // the mail came from a customer whose quotes wait for an order: a scanned order has no text to read, so a person picks the job
 const PUBM=/^(gmail|walla|hotmail|outlook|live|windowslive|yahoo|icloud|bezeqint|netvision|012|013)\./;
-function olCusts(o){const a=String(o.addr||'').toLowerCase(),d=a.split('@')[1]||'';if(!d)return [];const E=c=>[c.email,...(c.contacts||[]).map(x=>x.email),...(c.sites||[]).map(x=>x.email)].flatMap(x=>String(x||'').toLowerCase().split(/[,;\s]+/)).filter(Boolean),X=S.custs.filter(c=>E(c).includes(a));return X.length||PUBM.test(d)?X:S.custs.filter(c=>E(c).some(e=>e.endsWith('@'+d)))}
+function olCusts(o){const a=String(o.addr||'').toLowerCase(),d=a.split('@')[1]||'';if(!d)return [];const E=c=>[c.email,...(c.contacts||[]).map(x=>x.email),...(c.sites||[]).map(x=>x.email)].flatMap(x=>mailsOf(String(x||'').toLowerCase())),X=S.custs.filter(c=>E(c).includes(a));return X.length||PUBM.test(d)?X:S.custs.filter(c=>E(c).some(e=>e.endsWith('@'+d)))}
 function olWait(o){const C=olCusts(o);if(!C.length)return [];const ids=new Set(C.flatMap(c=>custJobs(c).map(j=>j.id)));return S.jobs.filter(j=>ids.has(j.id)&&ACTIVE.includes(j.stage)&&!j.perOnly&&quotedOk(j)&&!closeChecks(j).order).sort((a,b)=>num(a.no)-num(b.no))}
 function olWaitHtml(o){if(otCat(o)!=='order'||olPos(o).length>1)return '';const L=olWait(o),id=esc(o.id);if(!L.length)return '';
   return `<div class="olw"><b>לא מצאתי במייל מספר הצעה. עבודות של הלקוח שממתינות להזמנה:</b>${L.slice(0,12).map(j=>`<div><button class="btn small" data-olpick="${id}|${esc(j.id)}">קשר לעבודה ${esc(j.no)}</button> <button class="btn small" data-open="${esc(j.id)}" data-opentab="order">פתח</button> <span class="note"><bdi>${esc([j.site,jobHead(j)].filter(Boolean).join(' | '))}</bdi>${showMoney()?' | כולל מע״מ: <b><bdi dir="ltr">'+money2(qTot(j).total)+'</bdi> ₪</b>':''}</span></div>`).join('')}${L.length>12?`<button class="linkbtn" data-olopen="${id}">עוד ${L.length-12}</button>`:''}</div>`}
@@ -5678,6 +5678,11 @@ function qmStat(j){const W=(j.quote||{}).wa||[];return qmStatM(j)+(W.length?`<b>
 function qmStatM(j){const L=qmOf(j);if(!L.length)return '';return `<b>הצעות שנשלחו במייל</b>${L.slice(0,5).map(q=>{const t=qmSt(q),ev=[['נמסר',q.dlvAt],['נקרא',q.readAt],['הלקוח אישר קבלה',q.ackAt],['הלקוח ענה',q.replyAt],['חזר',q.bounceAt]].filter(x=>x[1]);
   return `<div class="qmr"><span class="pill ${t[1]}">${t[0]}</span> <span>${fmtDT(q.sentAt)} אל <bdi dir="ltr">${esc((q.to||[]).join(', '))}</bdi>${q.detail?' | עם פירוט מחירים':''}${q.by?' | '+esc(q.by):''}</span>${ev.length?`<div class="note">${ev.map(x=>x[0]+' '+fmtDT(x[1])).join(' | ')}</div>`:''}${q.url?otMail({mailUrl:q.url}):''}</div>`}).join('')}`}
 function qmPaint(){const h=document.querySelector('.qmst');if(h&&S.draft)h.innerHTML=qmStat(S.draft)}
+// only real addresses, also when a whole message was pasted into the mail field
+const mailsOf=v=>[...new Set(String(v||'').match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g)||[])];
+document.addEventListener('change',e=>{const el=e.target;if(!el||!el.matches||!el.matches('input[type=email]'))return;const v=el.value.trim();if(!v)return;const L=mailsOf(v);
+  if(!L.length){toast('זו לא כתובת מייל. בדוק את השדה');return}
+  if(v.replace(/[,;\s]+/g,' ').trim()!==L.join(' ')){el.value=L.join(', ');el.dispatchEvent(new Event('input',{bubbles:true}));toast('נשמרה רק כתובת המייל: '+L.join(', '))}},true);
 const qmOwn=()=>new Set([S.settings.email,(S.mstate||{}).account].flatMap(x=>String(x||'').toLowerCase().split(/[,;\s]+/)).filter(Boolean));
 // a quote that was sent before anybody pressed "the inspection is finished": the job still goes on to "waiting for the customer's order"
 const qEarly=j=>!closeChecks(j).order&&!dnList(j).length&&!j.delivered&&!logiOn(j,'noQuote')&&(['intake','inspect'].includes(j.stage)||inspVisit(j));
@@ -5694,7 +5699,7 @@ let qFixT=0;function qFixAll(){clearTimeout(qFixT);qFixT=setTimeout(()=>{if(S.dr
 const qmWaOk=p=>/^9725\d{8}$/.test(waPhone(p));
 /* one row per person: a tick for mail and a tick for WhatsApp. Ticked at the start: contacts marked "gets quotes" in the customer card, else the first address that is not ours */
 function qmPeople(j){const c=custOf(j)||{},ct=(c.contacts||[])[0]||{},st=siteOf(j)||{},sm=siteMgrR(j),R=[],sE=new Set(),sP=new Set(),own=qmOwn();
-  const add=(n,nm,email,phone,q)=>{let E=String(email||'').split(/[,;\s]+/).filter(Boolean),P=waPhone(phone)?String(phone).trim():'';
+  const add=(n,nm,email,phone,q)=>{let E=mailsOf(email),P=waPhone(phone)?String(phone).trim():'';
     if(q)R.forEach(x=>{if((x.e&&E.some(e=>e.toLowerCase()===x.e.toLowerCase()))||(x.p&&P&&waPhone(x.p)===waPhone(P))){x.q=true;if(nm){x.nm=nm;x.n=n}}});
     E=E.filter(e=>!sE.has(e.toLowerCase()));if(P&&sP.has(waPhone(P)))P='';
     const same=nm&&R.find(x=>x.nm===nm);if(same){if(!same.p&&P){same.p=P;sP.add(waPhone(P));P=''}if(!same.e&&E.length){same.e=E.shift();sE.add(same.e.toLowerCase())}if(q)same.q=true}
@@ -7372,6 +7377,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798364315"></script>
+<script type="module" src="fb.js?v=1798377095"></script>
 </body>
 </html>

@@ -751,7 +751,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 20:08</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 20:17</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1358,7 +1358,7 @@ async function connect(){
     const ni=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(same(byId(ni),byId(S.inv||[])))return;S.inv=ni;renderMain();
   },fail);
   db.collection('leads').onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(same(byId(na),byId(S.leads||[])))return;S.leads=na;renderHeader();if(!$('#modalHost .box'))renderMain()},()=>{});
-  db.collection('officeTasks').onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id})).map(o=>{if(!o.po){const m=String(o.title||'').match(/(?:^|[^א-ת])הזמנ(?:ת רכש|ת עבודה|ה)(?:\s*(?:מספר|מס'?|מס\.|:|-|#))*\s*(\d{4,12})(?!\d)/);if(m)o.po=m[1]}return o}).filter(o=>!((o.status||'open')==='sug'&&/^mail-/.test(o.id)&&isRcpt(o.title)));if(same(byId(na),byId(S.ots||[])))return;S.ots=na;renderHeader();if(!$('#modalHost .box'))renderMain()},()=>{});
+  db.collection('officeTasks').onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id})).map(o=>{if(!o.po){const m=String(o.title||'').match(/(?:^|[^א-ת])הזמנ(?:ת רכש|ת עבודה|ה)(?:\s*(?:מספר|מס'?|מס\.|:|-|#))*\s*(\d{4,12})(?!\d)/);if(m)o.po=m[1]}return o}).filter(o=>!((o.status||'open')==='sug'&&/^mail-/.test(o.id)&&isRcpt(o.title)));if(same(byId(na),byId(S.ots||[])))return;S.ots=na;renderHeader();olSweep();if(!$('#modalHost .box'))renderMain()},()=>{});
   if(lgCan())[['supInvoices','sinv'],['custDocs','cdoc'],['payments','pays'],['custDebt','cdebt']].forEach(([c,k],i)=>db.collection(c).onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));S._lgN=(S._lgN||0)|(1<<i);S._lgReady=(S._lgN&7)===7;if(same(byId(na),byId(S[k]||[]))&&!S._lgReady)return;S[k]=na;lgPopup();renderHeader();if(!$('#modalHost .box')&&['led','mine','otask'].includes(S.view)&&!(document.activeElement&&document.activeElement.closest('#main')&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)))renderMain()},()=>{}));
   db.collection('mailRuns').onSnapshot(snap=>{S.mruns=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));omRender()},()=>{});
   db.collection('mailState').onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==='status');S.mstate=d?clone(d.data()):null;const bl=snap.docs.find(x=>x.id==='bill');S.mbill=bl?clone(bl.data()):null;omRender();if(S.view==='led'&&S.lgTab==='auto'&&!$('#modalHost .box')&&!(document.activeElement&&document.activeElement.id==='lga_b'))renderMain()},()=>{});
@@ -4882,13 +4882,19 @@ function olAdd(j,F,cat){j.docs=j.docs||[];let n=0;for(const f of F){if(cat==='or
 function olOrdMail(j){if(!otCan()||olHasOrd(j))return '';const have=olNums([j.custRef,(j.quote||{}).po].join(' ')).map(x=>x.toUpperCase());
   const L=(S.ots||[]).filter(o=>otMail(o)&&(o.jobId===j.id||!o.jobId)&&((o.po&&have.includes(String(o.po).toUpperCase()))||(otCat(o)==='order'&&(!o.po||!have.length)&&(o.jobId===j.id||olFind(o).some(m=>m.j.id===j.id)))));
   return L.slice(0,3).map(o=>(o.files||[]).length?`<p><button class="btn small primary" data-olord="${esc(o.id)}|${esc(j.id)}">הבא את ההזמנה מהמייל</button> <span class="note">${esc(o.files.join(', '))} | ${otMail(o)}</span></p>`:`<p class="note">ההזמנה הגיעה במייל בלי קובץ מצורף. ${otMail(o)}</p>`).join('')}
-// a mail that a person already linked to the job: its order comes in by itself when the job is opened
+// an order mail enters its job by itself when there is no doubt: a person linked it, or it names exactly one of our quotes and that quote belongs to exactly one job
 const OL_TRY=new Set();
-function olAuto(j){if(!j||!otCan()||olHasOrd(j)||OL_TRY.has(j.id)||['closed','rejected'].includes(j.stage)||!(window.MMM&&window.MMM.mail))return;const L=(S.ots||[]).filter(o=>o.jobId===j.id&&otMail(o)&&otCat(o)==='order'&&(o.files||[]).length&&olPos(o).length<2);if(L.length!==1)return;OL_TRY.add(j.id);olOrd(null,L[0].id,j.id)}
-async function olOrd(b,id,jid){b=b||{};b.disabled=true;b.textContent='מביא מהמייל…';let F;try{F=(await omCall('files',{taskId:id})).files||[]}catch(e){F=null}
-  const o0=(S.ots||[]).find(x=>x.id===id),j0=S.jobs.find(x=>x.id===jid);if(!F||!F.length||!o0||!j0){toast(F?'לא נמצא קובץ במייל':'לא הצלחתי להביא את הקובץ מהמייל. אפשר לצרף אותו ידנית');b.disabled=false;b.textContent='הבא את ההזמנה מהמייל';return}
-  withJob(jid,j=>{const n=olAdd(j,F,'order');if(n)j.hasOrder=true;addHist(j,'צורפה הזמנת לקוח מהמייל, '+n+' קבצים')});
-  if(!o0.jobId){const o=clone(o0);o.jobId=jid;if(o.status==='sug'){o.status='open';o.owner=o.owner||S.me.name||''}o.log=[otNew('קושרה לעבודה '+j0.no),...(o.log||[])];await otSave(o)}
+const olOpenFor=j=>!!j&&!olHasOrd(j)&&!OL_TRY.has(j.id)&&!j.perOnly&&!['closed','rejected'].includes(j.stage);
+const olIsOrd=o=>!!otMail(o)&&o.status!=='drop'&&otCat(o)==='order'&&(o.files||[]).length>0&&olPos(o).length<2;
+function olExact(o){if(o.jobId||!olIsOrd(o)||(o.qn||[]).length>1)return null;const M=olFind(o);return M.length===1&&/^הצעה/.test(M[0].why)&&!closeChecks(M[0].j).order?M[0].j:null}
+function olAuto(j){if(!otCan()||!olOpenFor(j)||!(window.MMM&&window.MMM.mail))return;const L=(S.ots||[]).filter(o=>(o.jobId===j.id&&olIsOrd(o))||(olExact(o)||{}).id===j.id);if(L.length!==1)return;OL_TRY.add(j.id);return olOrd(null,L[0].id,j.id,true)}
+// the same for all the jobs, in the background, one at a time
+let olSwT=0,olSwOn=false;
+function olSweep(){clearTimeout(olSwT);olSwT=setTimeout(async()=>{if(olSwOn||!otCan()||!(window.MMM&&window.MMM.mail)||!S.jobs.length)return;olSwOn=true;try{for(const o of (S.ots||[]).slice()){const j=olExact(o);if(j&&olOpenFor(j)&&!(S.draft&&S.draft.id===j.id))await olAuto(j)}}catch(e){console.warn(e)}olSwOn=false},4000+Math.random()*4000)}
+async function olOrd(b,id,jid,auto){b=b||{};b.disabled=true;b.textContent='מביא מהמייל…';let F;try{F=(await omCall('files',{taskId:id})).files||[]}catch(e){F=null}
+  const o0=(S.ots||[]).find(x=>x.id===id),j0=S.jobs.find(x=>x.id===jid);if(auto&&j0&&olHasOrd(j0))return;if(!F||!F.length||!o0||!j0){toast(F?'לא נמצא קובץ במייל':'לא הצלחתי להביא את הקובץ מהמייל. אפשר לצרף אותו ידנית');b.disabled=false;b.textContent='הבא את ההזמנה מהמייל';return}
+  withJob(jid,j=>{const n=olAdd(j,F,'order');if(n)j.hasOrder=true;addHist(j,'צורפה הזמנת לקוח מהמייל, '+n+' קבצים'+(auto?' (אוטומטי, לפי המייל: '+(o0.title||'')+')':''))});
+  if(!o0.jobId){const o=clone(o0);o.jobId=jid;if(!auto&&o.status==='sug'){o.status='open';o.owner=o.owner||S.me.name||''}o.log=[otNew((auto?'קושרה אוטומטית לעבודה ':'קושרה לעבודה ')+j0.no),...(o.log||[])];await otSave(o)}
   if(S.draft&&S.draft.id===jid)renderDrawer(true);toast('ההזמנה צורפה לעבודה '+j0.no+(j0.stage==='quote_sent'?'. ללחוץ "התקבלה הזמנה" כדי להמשיך':''))}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-olord]');if(t){const p=t.dataset.olord.split('|');olOrd(t,p[0],p[1])}});
 async function olGo(b,id,jid){const o0=(S.ots||[]).find(x=>x.id===id),j0=S.jobs.find(x=>x.id===jid);if(!o0||!j0)return;const po=$('#olPo').value.trim(),fl=$('#olF');let F=[],miss=false;b.disabled=true;
@@ -7423,6 +7429,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798394904"></script>
+<script type="module" src="fb.js?v=1798395436"></script>
 </body>
 </html>

@@ -647,7 +647,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
 .bctype.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
 .bcfault{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
 .bcfault textarea{width:100%;min-height:60px;margin:6px 0}
-.cqpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.cqpg button{position:relative;padding:0;border:3px solid transparent;border-radius:10px;overflow:hidden;aspect-ratio:4/3;background:#eee;cursor:pointer}.cqpg img{width:100%;height:100%;object-fit:cover;display:block}.cqpg .ck{display:none;position:absolute;top:6px;inset-inline-start:6px;width:28px;height:28px;border-radius:50%;background:#771514;color:#fff;font-weight:700;align-items:center;justify-content:center}.cqpg [aria-pressed=true]{border-color:#771514}.cqpg [aria-pressed=true] .ck{display:flex}.woquick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.rplp{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));max-width:560px}.replbox{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:12px 0;background:#fff}.replhd{display:flex;gap:8px;align-items:center;font-weight:700}.replcu{margin:10px 0 4px;padding:8px 10px;border-radius:8px;background:#f7f3f2;overflow-wrap:anywhere}.qmst:empty{display:none}.qmst{margin:8px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}.qmr{padding:6px 0;overflow-wrap:anywhere}.qmto{display:flex;gap:8px;align-items:center;padding:4px 0;font-weight:400;flex-wrap:wrap}.bcphs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cqpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.cqpg button{position:relative;padding:0;border:3px solid transparent;border-radius:10px;overflow:hidden;aspect-ratio:4/3;background:#eee;cursor:pointer}.cqpg img{width:100%;height:100%;object-fit:cover;display:block}.cqpg .ck{display:none;position:absolute;top:6px;inset-inline-start:6px;width:28px;height:28px;border-radius:50%;background:#771514;color:#fff;font-weight:700;align-items:center;justify-content:center}.cqpg [aria-pressed=true]{border-color:#771514}.cqpg [aria-pressed=true] .ck{display:flex}.woquick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.rplp{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));max-width:560px}.baktb{width:100%;min-width:0!important;table-layout:fixed;overflow-wrap:anywhere;border-collapse:collapse;margin:8px 0}.baktb td,.baktb th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}.baktb tr.df td{background:#fdf1e3;font-weight:600}.replbox{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:12px 0;background:#fff}.replhd{display:flex;gap:8px;align-items:center;font-weight:700}.replcu{margin:10px 0 4px;padding:8px 10px;border-radius:8px;background:#f7f3f2;overflow-wrap:anywhere}.qmst:empty{display:none}.qmst{margin:8px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}.qmr{padding:6px 0;overflow-wrap:anywhere}.qmto{display:flex;gap:8px;align-items:center;padding:4px 0;font-weight:400;flex-wrap:wrap}.bcphs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bcph{position:relative;display:inline-block}.bcph img{width:84px;height:84px;object-fit:cover;border-radius:8px;display:block;border:1px solid var(--line)}
 .bcphx{position:absolute;top:-6px;inset-inline-end:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:12px;cursor:pointer}
 @media (max-width:600px){.bctype{flex:1 1 45%}}
@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 07:38</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 07:40</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2560,6 +2560,7 @@ function openSettings(){
       <div class="field"><label for="s_lc">עלות שעת עבודה (₪)</label><input id="s_lc" inputmode="decimal" value="${esc(t.laborCost)}"></div>
       <div class="field"><label for="s_lp">מחיר שעת עבודה ללקוח (₪)</label><input id="s_lp" inputmode="decimal" value="${esc(t.laborPrice)}"></div>
       <div class="field"><label for="s_mk">רווח ברירת מחדל על חלקים (%)</label><input id="s_mk" inputmode="decimal" value="${esc(t.markup)}"></div></div>`:''}
+    ${S.me.role==='manager'?`<h3>גיבוי יומי ושחזור עבודה</h3><div id="bakBox">${bakHtml()}</div>`:''}
     ${S.me.role!=='worker'?`<h3>גיבוי וייצוא</h3>
     <p class="note">מוריד עותק של כל הנתונים: עבודות, לקוחות, מלאי, רכש, צוות וספקים. מומלץ פעם בשבוע. קובץ האקסל נוח לקריאה, וקובץ הגיבוי המלא (JSON) שומר הכל, כולל טפסי עבודה, חתימות והיסטוריה, לשחזור או למעבר לאפליקציה.</p>
     <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-backup="xlsx">הורד גיבוי לאקסל</button><button class="btn" type="button" data-backup="json">הורד גיבוי מלא (JSON)</button></p>
@@ -4831,6 +4832,22 @@ function omModal(){const m=S.mstate,on=m&&m.connected,sk=(S.mskip||[]).slice().s
   <div id="omM" role="status"></div>
   ${sk.length?`<h3>שולחים שמדלגים עליהם</h3><div class="formlist">${sk.map(x=>`<div class="frow"><span dir="ltr">${esc(x.addr)}</span> <button class="btn small" data-omunskip="${esc(x.id)}">בטל דילוג</button></div>`).join('')}</div>`:''}
   <div class="foot"><button class="btn primary" data-omgo>${on?'חבר מחדש':'חבר'}</button>${on?'<button class="btn" data-omoff>נתק את המייל</button>':''}<button class="btn" data-close>סגור</button></div></div></div>`}
+/* nightly backup on the server: status, copy now, and bringing one job back */
+function bakSum(j){if(!j)return null;let T={gross:0,total:0};try{T=qTot(j)}catch(e){}return [['לקוח',[j.customer,j.site].filter(Boolean).join(' | ')],['ציוד',eqLine(j)],['שלב',(ST[j.stage]||{}).label||''],['סה״כ הצעה',money(T.gross)],['עבודות וחלקים שסומנו',String(unitsOf(j).reduce((a,U)=>a+Object.values((U.wo||{}).c||{}).filter(Boolean).length+Object.values((U.wo||{}).p||{}).filter(Boolean).length+xpRows(U.wo||{}).length,0))],['תמונות וקבצים',String((j.docs||[]).length)],['הזמנת לקוח',j.custRef||''],['עדכון אחרון',j.updatedAt?fmtDT(j.updatedAt):'']]}
+function bakHtml(){const B=S.bak=S.bak||{};if(!B.asked){B.asked=true;bakLoad()}
+  const L=B.list||[],last=L[0],old=last&&last.day<addDays(today(),-2);
+  let h=B.err?`<p class="note" style="color:#b71c1c">${esc(B.err)}</p>`:!B.list?'<p class="note">בודק…</p>':last?`<p class="note" ${old?'style="color:#b71c1c;font-weight:600"':''}>${old?'שים לב, הגיבוי לא רץ לאחרונה. ':''}גיבוי אחרון: <b>${fmtDT(last.at)}</b>, ${last.jobs} עבודות. שמורים ${L.length} גיבויים.</p>`:'<p class="note">עוד אין גיבוי. לחץ "גבה עכשיו".</p>';
+  h+=`<p class="note">כל לילה ב-02:30 נשמר עותק של כל הנתונים בשרת. התמונות עצמן לא מועתקות, הן נשארות במקומן.</p><p><button class="btn" type="button" data-bak="run" ${B.busy?'disabled':''}>${B.busy==='run'?'מגבה…':'גבה עכשיו'}</button></p>`;
+  if(L.length)h+=`<div class="grid"><div class="field"><label for="bk_n">מספר עבודה לשחזור</label><input id="bk_n" inputmode="numeric" value="${esc(B.no||'')}"></div><div class="field"><label for="bk_d">מאיזה גיבוי</label><select id="bk_d">${L.map(x=>`<option value="${esc(x.day)}" ${x.day===B.day?'selected':''}>${fmtD(x.day)}</option>`).join('')}</select></div></div><p><button class="btn" type="button" data-bak="peek" ${B.busy?'disabled':''}>${B.busy==='peek'?'מחפש…':'הצג לפני שחזור'}</button></p>`;
+  if(B.peek){const o=bakSum(B.peek.old),n=bakSum(B.peek.now);h+=`<div class="replbox"><b>עבודה ${esc(B.peek.old.no)}</b><div style="overflow:auto"><table class="baktb"><tr><th></th><th>בגיבוי ${fmtD(B.peek.day)}</th><th>עכשיו</th></tr>${o.map(([l,v],i)=>{const w=n?n[i][1]:'';return `<tr ${v!==w?'class="df"':''}><td>${l}</td><td>${esc(v||'–')}</td><td>${n?esc(w||'–'):i?'':'העבודה נמחקה'}</td></tr>`}).join('')}</table></div><p class="note">השחזור מחליף את כל העבודה במה שהיה בגיבוי. מה שנרשם בה מאז יימחק. עותק של המצב הנוכחי נשמר בשרת.</p><button class="btn primary" type="button" data-bak="restore" ${B.busy?'disabled':''}>${B.busy==='restore'?'משחזר…':'שחזר את העבודה'}</button></div>`}
+  return h}
+function bakDraw(){const b=$('#bakBox');if(b)b.innerHTML=bakHtml()}
+async function bakLoad(){const B=S.bak;try{B.list=await omCall('bakList');B.err=''}catch(e){B.list=null;B.err=/לא מוכרת/.test(e.message)?'הגיבוי היומי עוד לא הופעל בשרת.':'לא הצלחתי לבדוק את הגיבוי. '+(e.message||'')}bakDraw()}
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-bak]');if(!t)return;const B=S.bak,a=t.dataset.bak;if(B.busy)return;if($('#bk_n')){B.no=$('#bk_n').value.trim();B.day=$('#bk_d').value}
+  if(a==='restore'&&!await ask('לשחזר את עבודה '+B.peek.old.no+' לגיבוי של '+fmtD(B.peek.day)+'? מה שנרשם בה מאז יימחק.','שחזר'))return;
+  B.busy=a;B.err='';if(a!=='restore')B.peek=null;bakDraw();
+  try{if(a==='run'){const r=await omCall('bakRun');toast('הגיבוי נשמר: '+r.jobs+' עבודות')}else if(a==='peek')B.peek=Object.assign(await omCall('bakPeek',{no:B.no,day:B.day}),{day:B.day});else{const r=await omCall('bakRestore',{no:String(B.peek.old.no),day:B.peek.day});B.peek=null;toast('עבודה '+r.no+' שוחזרה')}}catch(x){B.err=x.message||'הפעולה נכשלה'}
+  const er=B.err;B.busy='';if(a==='run'&&!er)await bakLoad();else bakDraw()});
 async function omCall(a,d){if(!window.MMM||!window.MMM.mail)throw new Error('צריך לרענן את האפליקציה.');return window.MMM.mail(a,d)}
 async function omConnect(b){const M=()=>$('#omM'),say=t=>{if(M())M().textContent=t};b.disabled=true;say('פונה למיקרוסופט…');
   try{const r=await omCall('start',{clientId:$('#omC').value.trim(),from:$('#omF').value});if(!M())return;const u=/^https:\/\/([\w-]+\.)*(microsoft|live|microsoftonline)\.com\//.test(r.url)?r.url:'https://www.microsoft.com/link';
@@ -7224,6 +7241,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798349920"></script>
+<script type="module" src="fb.js?v=1798350000"></script>
 </body>
 </html>

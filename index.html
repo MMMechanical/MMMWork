@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 01:18</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 02:12</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1260,18 +1260,31 @@ function errText(e){
 const queue={},busy={};
 window.addEventListener('error',e=>{try{toast('שגיאה: '+(e.message||e.error||''))}catch(_){}});
 window.addEventListener('unhandledrejection',e=>{try{toast('שגיאה: '+errText(e.reason))}catch(_){}});
+// every save goes straight to the database, which keeps it on the device and sends it in order, also with a slow line or none.
+// (saves used to wait in memory for the answer to the one before, and closing the app meanwhile lost them)
 async function writeDoc(col,obj){
   const key=col+'/'+obj.id;
   if(!db){lsSave();return}
-  queue[key]=clone(obj);if(busy[key])return;busy[key]=true;
-  try{
-    while(queue[key]){const d=queue[key];delete queue[key];
-      try{await db.collection(col).doc(obj.id).set(d)}
-      catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,700+Math.random()*900));await db.collection(col).doc(obj.id).set(d)}else throw e}}
-  }catch(e){toast(errText(e))}finally{busy[key]=false}
+  const n=queue[key]=(queue[key]||0)+1;busy[key]=(busy[key]||0)+1;
+  const put=()=>db.collection(col).doc(obj.id).set(d),d=clone(obj);
+  try{try{await put()}catch(e){if(!(e&&e.code==='unavailable'))throw e;await new Promise(r=>setTimeout(r,700+Math.random()*900));if(queue[key]===n)await put()}}
+  catch(e){toast(errText(e))}finally{busy[key]--}
 }
+/* Two people in the same job: each save keeps what the other one changed meanwhile. b = the version this screen started from, l = the newest, m = mine */
+function deq(a,b){if(a===b||(a==null&&b==null))return true;if(typeof a!=='object'||typeof b!=='object'||!a||!b||Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((x,i)=>deq(x,b[i]));return [...new Set([...Object.keys(a),...Object.keys(b)])].every(k=>deq(a[k],b[k]))}
+function merge3(b,l,m){if(deq(m,b))return l;if(deq(l,b)||deq(l,m))return m;const ob=x=>x&&typeof x==='object'&&!Array.isArray(x);
+  if(ob(l)&&ob(m)){const B=ob(b)?b:{},o={};[...new Set([...Object.keys(m),...Object.keys(l)])].forEach(k=>{const v=merge3(B[k],l[k],m[k]);if(v!==undefined)o[k]=v});return o}
+  if(Array.isArray(l)&&Array.isArray(m)){const B=Array.isArray(b)?b:[],id=x=>ob(x)?String(x.id||x.pid||(x.t&&x.text!=null?x.t+x.text:x.t&&x.stage?x.t+x.stage:'')||''):'',all=[...B,...l,...m];
+    if(all.length&&all.every(id)&&[B,l,m].every(a=>new Set(a.map(id)).size===a.length)){const f=(a,k)=>a.find(x=>id(x)===k),out=[];
+      m.forEach(x=>{const k=id(x),bb=f(B,k),ll=f(l,k);if(ll)out.push(merge3(bb,ll,x));else if(!bb||!deq(bb,x))out.push(x)});
+      l.forEach((x,n)=>{const k=id(x);if(!f(B,k)&&!f(m,k))out.splice(x.t?Math.min(n,out.length):out.length,0,x)});return out}}
+  return m}
+function draftOf(j){S._base=clone(j);return clone(j)}
+function mergeDraft(job){const d=S.draft,b=S._base,l=S.jobs.find(x=>x.id===job.id);if(!d||d.id!==job.id||!b||b.id!==job.id||!l||deq(l,b))return job;
+  const L=clone(l),B=clone(b);L.updatedAt=B.updatedAt=job.updatedAt;if(deq(L,B))return job;const M=clone(merge3(B,L,job));
+  Object.keys(d).forEach(k=>{if(!(k in M))delete d[k]});Object.assign(d,clone(M));setTimeout(()=>{if(S.draft!==d)return;if(drawerFocused())S._pendRD=true;else renderDrawer(true)},0);return M}
 function upsert(arr,obj){const i=arr.findIndex(x=>x.id===obj.id);if(i>=0)arr[i]=clone(obj);else arr.push(clone(obj))}
-function saveJob(job){try{(job.expenses||[]).forEach(e=>stampRate(e,expCur(e),String(e.amount??'').trim()!==''));(job.supplied||[]).forEach(e=>stampRate(e,expCur(e),String(e.cost??'').trim()!==''))}catch(e){}try{if(job.quote&&job.kind!==undefined)autoLabor(job)}catch(e){}job.updatedAt=new Date().toISOString();upsert(S.jobs,job);renderMain();return writeDoc('jobs',job)}
+function saveJob(job){try{(job.expenses||[]).forEach(e=>stampRate(e,expCur(e),String(e.amount??'').trim()!==''));(job.supplied||[]).forEach(e=>stampRate(e,expCur(e),String(e.cost??'').trim()!==''))}catch(e){}try{if(job.quote&&job.kind!==undefined)autoLabor(job)}catch(e){}job=mergeDraft(job);job.updatedAt=new Date().toISOString();upsert(S.jobs,job);if(S.draft&&S.draft.id===job.id)S._base=clone(job);renderMain();return writeDoc('jobs',job)}
 function savePurchase(p){normPurch(arguments[0]);(p.quotes||[]).forEach(q=>stampRate(q,qCur(q),String(q.price??'').trim()!==''));p.updatedAt=new Date().toISOString();upsert(S.purchases,p);renderMain();if(S.draft){if(drawerFocused())S._pendRD=true;else renderDrawer(true)}return writeDoc('purchases',p)}
 async function removeDoc(col,id){
   if(col==='imports')S.imps=(S.imps||[]).filter(j=>j.id!==id);else if(col==='vehicles')S.veh=(S.veh||[]).filter(j=>j.id!==id);else if(col==='leads')S.leads=(S.leads||[]).filter(j=>j.id!==id);else if(col==='meq')S.meq=(S.meq||[]).filter(j=>j.id!==id);else if(col==='jobs')S.jobs=S.jobs.filter(j=>j.id!==id);else if(col==='inventory')S.inv=S.inv.filter(j=>j.id!==id);else if(col==='customers')S.custs=S.custs.filter(j=>j.id!==id);else S.purchases=S.purchases.filter(j=>j.id!==id);
@@ -1566,7 +1579,7 @@ async function cancelJob(id){const j0=S.jobs.find(x=>x.id===id);if(!j0)return;
   if(!(await ask(`לסמן את עבודה ${j0.no} (${custLine(j0)}) כבוטלה? העבודה תיסגר ותישמר בתוכנה, ואפשר לפתוח אותה מחדש בכל רגע.`,'כן, העבודה בוטלה','לא')))return;
   const op=S.purchases.filter(p=>p.jobId===id&&['requested','quoted'].includes(p.status));
   const cp=op.length?await ask(`יש לעבודה ${op.length} בקשות רכש פתוחות שעוד לא הוזמנו. לבטל גם אותן?`,'בטל גם את הרכש','השאר'):false;
-  S.openId=id;S.draft=clone(j0);moveStage('rejected','העבודה בוטלה – הלקוח לא הזמין');closeDrawer();
+  S.openId=id;S.draft=draftOf(j0);moveStage('rejected','העבודה בוטלה – הלקוח לא הזמין');closeDrawer();
   if(cp)op.forEach(p0=>{const p=clone(p0);p.status='cancelled';p.notes=[p.notes,'בוטל: העבודה '+j0.no+' בוטלה'].filter(Boolean).join(' | ');savePurchase(p)});
   toast('עבודה '+j0.no+' בוטלה ונסגרה');renderMain()}
 function card(j,showStage,cta){
@@ -2560,7 +2573,7 @@ function openSettings(){
 /* ---------- job drawer ---------- */
 let saveTimer=null;
 function drawerFocused(){const el=document.activeElement;return $('#drawerHost').contains(el)&&el.matches('input,textarea,select')}
-function openDrawer(id){const j=S.jobs.find(x=>x.id===id);if(!j)return;if(S.openId!==id)S.unit=0;S.openId=id;S.draft=clone(j);
+function openDrawer(id){const j=S.jobs.find(x=>x.id===id);if(!j)return;if(S.openId!==id)S.unit=0;S.openId=id;S.draft=draftOf(j);
   if(S.me.role!=='worker'&&['quote_prep','quote_sent','approval'].includes(S.draft.stage)&&autoRequest(S.draft))saveJob(clone(S.draft));
   if(S.me.role!=='worker'){syncSupplyPurch(S.draft);syncWoPurch(S.draft)}
   if(showMoney()){const b0=JSON.stringify(S.draft.quote.items||[]);syncPriceItems(S.draft);if(JSON.stringify(S.draft.quote.items)!==b0)saveJob(clone(S.draft))}if(S.tab==='quote'&&!showMoney())S.tab='details';renderDrawer()}
@@ -2568,8 +2581,8 @@ function closeDrawer(){flushSave();S.openId=null;S.draft=null;$('#drawerHost').i
 function syncDraft(){
   if(!S.openId)return;const j=S.jobs.find(x=>x.id===S.openId);
   if(!j){closeDrawer();return}
-  if(drawerFocused()||saveTimer||busy['jobs/'+j.id]||S._hold)return;
-  S.draft=clone(j);renderDrawer(true);
+  if(drawerFocused()||saveTimer||S._hold)return;
+  S.draft=draftOf(j);renderDrawer(true);
 }
 function isMe(a){const N=v=>String(v||'').replace(/[\u0591-\u05C7'"״׳]/g,'').replace(/\s+/g,' ').trim();const m=N(S.me.name),x=N(a);if(!m||!x)return false;return x===m||x.startsWith(m+' ')||m.startsWith(x+' ')}
 function autoAssignMe(j){if(S.me.role!=='worker'||!S.me.name||!j||S.tab==='details')return false;const u=j.urgency==='critical'||logiOn(j,'noQuote');
@@ -3118,7 +3131,7 @@ async function doAct(a){
       if(!(await ask(`להחזיר את עבודה ${j.no} מ"${ST[cur].label}" ל"${ST[prev].label}"?`+(autoP.length?` ${autoP.length} בקשות רכש שנפתחו אוטומטית יבוטלו.`:''),'החזר')))return;
       autoP.forEach(p0=>{const p=clone(p0);p.status='cancelled';p.notes=[p.notes,'בוטל בהחזרת שלב'].filter(Boolean).join(' | ');savePurchase(p)});
       j.stageLog=log.slice(0,-1);j.stage=prev;addHist(j,`הוחזר מ"${ST[cur].label}" ל"${ST[prev].label}"`);clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));S.tab=stageTab(j);renderDrawer();toast('העבודה הוחזרה לשלב הקודם');break;}
-    case 'custQuote':flushSave();try{syncPriceItems(j)}catch(e){}if(cqPhotos(j).length)toast('טוען תמונות…');Promise.all([logoData(),cqPhotoData(j)]).then(([lg,ph])=>{openDocView('הצעת מחיר ללקוח – עבודה '+j.no,custQuoteDoc(j,lg,ph.src,ph.np),'הצעת-מחיר-'+(j.quote&&j.quote.extNo||j.no)+'.html',shut=>cqSent(j.id,shut))});break;
+    case 'custQuote':flushSave();try{syncPriceItems(j)}catch(e){}if(!(qTot(j).total>0))setTimeout(()=>toast('שים לב: אין מחיר בהצעה, הסה״כ הוא 0'),900);if(cqPhotos(j).length)toast('טוען תמונות…');Promise.all([logoData(),cqPhotoData(j)]).then(([lg,ph])=>{openDocView('הצעת מחיר ללקוח – עבודה '+j.no,custQuoteDoc(j,lg,ph.src,ph.np),'הצעת-מחיר-'+(j.quote&&j.quote.extNo||j.no)+'.html',shut=>cqSent(j.id,shut))});break;
     case 'fullDoc':flushSave();openDocView('טופס תיקון – עבודה '+j.no,fullDoc(j),'טופס-תיקון-'+j.no+'.html');break;
     case 'inspDoc':flushSave();openDocView('טופס בדיקה – עבודה '+j.no,inspDoc(withPrices(j)),'טופס-בדיקה-'+j.no+'.html');break;
     case 'extDn':openExtDn();break;
@@ -5571,6 +5584,10 @@ function tagLbl(t){t=String(t||'');return !/[\u05d0-\u05ea]/.test(t)?'מס׳ צ�
 function cqDate(j){const q=j.quote||{},D=x=>{const v=String(x||'').slice(0,10);return /^20\d\d-\d\d-\d\d$/.test(v)&&v<=today()?v:''},dn=dnList(j).map(x=>D(x.date)).filter(Boolean).sort().pop()||'';
   if(q.date)return {d:q.date,why:'נרשם ידנית'};if(D(q.sentAt))return {d:D(q.sentAt),why:'לפי יום השליחה'};if(dn)return {d:dn,why:'לפי תעודת המשלוח'};if(D(planD(j)))return {d:D(planD(j)),why:'לפי תאריך הביצוע'};return {d:today(),why:'היום'}}
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-cqdate]')||!S.draft||(t.value&&t.value<'2020'))return;const j=S.draft;j.quote=j.quote||{};if(t.value)j.quote.date=t.value;else delete j.quote.date;clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));setTimeout(()=>renderDrawer(true),0)});
+function cqDays(j){const n=Math.round(num((j.quote||{}).validDays));return n>0?n:30}
+function cqEnd(j){return (j.quote||{}).validity||addDays(cqDate(j).d,cqDays(j))}
+function sqEndHtml(j){const over=cqEnd(j)<today();return `<span class="note" id="sq_vn" ${over?'style="color:#b71c1c;font-weight:600"':''}>${over?'התוקף כבר נגמר ב-':'בתוקף עד '}${fmtD(cqEnd(j))}</span>`}
+document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('#sq_v,[data-cqdate]')&&S.draft)setTimeout(()=>{const j=S.draft,n=$('#sq_vn'),d=$('#sq_dn');if(!j)return;if(n)n.outerHTML=sqEndHtml(j);if(d)d.textContent=cqDate(j).why;const i=$('#sq_d');if(i&&!i.value)i.value=cqDate(j).d},40)});
 function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};const sup=j.kind==='supply',all0=(q.items||[]).filter(i=>i.pid!=='disc'&&String(i.desc||'').trim()),items=sup?[]:all0;
   const P=i=>String(i.pid||''),amt=a=>a.reduce((s,i)=>s+(num(i.qty)||1)*num(i.price),0);
   const isRem=i=>/^(lg|wd:f):fieldRemove$/.test(P(i))||P(i)==='lg:fieldRemove',isIns=i=>['lg:fieldInstall','wd:f:fieldInstall','wd:f:test'].includes(P(i)),isCab=i=>/^w:\d+:cable$/.test(P(i));
@@ -5647,7 +5664,7 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
   <table${det?' class="det"':''}>${det?'<thead><tr><th>תיאור</th><th>כמות</th><th>מחיר ליח׳</th><th>סה״כ לפני מע״מ</th></tr></thead>':''}<tbody>${R.join('')}</tbody></table>
   ${(()=>{const nt=unitsOf(j).map((U,n)=>{const t=String((U.wo||{}).notes||'').trim();return t&&multi?'פריט '+(n+1)+': '+t:t}).filter(Boolean).join('\n');return nt?`<div style="margin-top:10px"><b>הערות:</b><div style="white-space:pre-line">${esc(nt)}</div></div>`:''})()}
   <div class="tot"><table>${[...(T.disc?[['סה״כ לפני הנחה',T.gross],[T.dl,-T.disc]]:[]),...(T.free?[['פטור ממע״מ',T.free]]:[]),[T.disc||T.free?'חייב במע״מ':'סה״כ לפני מע״מ',T.base],['מע״מ '+T.p+'%',T.vat],['סה״כ',T.total]].map(([l,v],i,a)=>`<tr class="${i===a.length-1?'last':''}"><td>${l}</td><td><span>₪</span><bdi dir="ltr">${money2(v)}</bdi></td></tr>`).join('')}</table></div>
-  <div class="terms">${sup?'אחריות: 12 חודשים על הציוד החדש.<br>':'חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>אחריות: 6 חודשים על העבודה והחלקים שהוחלפו'+(us.some(nmRow)?', 12 חודשים על המנוע החדש':'')+'.<br>'}${String(q.lead||'').trim()?`זמן אספקה: ${esc(String(q.lead).trim())} ימי עבודה מקבלת הזמנה.<br>`:''}${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):'30 יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
+  <div class="terms">${sup?'אחריות: 12 חודשים על הציוד החדש.<br>':'חלקים או עבודות נוספות שיידרשו במהלך השיפוץ יתומחרו בנפרד, בתיאום ובאישור הלקוח.<br>אחריות: 6 חודשים על העבודה והחלקים שהוחלפו'+(us.some(nmRow)?', 12 חודשים על המנוע החדש':'')+'.<br>'}${String(q.lead||'').trim()?`זמן אספקה: ${esc(String(q.lead).trim())} ימי עבודה מקבלת הזמנה.<br>`:''}${q.pay?`תנאי תשלום: ${esc(q.pay)}<br>`:''}תוקף ההצעה: ${q.validity?fmtD(q.validity):cqDays(j)===1?'יום אחד':cqDays(j)+' יום'}${q.terms?'<br>'+esc(q.terms):''}</div>
   <div class="sig"><div>אישור הלקוח – שם</div><div>חתימה וחותמת</div><div>תאריך</div></div>
   <div class="ft">${esc(c.company||'')}${c.phone?' · '+esc(c.phone):''}${c.email?' · '+esc(c.email):''}</div>${(photos||[]).length?`<div class="cqph">${cqPhotoPages(photos,j.no)}</div>`:''}</body></html>`}
 function quoteDoc(j,logo){
@@ -6865,7 +6882,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-bkne
 });
 
 
-{const st=document.createElement('style');st.textContent=".micbtn{display:inline-flex;align-items:center;justify-content:center;margin:4px 0 8px;border:1px solid #ccc;background:#fff;border-radius:20px;padding:4px 12px;font-size:18px;cursor:pointer}.micbtn.on{background:#771514;color:#fff;border-color:#771514;animation:micp 1s infinite}@keyframes micp{50%{opacity:.6}}.prevbox{border:1px solid #e3c9c8;background:#fbf4f4;border-radius:10px;padding:10px 12px;margin:0 0 14px}.prevbox h3{margin:0 0 6px;font-size:15px}.prevrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #eee}.prevrow:first-of-type{border-top:0}.prevbtns{margin-inline-start:auto;display:flex;gap:6px}.sqbar{margin:0 0 14px;background:var(--paper);border-radius:12px;padding:14px}.sqb{display:flex;flex-wrap:wrap;gap:8px}.sqf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.sqf .note{font-size:12px;margin:0}.sqf .sql{font-size:13px;color:var(--muted);font-weight:600}.sqf .field label.sqc{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:inherit;font-weight:400;cursor:pointer}@media(max-width:620px){.sqb .btn{flex:1 1 calc(50% - 4px)}.sqf{grid-template-columns:1fr 1fr}.sqf .field:last-child{grid-column:1/-1}}.prevq{border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin:8px 0}";document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent=".micbtn{display:inline-flex;align-items:center;justify-content:center;margin:4px 0 8px;border:1px solid #ccc;background:#fff;border-radius:20px;padding:4px 12px;font-size:18px;cursor:pointer}.micbtn.on{background:#771514;color:#fff;border-color:#771514;animation:micp 1s infinite}@keyframes micp{50%{opacity:.6}}.prevbox{border:1px solid #e3c9c8;background:#fbf4f4;border-radius:10px;padding:10px 12px;margin:0 0 14px}.prevbox h3{margin:0 0 6px;font-size:15px}.prevrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #eee}.prevrow:first-of-type{border-top:0}.prevbtns{margin-inline-start:auto;display:flex;gap:6px}.sqbar{margin:0 0 14px;background:var(--paper);border-radius:12px;padding:14px}.sqb{display:flex;flex-wrap:wrap;gap:8px}.sqf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.sqf .note{font-size:12px;margin:0}.sqf .sql{font-size:13px;color:var(--muted);font-weight:600}.sqf .field label.sqc{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:inherit;font-weight:400;cursor:pointer}@media(max-width:620px){.sqb .btn{flex:1 1 calc(50% - 4px)}.sqf{grid-template-columns:1fr 1fr}}.prevq{border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin:8px 0}";document.head.appendChild(st)}
 /* ---------- voice dictation (🎤 next to long text fields) ---------- */
 const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
 function micDecorate(root){if(!SpeechRec)return;(root||document).querySelectorAll('#drawerHost textarea, .modal textarea').forEach(ta=>{
@@ -6943,8 +6960,9 @@ function openSimilarQuotes(){const j=S.draft;if(!j)return;const L=similarQuotes(
 }
 function quoteHistBtn(){const j=S.draft;if(!j||S.tab!=='quote'||S.me.role==='worker')return;const host=$('#drawerHost .dbody');if(!host||host.querySelector('.sqbar'))return;
   const el=document.createElement('div');el.className='sqbar';const cd=cqDate(j),nP=cqPhotos(j).length;el.innerHTML=`<div class="sqb"><button class="btn primary" type="button" data-act="custQuote">📄 הצעת מחיר ללקוח</button><button class="btn" type="button" data-qmopen>✉ שלח במייל</button><button class="btn" type="button" data-cqpick>📷 תמונות להצעה${nP?' ('+nP+')':''}</button><button class="btn" type="button" data-sqopen>💡 מחירים מעבודות דומות</button></div>
-  <div class="sqf"><div class="field"><label for="sq_d">תאריך ההצעה</label><input id="sq_d" type="date" data-cqdate value="${esc(cd.d)}"><span class="note">${esc(cd.why)}</span></div>
+  <div class="sqf"><div class="field"><label for="sq_d">תאריך ההצעה</label><input id="sq_d" type="date" data-cqdate value="${esc(cd.d)}"><span class="note" id="sq_dn">${esc(cd.why)}</span></div>
   <div class="field"><label for="sq_l">זמן אספקה (ימי עבודה)</label><input id="sq_l" data-f="quote.lead" inputmode="numeric" value="${esc((j.quote||{}).lead||'')}" placeholder="לא חובה"><span class="note">יופיע בהצעה רק אם ממולא</span></div>
+  <div class="field"><label for="sq_v">תוקף (ימים)</label><input id="sq_v" data-f="quote.validDays" inputmode="numeric" value="${esc((j.quote||{}).validDays||'')}" placeholder="30">${sqEndHtml(j)}</div>
   <div class="field"><span class="sql">מחירים בהצעה</span><label class="sqc"><input type="checkbox" data-cqdet ${cqDet(j)?'checked':''}>פירוט מחיר לכל שורה</label></div></div>`;const why=S.me.role!=='worker'?rpWhy(j):'';if(why){const x=document.createElement('p');x.className='lgtw';x.textContent=why;host.prepend(x)}const st=document.createElement('div');st.className='qmst';st.innerHTML=qmStat(j);host.prepend(st);host.prepend(el)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-sqopen]')){e.preventDefault();e.stopPropagation();openSimilarQuotes()}},true);
 
@@ -7185,6 +7203,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798327083"></script>
+<script type="module" src="fb.js?v=1798330375"></script>
 </body>
 </html>

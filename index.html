@@ -747,7 +747,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 09:44</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 10:26</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1358,7 +1358,7 @@ async function connect(){
   db.collection('mailRuns').onSnapshot(snap=>{S.mruns=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));omRender()},()=>{});
   db.collection('mailState').onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==='status');S.mstate=d?clone(d.data()):null;const bl=snap.docs.find(x=>x.id==='bill');S.mbill=bl?clone(bl.data()):null;omRender();if(S.view==='led'&&S.lgTab==='auto'&&!$('#modalHost .box')&&!(document.activeElement&&document.activeElement.id==='lga_b'))renderMain()},()=>{});
   if(otCan())db.collection('mailList').onSnapshot(snap=>{S.mlist=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(S.otTab==='mail')omRender()},()=>{});
-  if(lgCan())db.collection('quoteMail').onSnapshot(snap=>{S.qmail=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));qmPaint();if(['mine','list','board'].includes(S.view)&&!S.draft&&!$('#modalHost .box')&&!$('#qmbox')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)))renderMain()},()=>{});
+  if(lgCan())db.collection('quoteMail').onSnapshot(snap=>{S.qmail=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));qmPaint();qFixAll();if(['mine','list','board'].includes(S.view)&&!S.draft&&!$('#modalHost .box')&&!$('#qmbox')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)))renderMain()},()=>{});
   if(ixCan())db.collection('importMail').onSnapshot(snap=>{S.impm=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));renderHeader();if(['imp','mine'].includes(S.view)&&!$('#modalHost .box')&&!(document.activeElement&&document.activeElement.id==='ixq'))renderMain()},()=>{});
   db.collection('mailSkip').onSnapshot(snap=>{S.mskip=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}))},()=>{});
   db.collection('imports').onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(same(byId(na),byId(S.imps||[])))return;S.imps=na;renderHeader();if(!$('#modalHost .box'))renderMain()},()=>{});
@@ -2604,7 +2604,7 @@ function openSettings(){
 /* ---------- job drawer ---------- */
 let saveTimer=null;
 function drawerFocused(){const el=document.activeElement;return $('#drawerHost').contains(el)&&el.matches('input,textarea,select')}
-function openDrawer(id){const j=S.jobs.find(x=>x.id===id);if(!j)return;if(S.openId!==id)S.unit=0;S.openId=id;S.draft=draftOf(j);
+function openDrawer(id){qFix(id);const j=S.jobs.find(x=>x.id===id);if(!j)return;if(S.openId!==id)S.unit=0;S.openId=id;S.draft=draftOf(j);
   if(S.me.role!=='worker'&&['quote_prep','quote_sent','approval'].includes(S.draft.stage)&&autoRequest(S.draft))saveJob(clone(S.draft));
   if(S.me.role!=='worker'){syncSupplyPurch(S.draft);syncWoPurch(S.draft)}
   if(showMoney()){const b0=JSON.stringify(S.draft.quote.items||[]);syncPriceItems(S.draft);if(JSON.stringify(S.draft.quote.items)!==b0)saveJob(clone(S.draft))}if(S.tab==='quote'&&!showMoney())S.tab='details';renderDrawer()}
@@ -5618,9 +5618,22 @@ function qmStat(j){const W=(j.quote||{}).wa||[];return qmStatM(j)+(W.length?`<b>
 function qmStatM(j){const L=qmOf(j);if(!L.length)return '';return `<b>הצעות שנשלחו במייל</b>${L.slice(0,5).map(q=>{const t=qmSt(q),ev=[['נמסר',q.dlvAt],['נקרא',q.readAt],['הלקוח אישר קבלה',q.ackAt],['הלקוח ענה',q.replyAt],['חזר',q.bounceAt]].filter(x=>x[1]);
   return `<div class="qmr"><span class="pill ${t[1]}">${t[0]}</span> <span>${fmtDT(q.sentAt)} אל <bdi dir="ltr">${esc((q.to||[]).join(', '))}</bdi>${q.detail?' | עם פירוט מחירים':''}${q.by?' | '+esc(q.by):''}</span>${ev.length?`<div class="note">${ev.map(x=>x[0]+' '+fmtDT(x[1])).join(' | ')}</div>`:''}${q.url?otMail({mailUrl:q.url}):''}</div>`}).join('')}`}
 function qmPaint(){const h=document.querySelector('.qmst');if(h&&S.draft)h.innerHTML=qmStat(S.draft)}
+const qmOwn=()=>new Set([S.settings.email,(S.mstate||{}).account].flatMap(x=>String(x||'').toLowerCase().split(/[,;\s]+/)).filter(Boolean));
+// a quote that was sent before anybody pressed "the inspection is finished": the job still goes on to "waiting for the customer's order"
+const qEarly=j=>!closeChecks(j).order&&!dnList(j).length&&!j.delivered&&!logiOn(j,'noQuote')&&(['intake','inspect'].includes(j.stage)||inspVisit(j));
+function qmAdv(){const j=S.draft;if(j.stage==='quote_prep'){doAct('markSent');return}
+  if(qEarly(j)){moveStage('quote_prep','הבדיקה הסתיימה');doAct('markSent');return}
+  j.quote=j.quote||{};if(!j.quote.sentAt){j.quote.sentAt=today();clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j))}renderDrawer(true)}
+// the same for quotes that were already sent and stayed behind
+function qFix(id){if(!['manager','office'].includes(S.me.role)||(S.draft&&S.draft.id===id))return;const j0=S.jobs.find(x=>x.id===id);if(!j0||quotedOk(j0)||['closed','rejected'].includes(j0.stage))return;const own=qmOwn();
+  const t=[...qmOf(j0).filter(q=>['sent','check'].includes(q.status)&&!q.bounceAt&&(q.to||[]).some(e=>!own.has(String(e).toLowerCase()))).map(q=>q.sentAt),...((j0.quote||{}).wa||[]).map(w=>w.t)].sort().pop();if(!t)return;
+  const j=clone(j0),last=String(((j.stageLog||[]).slice(-1)[0]||{}).t||'');j.quote=j.quote||{};
+  if((qEarly(j)||(j.stage==='quote_prep'&&!closeChecks(j).order))){if(t<last)return;j.stage='quote_sent';(j.stageLog=j.stageLog||[]).push({stage:'quote_sent',t:new Date().toISOString(),by:who()});addHist(j,'הצעת מחיר נשלחה ללקוח ב-'+fmtDT(t)+'. העבודה עברה ל"ממתין להזמנת לקוח"')}
+  j.quote.sentAt=locISO(new Date(t));saveJob(j)}
+let qFixT=0;function qFixAll(){clearTimeout(qFixT);qFixT=setTimeout(()=>{if(S.draft||$('#modalHost .box')||$('#qmbox'))return;const ids=new Set([...(S.qmail||[]).map(q=>q.job),...S.jobs.filter(j=>((j.quote||{}).wa||[]).length).map(j=>j.id)]);ids.forEach(qFix)},4000+Math.random()*8000)}
 const qmWaOk=p=>/^9725\d{8}$/.test(waPhone(p));
 /* one row per person: a tick for mail and a tick for WhatsApp. Ticked at the start: contacts marked "gets quotes" in the customer card, else the first address that is not ours */
-function qmPeople(j){const c=custOf(j)||{},ct=(c.contacts||[])[0]||{},st=siteOf(j)||{},sm=siteMgrR(j),R=[],sE=new Set(),sP=new Set(),own=new Set([S.settings.email,(S.mstate||{}).account].flatMap(x=>String(x||'').toLowerCase().split(/[,;\s]+/)).filter(Boolean));
+function qmPeople(j){const c=custOf(j)||{},ct=(c.contacts||[])[0]||{},st=siteOf(j)||{},sm=siteMgrR(j),R=[],sE=new Set(),sP=new Set(),own=qmOwn();
   const add=(n,nm,email,phone,q)=>{let E=String(email||'').split(/[,;\s]+/).filter(Boolean),P=waPhone(phone)?String(phone).trim():'';
     if(q)R.forEach(x=>{if((x.e&&E.some(e=>e.toLowerCase()===x.e.toLowerCase()))||(x.p&&P&&waPhone(x.p)===waPhone(P))){x.q=true;if(nm){x.nm=nm;x.n=n}}});
     E=E.filter(e=>!sE.has(e.toLowerCase()));if(P&&sP.has(waPhone(P)))P='';
@@ -5649,8 +5662,8 @@ function qmRender(){const X=S.qm,j=S.draft;let h=$('#qmbox');if(!X||!j||j.id!==X
   <p class="note">הצעת מחיר ב-PDF, סה״כ ${money2(T.total)} ₪ כולל מע״מ${cqDet(j)?', עם פירוט מחירים':''}${ph?', עם '+ph+' תמונות':''}. במייל הקובץ מצורף, ויש כפתור ללקוח לאישור שההצעה התקבלה. בוואטסאפ נשלח קישור לקובץ.</p>
   ${np?`<p class="lgtw">${np} ${j.kind==='supply'?'פריטים עוד בלי מחיר. בהצעה המחיר שלהם יהיה ריק.':'חלקים עוד בלי מחיר. בפירוט יופיע לידם "כלול".'}</p>`:''}${T.total?'':'<p class="lgtw">אין מחיר בהצעה.</p>'}${X.err?`<p class="lgtw" role="alert">${esc(X.err)}</p>`:''}
   <div class="sendbtns" style="flex-wrap:wrap"><button class="btn primary" data-qmsend ${X.busy?'disabled':''}>${esc(X.busy||'שלח')}</button><button class="btn" data-qmclose ${X.busy?'disabled':''}>ביטול</button></div></div>`}
-function qmDone(id,line,rec){const add=j=>{addHist(j,line);if(rec){j.quote=j.quote||{};j.quote.wa=[rec,...(j.quote.wa||[])].slice(0,20)}};
-  if(S.draft&&S.draft.id===id){add(S.draft);clearTimeout(saveTimer);saveTimer=null;saveJob(clone(S.draft));if(S.draft.stage==='quote_prep')doAct('markSent');else renderDrawer(true);setTimeout(qmPaint,0)}else withJob(id,add)}
+function qmDone(id,line,rec,mine){const add=j=>{addHist(j,line);if(rec){j.quote=j.quote||{};j.quote.wa=[rec,...(j.quote.wa||[])].slice(0,20)}};
+  if(S.draft&&S.draft.id===id){add(S.draft);clearTimeout(saveTimer);saveTimer=null;saveJob(clone(S.draft));if(mine)renderDrawer(true);else qmAdv();setTimeout(qmPaint,0)}else withJob(id,add)}
 async function qmSend(){const X=S.qm,id=X&&X.job;if(!X||X.busy||X.link||!S.draft||S.draft.id!==id)return;const to=[...new Set(qmTo())],W=X.R.filter(r=>r.wa&&r.p),bad=to.find(x=>!/^[^\s@<>"]+@[^\s@<>"]+\.[A-Za-z]{2,}$/.test(x));X.err=!to.length&&!W.length?'סמן למי לשלוח, במייל או בוואטסאפ.':to.length&&!(S.mbill||{}).canSend?'המייל לא מחובר לשליחה. בטל את סימון המייל, או חבר אותו.':bad?'הכתובת לא תקינה: '+bad:to.length>6?'אפשר עד 6 נמענים במייל.':'';if(X.err){qmRender();return}
   const step=t=>{X.busy=t;if(S.qm===X)qmRender()};
   try{step('מכין את הקובץ…');flushSave();const j=S.draft;try{syncPriceItems(j)}catch(e){}const [lg,ph]=await Promise.all([logoData(),cqPhotoData(j)]);if(ph.bad)throw new Error('התמונות לא נטענו. בדוק את החיבור ונסה שוב, או בטל את סימון התמונות.');const html=custQuoteDoc(j,lg,ph.src,ph.np);
@@ -5659,7 +5672,7 @@ async function qmSend(){const X=S.qm,id=X&&X.job;if(!X||X.busy||X.link||!S.draft
     if(W.length){step('מעלה את הקובץ…');let f;try{f=await uploadFile(new File([bl],name,{type:'application/pdf'}))}catch(e){throw new Error('העלאת הקובץ לוואטסאפ נכשלה, ולא נשלח כלום. בדוק את החיבור ונסה שוב.')}link=fileUrl(f.id)}
     if(to.length){const b64=await new Promise((a,b)=>{const f=new FileReader();f.onload=()=>a(String(f.result).split(',')[1]);f.onerror=b;f.readAsDataURL(bl)});step('שולח…');
       const r=await omCall('quoteSend',{taskId:id,to,subject:X.subject,text:X.text,pdf:b64,pdfName:name,detail:cqDet(j)});X.mailed=r&&r.status==='check'?'לא התקבלה תשובה מהשרת. בדוק בדואר היוצא לפני ששולחים שוב במייל.':'המייל נשלח אל '+to.join(', ');
-      if(!W.length){S.qm=null;qmRender()}qmDone(id,'הצעת מחיר '+no+' נשלחה במייל אל '+to.join(', '));toast(r&&r.status==='check'?X.mailed:'ההצעה נשלחה במייל')}
+      if(!W.length){S.qm=null;qmRender()}qmDone(id,'הצעת מחיר '+no+' נשלחה במייל אל '+to.join(', '),null,(o=>to.every(e=>o.has(e.toLowerCase())))(qmOwn()));toast(r&&r.status==='check'?X.mailed:'ההצעה נשלחה במייל')}
     if(W.length){X.busy='';X.link=link;X.no=no;if(S.qm===X)qmRender()}}
   catch(e){X.busy='';X.err=/לא מוכרת/.test(e.message)?'השרת עוד לא עודכן. צריך להריץ את פקודת העדכון.':e.message||'השליחה נכשלה.';if(S.qm===X)qmRender()}}
 // opening WhatsApp: written once per person. The link itself opens by the browser
@@ -7299,6 +7312,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798357474"></script>
+<script type="module" src="fb.js?v=1798360002"></script>
 </body>
 </html>

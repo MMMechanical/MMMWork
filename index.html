@@ -750,7 +750,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 15:11</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 15:23</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2670,7 +2670,10 @@ function lines(arrPath,cols,addLabel){
     ${arr.map((r,i)=>`<tr>${cols.map(c=>c.options?`<td><select aria-label="${c.label}" data-arr="${arrPath}" data-i="${i}" data-k="${c.k}">${c.options.map(([k,l])=>`<option value="${k}" ${String(r[c.k]||(c.def?c.def(r):c.options[0][0]))===k?'selected':''}>${l}</option>`).join('')}</select></td>`:`<td><input aria-label="${c.label}" data-arr="${arrPath}" data-i="${i}" data-k="${c.k}" type="${c.type||'text'}" ${c.type==='number'?'step="any" inputmode="decimal"':''} value="${esc(r[c.k]??'')}" ${c.list?`list="${c.list}"`:''} ${r.fromStock&&(c.k==='qty'||c.k==='desc')?'readonly title="נגרע מהמלאי. למחיקה והחזרה למלאי לחץ ×"':''}${c.ro&&c.ro(r)?' readonly title="מחושב לפי שעת התחלה וסיום"':''}></td>`).join('')}<td><button class="x" data-rm="${arrPath}" data-i="${i}" aria-label="מחק שורה">×</button></td></tr>`).join('')}
   </tbody></table></div><button class="btn small" data-add="${arrPath}" style="margin-top:6px">${addLabel}</button>`;
 }
-function todoNow(j){if(dnEarly(j))return 'כבר נמסר ללקוח (יש תעודת משלוח '+dnList(j).slice(-1)[0].no+'): ללחוץ "העבר לסגירה"';return ({
+// urgent work goes to a technician at once, also when the quote is still being prepared or waits for the customer's order
+const urgNow=j=>['quote_prep','quote_sent'].includes(j.stage)&&logiOn(j,'noQuote')&&!j.delivered&&!dnList(j).length&&j.kind!=='supply';
+const urgLbl=j=>j.kind==='field'?'עבודה דחופה: שלח טכנאי לשטח':'עבודה דחופה: שלח לביצוע';
+function todoNow(j){if(urgNow(j))return 'עבודה דחופה: לשלוח טכנאי. '+(quotedOk(j)?'ההזמנה מהלקוח תירשם אחר כך':'הצעת המחיר תישלח אחר כך');if(dnEarly(j))return 'כבר נמסר ללקוח (יש תעודת משלוח '+dnList(j).slice(-1)[0].no+'): ללחוץ "העבר לסגירה"';return ({
   intake:j.kind==='field'?'לשלוח טכנאי לשטח':j.kind==='shop'?'לשלוח לפירוק ובדיקה':'לשלוח למשרד להצעת מחיר',
   inspect:'לפרק, לבדוק ולמלא את לשונית "פירוק ובדיקה", ואז ללחוץ "הבדיקה הסתיימה"',
   field:'לבצע את העבודה אצל הלקוח ולהפיק דוח שירות',
@@ -2711,8 +2714,8 @@ function actionsFor0(j){
       return b('toQuotePrep','שלח למשרד להצעת מחיר','primary')+b('toWork','אשר לעבודה בלי הצעה');
     case 'inspect':return b('inspectDone',logiOn(j,'noQuote')?'הבדיקה הסתיימה, התחל שיפוץ':'הבדיקה הסתיימה, שלח למשרד להצעת מחיר','primary');
     case 'field':if(!j.noQuoteFirst&&!logiOn(j,'noQuote')&&!quotedOk(j)&&!closeChecks(j).order&&!dnList(j).length)return b('fieldDone','הבדיקה הסתיימה, שלח למשרד להצעת מחיר','primary');if(!j.noQuoteFirst&&j.urgency!=='critical'&&!logiOn(j,'noQuote')&&quotedOk(j)&&!closeChecks(j).order&&!dnList(j).length)return `<p class="note" style="color:#b71c1c;margin:0 0 6px;width:100%">⚠ יש הצעת מחיר, אבל עדיין אין הזמנה מהלקוח. לא מבצעים לפני הזמנה.</p>`+b('toQuoteSent','העבר לממתין להזמנת לקוח','primary')+b('fieldDone','העבודה בשטח כבר בוצעה'+nextLbl(j))+b('extDn','רשום תעודה קיימת');return b('fieldDone','העבודה בשטח הסתיימה'+nextLbl(j),'primary')+b('extDn','רשום תעודה קיימת')+b('signDn','הפק דוח שירות');
-    case 'quote_prep':if(logiOn(j,'noQuote')&&!j.delivered&&j.kind!=='supply')return b('toWork','התחל שיפוץ (ללא הצעת מחיר)','primary')+b('quoteSent','שלח הצעה ללקוח')+b('inspDoc','טופס בדיקה');return (j.delivered&&closeChecks(j).price?b('toClose',closeChecks(j).order?'הצעה נרשמה, העבר לסגירה':'הצעה נרשמה, ממתין להזמנה','primary'):'')+b('quoteSent','שלח הצעה ללקוח',j.delivered&&closeChecks(j).price?'':'primary')+(j.kind!=='supply'?b('inspDoc','טופס בדיקה'):'')+(j.kind==='supply'&&!j.delivered?b('supplyNoQuote','סופק ללא הזמנה'):'');
-    case 'quote_sent':return b('custApproved',j.delivered?'התקבלה הזמנה, העבר לסגירה':j.kind==='supply'?'הלקוח אישר, עבור לאספקה':'התקבלה הזמנה, העבר לטכנאי','primary')+b('custRejected','הלקוח דחה','danger')+b('backQuote','החזר לתיקון ההצעה');
+    case 'quote_prep':if(logiOn(j,'noQuote')&&!j.delivered&&j.kind!=='supply')return b('urgGo',urgLbl(j),'primary')+b('quoteSent','שלח הצעה ללקוח')+b('inspDoc','טופס בדיקה');return (j.delivered&&closeChecks(j).price?b('toClose',closeChecks(j).order?'הצעה נרשמה, העבר לסגירה':'הצעה נרשמה, ממתין להזמנה','primary'):'')+b('quoteSent','שלח הצעה ללקוח',j.delivered&&closeChecks(j).price?'':'primary')+(j.kind!=='supply'?b('inspDoc','טופס בדיקה'):'')+(j.kind==='supply'&&!j.delivered?b('supplyNoQuote','סופק ללא הזמנה'):'');
+    case 'quote_sent':if(urgNow(j))return b('urgGo',urgLbl(j),'primary')+b('custApproved','התקבלה הזמנה')+b('custRejected','הלקוח דחה','danger')+b('backQuote','החזר לתיקון ההצעה');return b('custApproved',j.delivered?'התקבלה הזמנה, העבר לסגירה':j.kind==='supply'?'הלקוח אישר, עבור לאספקה':'התקבלה הזמנה, העבר לטכנאי','primary')+b('custRejected','הלקוח דחה','danger')+b('backQuote','החזר לתיקון ההצעה');
     case 'approval':return b('mgrApprove','אשר לעבודה','primary')+b('backQuote','החזר למשרד');
     case 'in_work':return (dnList(j).length?b('shipped','העבודה הסתיימה ונמסרה ללקוח'+nextLbl(j),'primary'):b('signDn','העבודה הסתיימה – הפק תעודת משלוח','primary')+b('extDn','רשום תעודה קיימת'))+b('workDone','הסתיימה, עוד לא נמסרה (ממתין לאיסוף/משלוח)');
     case 'ready':return b('shipped',(logiOn(j,'fieldInstall')?'הותקן אצל הלקוח':logiOn(j,'custPickup')?'נאסף ע״י הלקוח':'נשלח ללקוח')+nextLbl(j),'primary')+b('extDn','רשום תעודת משלוח')+b('signDn','הפק תעודה מהתוכנה');
@@ -3159,6 +3162,7 @@ async function doAct(a){
     case 'toField':{const v=await pickTechs(j,'מי יוצא לעבודה ומתי?','העבר לביצוע',true);if(!v)return;applyPick(j,v)}go('field','נשלח לטכנאי לעבודת שטח','ship');openMsg('tech',true);break;
     case 'toQuotePrep':go('quote_prep','נשלח למשרד להכנת הצעת מחיר');break;
     case 'dnMove':{const d=dnList(j).slice(-1)[0];go(delivTarget(j),'נמסר ללקוח, תעודה '+(d?d.no:''),'ship');toast(j.stage==='invoice'?'עבר לסגירה וחשבונית':'עבר למשרד: '+ST[j.stage].label);break}
+    case 'urgGo':{const f=j.kind==='field',v=await pickTechs(j,'עבודה דחופה. מי מבצע ומתי?','העבר לביצוע',true);if(!v)return;applyPick(j,v);if(!quotedOk(j))j.noQuoteFirst=true;go(f?'field':'in_work','עבודה דחופה, נשלחה לביצוע לפני '+(quotedOk(j)?'הזמנת לקוח':'הצעת מחיר'),f?'ship':'repair');openMsg('tech',true);break}
     case 'toWork':j.noQuoteFirst=true;go('in_work','אושר לעבודה ללא הצעת מחיר (תמחור אחרי הביצוע)','repair');openMsg('tech',true);break;
     case 'inspectDone':if(!inspected(j)){if(j.noQuoteFirst||logiOn(j,'noQuote')){if(!(await ask('לא סומנו בטופס העבודה עבודות או חלקים לביצוע (למשל מיסבים, אטם, ליפוף). להתחיל שיפוץ בכל זאת?','התחל שיפוץ','חזור לטופס'))){S.tab='inspect';renderDrawer();return}}else{toast('סמן ב"עבודות לביצוע" (למטה בטופס) אילו עבודות וחלקים צריך – לפי זה המשרד יבנה את הצעת המחיר');S.tab='inspect';renderDrawer();return}}
       if(logiOn(j,'noQuote')){go('in_work','הבדיקה הסתיימה | לביצוע ללא הצעת מחיר, עבר ישר לשיפוץ','repair');break}
@@ -7377,6 +7381,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798377095"></script>
+<script type="module" src="fb.js?v=1798377801"></script>
 </body>
 </html>

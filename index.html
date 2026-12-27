@@ -753,7 +753,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 23:21</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 23:26</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -4819,7 +4819,7 @@ document.addEventListener('change',async e=>{const el=e.target,d=el.dataset;if(!
 
 /* ---- שידוך חשבוניות ספקים: כל שורה בחשבונית מסתיימת בעבודה, בקריאת שירות, במלאי או בהוצאה כללית ----
    The link is kept only on the invoice line (l.al). The job's cost is computed from it, so the price to the customer is never touched. */
-const LM_GEN=['כלי עבודה','חומרים מתכלים','רכב ודלק','הובלות ומשלוחים','משרד','אחר'],LM_PCT=5;
+const LM_GEN=['כלי עבודה','חומרים מתכלים','שמנים וגריז','רכב ודלק','הובלות ומשלוחים','משרד','אחר'],LM_PCT=5;
 function lmStart(){return S.settings.matchFrom||'2027-01-01'}
 const lmSign=D=>D.kind==='credit'?-1:1,lmJobBy=id=>S.jobs.find(j=>j.id===id),lmBcBy=id=>(S.bcalls||[]).find(b=>b.id===id);
 function lmAl(l){return l.al&&l.al.length?l.al:l.done?[{k:l.done.job?'job':'stock',no:l.done.job||'',jid:l.done.job?(S.jobs.find(j=>String(j.no)===String(l.done.job))||{}).id||'':'',q:num(l.done.qty)||1,old:true}]:[]}
@@ -4857,13 +4857,15 @@ function lmScore(D,l,d,tk){const it=l.invId||'',L=lmLike(tk,d.tk),same=!!(it&&d.
   return L.s+(same?40:0)+(sup?35:d.sup?-15:5)+(q===d.left?8:0)+(df==null?0:df<=.05?17:df<=.15?8:0)+(days<=75?5:days>150?-10:0)+(['ordered','received'].includes(d.st)?6:0)-(d.shelf?10:0)}
 /* what a person already approved for the same thing from the same supplier */
 function lmPast(D,l){const sk=lgK(D.supplier),pn=lgNo(l.pn),ds=lgK(l.desc),H=lmAll().filter(x=>!x.a.old&&lgK(x.D.supplier)===sk&&(lgK(x.l.desc)===ds||pn.length>=4&&lgNo(x.l.pn)===pn&&lmSame(l,{name:x.l.desc}))&&['gen','stock'].includes(x.a.k));return H.length?H[H.length-1].a:null}
+/* oil and grease serve many jobs and nobody measures them per job. A seal or a pump "of oil" is a part, not oil */
+const lmOil=t=>/(^|[^א-ת])(שמן|שמני|שמנים|גריז|גריס)(?![א-ת])/.test(t||'')&&!/מחזיר|אטם|אטמי|סימרינג|טבעת|אורינג|משאב|מסנן|פילטר|צינור|מיכל|מד |מדיד|פקק|פיית|רגש|אקדח|מגרזת|מצנן|מקרר/.test(t||'')&&!/(^|[^א-ת])(מיסב|מיסבים|מנוע חשמלי|גיר|ממסרת)(?![א-ת]).*(שמן|גריז)/.test(t||'');
 function lmPlan(D){const dem=lmDem(),L=(D.lines||[]).map((l,i)=>({l,i})).filter(({l})=>String(l.desc||'').trim()&&lmLeft(l)>0&&!l.chk);
-  const R=L.map(({l,i})=>{if(!l.invId){const f=lgFindInv(l,D.supplier);if(f)l=Object.assign({},l,{invId:f.id})}const tk=lmTok(l.desc+' '+(l.pn||''));return {l,i,c:D.kind==='credit'?[]:dem.map(d=>({d,s:lmScore(D,l,d,tk)})).filter(x=>x.s>=30)}});
+  const R=L.map(({l,i})=>{if(!l.invId){const f=lgFindInv(l,D.supplier);if(f)l=Object.assign({},l,{invId:f.id})}const tk=lmTok(l.desc+' '+(l.pn||''));return {l,i,c:D.kind==='credit'||lmOil(l.desc)?[]:dem.map(d=>({d,s:lmScore(D,l,d,tk)})).filter(x=>x.s>=30)}});
   const near=new Map();R.forEach(r=>{r.c.sort((a,b)=>b.s-a.s||String(a.d.d).localeCompare(String(b.d.d)));const b=r.c[0];if(b&&b.s>=60&&b.d.id)near.set(b.d.id,(near.get(b.d.id)||0)+1)});
   const used=new Set();return R.map(r=>{r.c.forEach(x=>{if(near.get(x.d.id)&&!(near.get(x.d.id)===1&&r.c[0]===x))x.s+=12;if(used.has(x.d.ref))x.s-=60});r.c.sort((a,b)=>b.s-a.s||String(a.d.d).localeCompare(String(b.d.d)));const b=r.c[0],n=r.c.find(x=>x!==b&&x.d.id!==b.d.id),q=lmLeft(r.l),o={l:r.l,i:r.i,alt:r.c.slice(0,4).map(x=>x.d)};
     if(b&&b.s>=50){o.d=b.d;o.sure=(b.s>=80||b.s>=72&&near.get(b.d.id)>1)&&(!n||b.s-n.s>=12);used.add(b.d.ref);const it=r.l.invId&&S.inv.find(x=>x.id===r.l.invId),est=b.d.est!=null?b.d.est:it&&lgK(it.supplier)===lgK(D.supplier)?invILS(it):null;o.est=est;o.df=lmDiff(r.l,est);const jq=Math.min(q,b.d.left);o.al=[Object.assign({k:b.d.k,q:jq,ref:b.d.ref},b.d.k==='job'?{jid:b.d.id,no:b.d.no}:b.d.k==='bc'?{bid:b.d.id,no:b.d.no}:{})];if(q>jq)o.al.push({k:'stock',q:Math.round((q-jq)*1000)/1000});return o}
     const p=lmPast(D,r.l);if(p){o.past=true;o.al=[p.k==='gen'?{k:'gen',cat:p.cat||'אחר',q}:{k:'stock',q}];return o}
-    const g=/דלק|סולר|בנזין/.test(r.l.desc)?'רכב ודלק':/משלוח|הובלה|דמי/.test(r.l.desc)?'הובלות ומשלוחים':/כפפות|דיסק|מקדח|ניקוי|ספריי|מטלי|נייר/.test(r.l.desc)?'חומרים מתכלים':'';if(g){o.al=[{k:'gen',cat:g,q}];return o}
+    const g=lmOil(r.l.desc)?'שמנים וגריז':/דלק|סולר|בנזין/.test(r.l.desc)?'רכב ודלק':/משלוח|הובלה|דמי/.test(r.l.desc)?'הובלות ומשלוחים':/כפפות|דיסק|מקדח|ניקוי|ספריי|מטלי|נייר/.test(r.l.desc)?'חומרים מתכלים':'';if(g){o.al=[{k:'gen',cat:g,q}];return o}
     if(D.kind==='credit'||(r.l.invId&&num((S.inv.find(x=>x.id===r.l.invId)||{}).min)>0))o.al=[{k:'stock',q}];return o})}
 const lmTxt=a=>a.k==='job'?'עבודה '+a.no:a.k==='bc'?'קריאה '+a.no:a.k==='stock'?'מלאי':a.k==='gen'?'הוצאה כללית – '+(a.cat||'אחר'):'לפני ההתחלה';
 /* the stock movement of one line. Goods that went to a job come in and go out, so the item card shows both */
@@ -7645,6 +7647,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798406462"></script>
+<script type="module" src="fb.js?v=1798406787"></script>
 </body>
 </html>

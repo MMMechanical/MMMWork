@@ -748,7 +748,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 11:09</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 11:16</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2969,7 +2969,7 @@ function tabBodyOld(j){
       ${fld('סוג עבודה','kind',{options:Object.entries(KIND).filter(([k])=>k!=='rfq'||j.kind==='rfq')})}
       ${fld('תאריך קבלת עבודה','received',{type:'date'})}
     </div>${S.me.role!=='worker'&&(planD(j)||techsOf(j).length||['approval','in_work','field','ready'].includes(j.stage)||(j.kind==='supply'&&!['closed','rejected'].includes(j.stage)))?`<div class="field" style="margin-top:12px" id="techBox"><label>${j.kind==='supply'?'מי מספק ומתקין (אחד או יותר)':'טכנאים לביצוע (אחד או יותר)'}</label><div class="kinds">${techChips(j,'data-ptech')}</div><p class="note" style="margin:4px 0 0">${planD(j)?'העבודה תופיע לכל מי שמסומן ביומן בתאריך הזה.':(j.kind==='supply'?'העבודה תופיע אצל מי שמסומן. ':'')+'בלי תאריך העבודה לא מופיעה ביומן.'}</p></div>`:''}
-    <h3>אופן הטיפול</h3><div class="kinds">${j.kind!=='field'?LOGI.map(([k,v])=>`<label><input type="checkbox" data-logi="${k}" ${logiOn(j,k)?'checked':''}>${v}</label>`).join(''):''}${S.me.role!=='worker'&&j.kind==='field'&&j.urgency!=='critical'?`<label class="noq"><input type="checkbox" data-logi="noQuote" ${logiOn(j,'noQuote')?'checked':''}>לביצוע ללא הצעת מחיר</label>`:''}${j.kind==='supply'&&S.me.role!=='worker'?`<label class="eilchk"><input type="checkbox" data-jeilat ${jobEilat(j)?'checked':''}>אספקה לאילת – ציוד חדש פטור ממע״מ</label>`:''}</div>
+    <h3>אופן הטיפול</h3><div class="kinds">${j.kind!=='field'?LOGI.map(([k,v])=>`<label><input type="checkbox" data-logi="${k}" ${logiOn(j,k)?'checked':''}>${v}</label>`).join(''):''}${S.me.role!=='worker'&&j.kind==='field'&&j.urgency!=='critical'?`<label class="noq"><input type="checkbox" data-logi="noQuote" ${logiOn(j,'noQuote')?'checked':''}>לביצוע ללא הצעת מחיר</label>`:''}${(j.kind==='supply'||hasNewMot(j))&&S.me.role!=='worker'?`<label class="eilchk"><input type="checkbox" data-jeilat ${jobEilat(j)?'checked':''}>${j.kind==='supply'?'אספקה לאילת – ציוד חדש פטור ממע״מ':'אילת – המנוע החדש פטור ממע״מ'}</label>`:''}</div>
     ${S.me.role!=='worker'?'<h3>שיפוץ תקופתי</h3>'+perCardHtml(j):''}
     <h3>לקוח</h3>
     <div class="grid">${fld('לקוח','customer',{list:'custs'})}${siteFld(j)}</div>
@@ -3850,14 +3850,17 @@ function copyText(t){
   fb();function fb(){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();ok?done():toast('ההעתקה נחסמה. סמן את הטקסט והעתק ידנית.')}
 }
 function jobEilat(j){if(j.eilat!=null)return !!j.eilat;const c=custOf(j);const st=siteOf(j);if(/אילת/.test([st&&st.name,st&&st.address,j.site,j.siteAddress].filter(Boolean).join(' ')))return true;if(c&&c.eilat!=null)return !!c.eilat;return /אילת/.test([c&&c.address,j.customer].filter(Boolean).join(' '))}
-function vat0Job(j){return j.kind==='supply'&&jobEilat(j)}
-function vat0Item(j,i){return vat0Job(j)&&String(i.pid||'').startsWith('s:')&&!/משופץ|שיפוץ|תיקון|עבודה|הובלה|התקנה/.test(String(i.desc||''))}
+// new equipment for Eilat has no VAT: a supply job, and also a new motor that is sold inside a repair
+const hasNewMot=j=>j.kind!=='supply'&&unitsOf(j).some(U=>((U.wo||{}).xp||[]).some(x=>x.t==='מנוע חשמלי'||x.nm));
+function newMotItem(j,i){if(!hasNewMot(j)||!(num(i.price)>0))return false;const K=cqKey(j,i);if(!/^x:/.test(K.k||''))return false;const x=((((unitsOf(j)[K.ui||0]||{}).wo)||{}).xp||[]).find(x=>'x:'+x.id===K.k);return !!x&&(x.nm||x.t==='מנוע חשמלי')}
+function vat0Job(j){return j.kind==='supply'?jobEilat(j):hasNewMot(j)&&jobEilat(j)&&((j.quote||{}).items||[]).some(i=>newMotItem(j,i))}
+function vat0Item(j,i){if(j.kind!=='supply')return hasNewMot(j)&&jobEilat(j)&&newMotItem(j,i);return vat0Job(j)&&String(i.pid||'').startsWith('s:')&&!/משופץ|שיפוץ|תיקון|עבודה|הובלה|התקנה/.test(String(i.desc||''))}
 function vatSplit(j){const it=((j.quote||{}).items||[]).filter(i=>String(i.desc||'').trim());let f=0,t=0;it.forEach(i=>{const v=(num(i.qty)||1)*num(i.price);if(vat0Item(j,i))f+=v;else t+=v});return {f,t}}
 function quoteMsg(j){
   const c=S.settings;const q=j.quote||{};
   return [`שלום${j.contact?' '+j.contact:''},`,`מצורפת הצעת מחיר${q.extNo?' מס׳ '+q.extNo:''}${c.company?' מאת '+c.company:''} עבור ${j.kind==='supply'&&!eqLine(j)?'אספקת ציוד חדש':jobHead(j)}${j.site?' באתר '+j.site:''} (עבודה ${j.no}${j.custRef?', אסמכתא שלכם: '+j.custRef:''}).`,
     j.findings?'ממצאי בדיקה:\n'+j.findings:'',replOn(j)?replTxt(j):'',
-    vat0Job(j)?(vatSplit(j).t?'ציוד חדש לאילת – פטור ממע״מ. עבודה, התקנה והובלה – בתוספת מע״מ.':'אספקת ציוד חדש לאילת – פטור ממע״מ.'):'','לאישור ההצעה אפשר להשיב להודעה זו, רצוי עם מספר הזמנת רכש.',sig()].filter(Boolean).join('\n\n');
+    vat0Job(j)?(j.kind!=='supply'&&vatSplit(j).t?'מנוע חדש לאילת – פטור ממע״מ. עבודות השיפוץ – בתוספת מע״מ.':vatSplit(j).t?'ציוד חדש לאילת – פטור ממע״מ. עבודה, התקנה והובלה – בתוספת מע״מ.':'אספקת ציוד חדש לאילת – פטור ממע״מ.'):'','לאישור ההצעה אפשר להשיב להודעה זו, רצוי עם מספר הזמנת רכש.',sig()].filter(Boolean).join('\n\n');
 }
 const MSG={
   quote:j=>({title:'שליחת הצעת מחיר '+((j.quote||{}).extNo||j.no),subject:`הצעת מחיר ${(j.quote||{}).extNo||j.no}${S.settings.company?' | '+S.settings.company:''}${j.customer?' | '+j.customer:''}`,
@@ -4564,7 +4567,7 @@ function lgSupOf(name){return (S.settings.suppliers||[]).find(s=>lgK(s.name)===l
 function lgSupDocs(){return (S.sinv||[]).filter(d=>d.kind!=='dn').map(d=>({id:d.id,side:'sup',party:String(d.supplier||'').trim(),no:d.docNo||'',date:d.date,due:d.due||'',total:d.kind==='credit'?-Math.abs(num(d.total)):num(d.total),kind:d.kind}))}
 function lgCustAuto(fr,to){const M=new Map(),R=1+vatR()/100,add=(party,no,date,terms,total,ref,cid)=>{party=String(party||'').trim()||'ללא לקוח';no=String(no).trim();const k='c:'+lgK(party)+'|'+no;let d=M.get(k);if(!d){d={id:k,side:'cust',party,cid,no,date,terms:'',total:0,refs:[],kind:'inv'};M.set(k,d)}d.total=lgR(d.total+total);d.terms=d.terms||terms;if(date&&(!d.date||date<d.date))d.date=date;d.refs.push(ref)};
   S.jobs.forEach(j=>{const no=String(j.invoiceNo||'').trim();if(!no||j.stage==='rejected')return;const dt=String(j.invoiceDate||((j.stageLog||[]).find(l=>['closed','invoice'].includes(l.stage))||{}).t||'').slice(0,10);if(!dt||dt<fr||dt>=to)return;
-    const c=S.custs.find(x=>x.id===j.customerId)||S.custs.find(x=>lgK(x.name)===lgK(j.customer));add(c?c.name:j.customer,no,dt,(j.quote||{}).pay||(c||{}).terms||'',jobRev(j)*(vat0Job(j)?1:R),{job:j.id,t:'עבודה '+j.no},c&&c.id)});
+    const c=S.custs.find(x=>x.id===j.customerId)||S.custs.find(x=>lgK(x.name)===lgK(j.customer));add(c?c.name:j.customer,no,dt,(j.quote||{}).pay||(c||{}).terms||'',jobRev(j)*(vat0Job(j)?(T=>T.net>0?T.total/T.net:1)(qTot(j)):R),{job:j.id,t:'עבודה '+j.no},c&&c.id)});
   (S.bcalls||[]).forEach(b=>{const no=String(b.invoiceNo||'').trim(),dt=String(b.invoiceDate||'').slice(0,10);if(!no||!dt||dt<fr||dt>=to)return;add(b.customer||b.building,no,dt,'',bcItemsV(b).filter(({x})=>x.appr!==false).reduce((a,{x})=>a+bcInc(b,x,num(x.qty||1)*num(x.price)),0),{t:'קריאה ק-'+b.no})});
   return [...M.values()].map(d=>{const c=S.custs.find(x=>lgK(x.name)===lgK(d.party));const t=d.terms||(c||{}).terms||'';return Object.assign(d,{terms:t,due:lgDue(d.date,lgTerms(t),'')})})}
 function lgCustDocs(){const A=lgCustAuto(lgFrom(),'9');
@@ -5751,7 +5754,7 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
   const lines=(L,ui)=>{const K=new Map(L.map(i=>[i,cqKey(j,i)])),form=new Set(L.filter(i=>K.get(i).form).map(i=>K.get(i).k)),work=[],parts=[];
     L.forEach(i=>{if(!isPrt(i)){work.push(isCab(i)?Object.assign(cqItem(j,i),{price:amt([i])||null}):cqItem(j,i));return}
       const k=K.get(i).k;if(k&&(form.has(k)||k==='rewind'))return;let t=cqClean(i.desc);if(multi&&ui!=null)t=t.replace(' ('+unitLabel(j,ui)+')','').trim();
-      if(k.startsWith('x:')){const r=((us[ui||0].wo||{}).xp||[]).find(x=>'x:'+x.id===k)||{};if(r.t==='הובלה דחופה'){parts.push({t:'הובלה דחופה: '+r.d});return}if(r.nm){parts.push({t:'אספקה והרכבה של המנוע החדש'});return}if(r.t==='כבל'){parts.push({t:CQ_SR+cabTxt(r.d,i.qty)});return}if(r.t==='מנוע חשמלי'&&form.has('newMotor')){const n=L.find(x=>K.get(x).k==='newMotor'),w=work.find(x=>x.t===cqItem(j,n).t);if(w){w.t=CQ_SR+t+cqQ(i.qty);return}}}
+      if(k.startsWith('x:')){const r=((us[ui||0].wo||{}).xp||[]).find(x=>'x:'+x.id===k)||{};if(r.t==='הובלה דחופה'){parts.push({t:'הובלה דחופה: '+r.d});return}if(r.nm){parts.push({t:'אספקה והרכבה של המנוע החדש'+(T.free&&vat0Item(j,i)?' (פטור ממע״מ)':'')});return}if(r.t==='כבל'){parts.push({t:CQ_SR+cabTxt(r.d,i.qty)});return}if(r.t==='מנוע חשמלי'&&form.has('newMotor')){const n=L.find(x=>K.get(x).k==='newMotor'),w=work.find(x=>x.t===cqItem(j,n).t);if(w){w.t=CQ_SR+t+cqQ(i.qty);return}}}
       parts.push({t:(k?CQ_SR:field?'אספקה והתקנה של ':'אספקת ')+(k.startsWith('p:')?k.slice(2):t)+cqQ(i.qty)})});
     const ix=work.findIndex(x=>Array.isArray(x.t)),sp=ui==null?[]:spLines(us[ui].wo).map(t=>({t})),all=ix>=0?[...work.slice(0,ix),...parts,...sp,...work.slice(ix)]:[...work,...parts,...sp],out=[];
     all.forEach(x=>{const last=out[out.length-1];if(x.g&&last&&last.g===x.g){last.ds.push(String(x.d).trim());last.n++;return}out.push({g:x.g,t:x.t,ds:[String(x.d||'').trim()],n:1,price:x.price})});
@@ -5760,7 +5763,7 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
     L.filter(i=>!isPrt(i)).forEach(i=>{const k=K.get(i).k,x=cqItem(j,i);W.push({k,t:x.t,v:amt([i]),part:K.get(i).form&&(!!WO_PARTKEYS[k]||/^[px]:/.test(k)||k==='newMotor'),q:0,own:!K.get(i).form&&num(i.qty)>1?num(i.qty):0})});
     L.filter(isPrt).forEach(i=>{const k=K.get(i).k,v=amt([i]),n=num(i.qty)||1;const xr=k.startsWith('x:')?((us[ui||0].wo||{}).xp||[]).find(x=>'x:'+x.id===k)||{}:{};let w=k?W.find(x=>x.k===k):null,t=cqClean(i.desc);if(multi&&ui!=null)t=t.replace(' ('+unitLabel(j,ui)+')','').trim();
       if(!w&&xr.t==='מנוע חשמלי'){w=W.find(x=>x.k==='newMotor');if(w)w.t=CQ_SR+t}
-      if(w){w.v+=v;w.q=k==='rewind'?0:n;return}Pt.push({k,t:xr.nm?'אספקה והרכבה של המנוע החדש':xr.t==='הובלה דחופה'?'הובלה דחופה: '+xr.d:xr.t==='כבל'?CQ_SR+cabTxt(xr.d,n):(k==='rewind'?'':k?CQ_SR:field?'אספקה והתקנה של ':'אספקת ')+(k.startsWith('p:')?k.slice(2):t),v,q:n,part:true})});
+      if(w){w.v+=v;w.q=k==='rewind'?0:n;return}Pt.push({k,t:xr.nm?'אספקה והרכבה של המנוע החדש'+(T.free&&vat0Item(j,i)?' (פטור ממע״מ)':''):xr.t==='הובלה דחופה'?'הובלה דחופה: '+xr.d:xr.t==='כבל'?CQ_SR+cabTxt(xr.d,n):(k==='rewind'?'':k?CQ_SR:field?'אספקה והתקנה של ':'אספקת ')+(k.startsWith('p:')?k.slice(2):t),v,q:n,part:true})});
     const ix=W.findIndex(x=>Array.isArray(x.t)),sp=ui==null?[]:spLines(us[ui].wo).map(t=>({k:'',t,v:null,q:0})),all=ix>=0?[...W.slice(0,ix),...Pt,...sp,...W.slice(ix)]:[...W,...Pt,...sp];
     return all.flatMap(o=>{if(Array.isArray(o.t))return o.t.map((x,n)=>li(x,n?null:o.v));let n=o.q||o.own;const cb=o.part&&String(o.t).includes('כבל חשמלי')&&String(o.t).match(/, (\d+(?:\.\d+)?) מטר$/);if(cb)n=n||num(cb[1]);const t=String(o.t).replace(/ \((?:כמות: )?(\d+)(?: יח׳)?\)$/,(m,d)=>{if(o.part){n=n||num(d);return ''}return m});return [li(t,o.v,{q:o.part?n||1:o.own||'',part:o.part&&o.k!=='rewind'})]})};
   const withCab=L=>{const o=L.filter(i=>!isCab(i)),c0=L.filter(isCab),ix=o.findIndex(i=>/assembly$/.test(P(i)));o.splice(ix>=0?ix:o.length,0,...c0);return o};
@@ -7346,6 +7349,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798362565"></script>
+<script type="module" src="fb.js?v=1798362997"></script>
 </body>
 </html>

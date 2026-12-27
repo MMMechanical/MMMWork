@@ -746,7 +746,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 07:40</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 08:33</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5695,7 +5695,7 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
   .tot{margin-top:12px;border-top:2px solid #771514;padding-top:12px;break-inside:avoid}.tot table{width:310px;margin:0 auto 0 0;border-collapse:collapse;font-size:14px}.tot td{padding:5px 8px;vertical-align:middle}.tot td:first-child{font-weight:bold}.tot td:last-child{width:150px;border:1px solid #777}.tot td:last-child span{float:right}.tot td:last-child bdi{float:left}.tot tr.last td{font-size:16px;font-weight:bold;color:#771514}
   .terms{margin-top:14px;font-size:13px;color:#333}.sig{display:flex;gap:30px;margin-top:46px}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;font-size:12px}.ft{margin-top:26px;font-size:11px;color:#777;text-align:center}</style></head><body>
   <div class="hd"><div class="co"><b>${esc(c.company||'')}</b><br>${[c.address,c.phone&&'טל׳ '+c.phone].filter(Boolean).map(esc).join(' | ')}<br>${[c.email,c.taxId&&'ח.פ '+c.taxId].filter(Boolean).map(esc).join(' | ')}</div>${logo?`<img src="${logo}" alt="">`:''}</div>
-  <div class="meta"><div><div class="ttl">הצעת מחיר מס׳ ${esc(no)}</div>תאריך: ${dt}<br>מס׳ טופס עבודה: <b>${esc(j.no)}</b> <span style="font-size:12px;color:#555">(נא לציין מספר זה בהזמנה)</span></div><div style="text-align:left">לכבוד: <b>${esc(j.customer||'')}</b>${j.site?'<br>'+esc(j.site):''}${j.contact?'<br>לידי: '+esc(j.contact):''}</div></div>
+  <div class="meta"><div style="font-size:15px;padding-top:8px">לכבוד: <b>${esc(j.customer||'')}</b>${j.site?'<br>'+esc(j.site):''}${j.contact?'<br>לידי: '+esc(j.contact):''}</div><div><div class="ttl">הצעת מחיר מס׳ ${esc(no)}</div>תאריך: ${dt}<br>מס׳ טופס עבודה: <b>${esc(j.no)}</b> <span style="font-size:12px;color:#555">(נא לציין מספר זה בהזמנה)</span></div></div>
   <div class="subj">הנדון: <b>${(()=>{if(sup)return 'אספקת ציוד חדש'+(replOn(j)?' במקום ציוד קיים':'');const t=box.length?eqN:subj.replace(/^[\s;]+|[\s;]+$/g,'');const w=j.kind==='field'?'עבודות בשטח':'שיפוץ';if(unitsOf(j).length>1)return esc(w+' – '+unitsOf(j).map((U,n)=>unitLabel(j,n)+(nmRow(U)?' חדש':'')).join(' + '));if(nmRow(j))return esc(nmName(j)+' במקום המנוע הקיים'+(t&&!box.length?' – '+t:''));return esc(w+(t?' – '+t:(j.site?' – '+j.site:'')))})()}</b></div>${boxH}
   ${replOn(j)?`<div class="rpb"><div>${esc(replTxt(j))}</div>${np?`<div class="cqnp"><img ${np.startsWith('data:')?'':'data-nc '}src="${esc(np)}" alt=""><div>הציוד הקיים</div></div>`:''}</div>`:''}<p style="margin:8px 0 2px">${sup?'הרינו להגיש את הצעתנו לאספקת הציוד הבא:':(j.kind==='field'?'בהמשך לבדיקת הציוד באתר,':'בהמשך לפירוק ובדיקת הציוד במעבדתנו,')+' הרינו להגיש את הצעתנו לביצוע העבודות הבאות:'}</p>
   <table${det?' class="det"':''}>${det?'<thead><tr><th>תיאור</th><th>כמות</th><th>מחיר ליח׳</th><th>סה״כ לפני מע״מ</th></tr></thead>':''}<tbody>${R.join('')}</tbody></table>
@@ -7241,6 +7241,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798350000"></script>
+<script type="module" src="fb.js?v=1798353211"></script>
 </body>
 </html>

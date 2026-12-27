@@ -8,3 +8,8 @@ test('mail search: received and sent, without drafts and the private folder, new
   assert.equal(r.list[2].from, 'לקוח (c@cust.co.il)'); assert.equal(w.queries.pop(), 'משאבה'); for (const q of ['', 'א', '"":', undefined]) await assert.rejects(w.m.mailSearch({ q }), /שני תווים/);
   assert.ok(![...w.db.D.keys()].some(k => /mailList|officeTasks/.test(k)), 'nothing is stored');
 });
+test('numbers in a mail: a job number of ours, and a short order number in the subject', () => {
+  const { find } = require('./scan');
+  assert.deepEqual(find({ subject: 'הזמנה 9999 - לקוח', body: 'לפי הצעת מחיר 1499, סך 1,130.00' }), { quotes: ['1499'], invoices: [], po: '9999' });
+  assert.equal(find({ subject: 'שלום', body: 'הזמנה 9999' }).po, ''); assert.deepEqual(find({ subject: 'RE: הצעת מחיר 12999 | מ.מ.מ', body: '' }).quotes, ['12999']);
+});

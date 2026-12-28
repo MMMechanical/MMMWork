@@ -753,7 +753,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 27.12 23:31</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 08:18</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1102,7 +1102,10 @@ function fullDoc(j){
     <div class="sig"><div>הוכן ע״י</div><div>חתימה</div><div>תאריך</div></div>`);
 }
 function estFields(j){if(!laborOn(j))return '';const us=unitsOf(j);const multi=us.length>1;
-  return `<div class="estbox"><b>הערכת מחיר עבודה ללקוח, לא כולל חלקים (₪)</b><div class="grid" style="margin-top:6px">${us.map((U,ui)=>isNm(U)?'':fld(multi?(eqName(U)||('פריט '+(ui+1))):'סכום',ui===0?'estPrice':'units.'+(ui-1)+'.estPrice',{type:'number'})).join('')}</div>${multi&&estTotal(j)?`<div class="note">סה״כ הערכה: <b>${money(estTotal(j))}</b></div>`:''}</div>`}
+  return `<div class="estbox"><b>הערכת מחיר עבודה ללקוח, לא כולל חלקים (₪)</b><div class="grid" style="margin-top:6px">${us.map((U,ui)=>isNm(U)?'':fld(multi?(eqName(U)||('פריט '+(ui+1))):'סכום',ui===0?'estPrice':'units.'+(ui-1)+'.estPrice',{type:'number'})).join('')}</div>${multi&&estTotal(j)?`<div class="note">סה״כ הערכה: <b>${money(estTotal(j))}</b></div>`:''}${estDisc(j)}</div>`}
+// for whoever sees prices: what the price list gives, and a discount, without going to the quote tab
+function estDisc(j){if(!showMoney())return '';const L=(()=>{try{return rpLines(j)}catch(e){return []}})(),lp=L.reduce((a,l)=>a+num(l.price),0),Q=((j.quote||{}).items||[]).filter(i=>i.pid!=='disc').reduce((a,i)=>a+(num(i.qty)||1)*num(i.price),0)||lp+estTotal(j),v=num((j.quote||{}).disc),d=v>0?Math.round(((j.quote||{}).discType==='%'?Q*Math.min(v,100)/100:Math.min(v,Q))*100)/100:0;
+  return `${lp?`<div style="margin-top:10px">מהמחירון: <b>${money(lp)}</b> <span class="note">${L.map(l=>esc(l.desc)+' '+money(l.price)).join(' | ')}. מחיר שתרשום למעלה יחליף את מחיר השיפוץ מהמחירון.</span></div>`:''}<div class="field" style="max-width:280px;margin-top:10px"><label>הנחה ללקוח (לא חובה)</label>${discIn(j)}</div>${d?`<div class="note">הנחה ${money(d)}. מחיר ללקוח עד עכשיו, אחרי הנחה: <b>${money(Q-d)}</b> לפני מע״מ</div>`:num((j.quote||{}).disc)>0?'<div class="note">ההנחה תחושב כשיהיו מחירים בהצעה.</div>':''}`}
 function isNm(U){return !!((U&&U.wo)||{}).nm}
 function estTotal(j){return unitsOf(j).reduce((a,U,ui)=>a+(isNm(U)?0:num(ui===0?j.estPrice:U.estPrice)),0)}
 function estBox(j){const t=estTotal(j);if(!t)return '';const us=unitsOf(j);const parts=us.length>1?us.map((U,ui)=>[eqName(U)||('פריט '+(ui+1)),isNm(U)?0:num(ui===0?j.estPrice:U.estPrice)]).filter(x=>x[1]):[];
@@ -2949,9 +2952,13 @@ function laborRow(j){const L=laborItem(j)||{};if(!laborOn(j))return '';return `<
 function moreItems(j,rows){return ((j.quote||{}).items||[]).filter(i=>i.pid!=='disc'&&i.pid!=='labor'&&!String(i.pid||'').startsWith('lg:')&&num(i.price)&&!rows.some(r=>r.p.id===i.pid))}
 function moreRows(L){return L.map(i=>`<tr class="mrow"><td><b>${esc(i.desc)}</b></td><td class="num">${esc(num(i.qty)||1)}</td><td><span class="note">${/^rp:/.test(String(i.pid||''))?'ממחירון השיפוצים':'שורה נוספת בהצעה'}</span></td><td></td><td class="num">${money(num(i.price))}</td><td class="num">${money((num(i.qty)||1)*num(i.price))}</td></tr>`).join('')}
 function rowSum(j,r){const i=((j.quote||{}).items||[]).find(x=>x.pid===r.p.id);if(r.cp&&(!i||(!r.manual&&!num(i.price))))return '<span class="note">כלול במחירון</span>';return r.cp!=null?money(r.cp*r.qty):''}
+const discIn=j=>`<div class="curin"><input data-disc="1" inputmode="decimal" value="${esc((j.quote||{}).disc||'')}" placeholder="0" aria-label="הנחה"><select data-disct="1" aria-label="סוג הנחה"><option value="₪" ${(j.quote||{}).discType!=='%'?'selected':''}>₪</option><option value="%" ${(j.quote||{}).discType==='%'?'selected':''}>%</option></select></div>`;
+const priceFoot=(j,tc,tp)=>`<tr><td colspan="3"><b>סה״כ</b></td><td class="num"><b>${tc?money(tc):''}</b></td><td></td><td class="num"><b>${money(tp)}</b></td></tr>
+    <tr class="discrow"><td colspan="4"><b>הנחה</b> <span class="note">(אופציונלי)</span></td><td>${discIn(j)}</td><td class="num">${discAmt(j)?'<bdi dir="ltr">−'+money(discAmt(j))+'</bdi>':''}</td></tr>
+    ${(T=>[...(T.free?[['פטור ממע״מ',T.free]]:[]),['חייב במע״מ',T.base],['מע״מ '+T.p+'%',T.vat],['סה״כ כולל מע״מ',T.total]].map(([l,v])=>`<tr><td colspan="5"><b>${l}</b></td><td class="num"><b>${money(v)}</b></td></tr>`).join(''))(qTot(j,tp))}`;
 function priceTable(j,c){discItem(j);
   try{autoLabor(j)}catch(e){}const L=laborItem(j)||{};
-  if(!(j.kind==='supply'?(j.supplied||[]).some(r=>String(r.desc||'').trim()):(c.ps.length||stockRows(j,c).length)))return `<p class="note">אין עדיין פריטים או בקשות רכש לעבודה. בקשות שייפתחו בלשונית "רכש" יופיעו כאן עם מחירי הספקים.</p><div class="tablewrap flush"><table class="lines pricet"><thead><tr><th>פריט</th><th style="width:60px">כמות</th><th style="width:140px">ספק</th><th style="width:150px">עלות ליח׳</th><th style="width:130px">מחיר ללקוח ליח׳</th><th style="width:110px">סה״כ ללקוח</th></tr></thead><tbody>${moreRows(moreItems(j,[]))}${fieldRows(j)}${laborRow(j)}</tbody></table></div>`;
+  if(!(j.kind==='supply'?(j.supplied||[]).some(r=>String(r.desc||'').trim()):(c.ps.length||stockRows(j,c).length)))return `<p class="note">אין עדיין פריטים או בקשות רכש לעבודה. בקשות שייפתחו בלשונית "רכש" יופיעו כאן עם מחירי הספקים.</p><div class="tablewrap flush"><table class="lines pricet"><thead><tr><th>פריט</th><th style="width:60px">כמות</th><th style="width:140px">ספק</th><th style="width:150px">עלות ליח׳</th><th style="width:130px">מחיר ללקוח ליח׳</th><th style="width:110px">סה״כ ללקוח</th></tr></thead><tbody>${moreRows(moreItems(j,[]))}${fieldRows(j)}${laborRow(j)}${(t=>t?priceFoot(j,num((laborItem(j)||{}).cost),t):'')((j.quote.items||[]).filter(i=>i.pid!=='disc').reduce((a,i)=>a+(num(i.qty)||1)*num(i.price),0))}</tbody></table></div>`;
   const rows=priceRows(j,c);const tc=rows.reduce((s,r)=>s+(r.u||0)*r.qty,0)+num(L.cost),MI=moreItems(j,rows),tp=(j.quote.items||[]).filter(i=>i.pid!=='disc').reduce((a,i)=>a+(num(i.qty)||1)*num(i.price),0);
   return `<datalist id="supdlq"><option value="מאצלנו">${(S.settings.suppliers||[]).map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist><div class="tablewrap flush"><table class="lines pricet"><thead><tr><th>פריט</th><th style="width:60px">כמות</th><th style="width:140px">ספק</th><th style="width:150px">עלות ליח׳</th><th style="width:130px">מחיר ללקוח ליח׳</th><th style="width:110px">סה״כ ללקוח</th></tr></thead><tbody>
     ${rows.map(r=>r.kit?`<tr><td>${bd(r.p.item)}</td><td class="num">${esc(r.p.qty)}</td><td class="note">${esc(r.p._sup||'')}</td>
@@ -2961,9 +2968,7 @@ function priceTable(j,c){discItem(j);
       <td><div class="curin"><input data-pcost="${esc(r.p.id)}" inputmode="decimal" value="${r.raw!=null?esc(r.raw):''}" placeholder="ממתין להצעה" aria-label="עלות">${(r.p&&S.purchases.some(x=>x.id===r.p.id))||(r.stock&&r.direct)?curSel(`data-pcur="${esc(r.p.id)}" style="width:auto;flex:0 0 auto;padding:4px 2px"`,r.cur||'ILS',true):`<span>${CUR_SYM[r.cur]||'₪'}</span>`}</div>${r.cur&&r.cur!=='ILS'&&r.u!=null?`<div class="note" style="font-size:12px">= ${money(r.u)} | ${esc(rateNote((r.p&&pQuote(r.p))||r.r,r.cur))}</div>`:''}</td>
       <td><input data-cprice="${esc(r.p.id)}" inputmode="decimal" value="${r.cp!=null?esc(r.cp):''}" placeholder="${r.u!=null?'':'מחיר'}" aria-label="מחיר ללקוח" class="${r.manual?'man':''}">${r.manual&&r.u!=null?`<button class="linkbtn" style="font-size:12px" data-cpreset="${esc(r.p.id)}" title="חזור למחיר אוטומטי">↺ אוטומטי</button>`:''}</td>
       <td class="num">${rowSum(j,r)}</td></tr>`).join('')}${moreRows(MI)}${fieldRows(j)}${laborRow(j)}
-    <tr><td colspan="3"><b>סה״כ</b></td><td class="num"><b>${money(tc)}</b></td><td></td><td class="num"><b>${money(tp)}</b></td></tr>
-    <tr class="discrow"><td colspan="4"><b>הנחה</b> <span class="note">(אופציונלי)</span></td><td><div class="curin"><input data-disc="1" inputmode="decimal" value="${esc((j.quote||{}).disc||'')}" placeholder="0" aria-label="הנחה"><select data-disct="1" aria-label="סוג הנחה"><option value="₪" ${(j.quote||{}).discType!=='%'?'selected':''}>₪</option><option value="%" ${(j.quote||{}).discType==='%'?'selected':''}>%</option></select></div></td><td class="num">${discAmt(j)?'<bdi dir="ltr">−'+money(discAmt(j))+'</bdi>':''}</td></tr>
-    ${(T=>[...(T.free?[['פטור ממע״מ',T.free]]:[]),['חייב במע״מ',T.base],['מע״מ '+T.p+'%',T.vat],['סה״כ כולל מע״מ',T.total]].map(([l,v])=>`<tr><td colspan="5"><b>${l}</b></td><td class="num"><b>${money(v)}</b></td></tr>`).join(''))(qTot(j,tp))}</tbody></table></div>
+    ${priceFoot(j,tc,tp)}</tbody></table></div>
     <p class="note">מחיר ללקוח מחושב לבד (עלות + ${Math.round(c.mk*100)}% רווח), ואפשר לשנות אותו ידנית. רווח משוער: <b>${money(tp-discAmt(j)-tc)}</b>${discAmt(j)?' (אחרי הנחה)':''}.${estTotal(j)?` הערכת מחיר עבודה מהבדיקה (לא כולל חלקים): <b>${money(estTotal(j))}</b>.`:''}</p>`;
 }
 function sumSupplied(j){return (j.supplied||[]).reduce((s,i)=>s+num(i.qty||1)*num(i.cost)*entRate(i,expCur(i)),0)}
@@ -7651,6 +7656,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798407060"></script>
+<script type="module" src="fb.js?v=1798438696"></script>
 </body>
 </html>

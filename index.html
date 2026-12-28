@@ -759,7 +759,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 16:39</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 16:44</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1262,7 +1262,7 @@ function normJob(j){
   if(j.stage==='post_quote')j.stage='invoice';
   if(j.quote&&String(j.quote.markup)==='30'&&!String(j.quote.extNo||'').trim()&&['intake','inspect','field','quote_prep','supply'].includes(j.stage))j.quote.markup=String((typeof S!=='undefined'&&S.settings&&S.settings.markup)||'35');
   if(!j.rpm&&j.speed){j.rpm=j.speed}(j.units||[]).forEach(U=>{if(!U.rpm&&U.speed)U.rpm=U.speed});
-  try{if(j.stage==='quote_prep'){const c0=closeChecks(j);if(c0.price&&!c0.order)j.stage='quote_sent'}}catch(e){}
+  try{if(j.stage==='quote_prep'){const c0=closeChecks(j);if(String((j.quote||{}).extNo||'').trim()&&!c0.order)j.stage='quote_sent'}}catch(e){}
   try{if(['quote_prep','quote_sent','approval'].includes(j.stage)&&(j.delivered||(j.dns||[]).length||(j.delivery&&j.delivery.no))){const c=closeChecks(j);if(c.price&&c.order){j.stage='invoice'}}}catch(e){}
   if(j.urgencyWas){j.urgency=j.urgencyWas;delete j.urgencyWas}
   if(String(j.recommended||'').trim()){if(!String(j.findings||'').includes(j.recommended.trim()))j.findings=[j.findings,j.recommended].filter(x=>String(x||'').trim()).join('\n');j.recommended=''}
@@ -1607,7 +1607,8 @@ async function needDn(j){if(dnList(j).length)return true;const r=await ask(j.kin
 function delivTarget(j){j.delivered=j.delivered||today();setTimeout(()=>closeSupplyPurch(j),50);const c=closeChecks(j);return quotedOk(j)?(c.order?'invoice':'quote_sent'):'quote_prep'}
 function fieldTarget(j){const c=closeChecks(j);if(j.urgency==='critical'||logiOn(j,'noQuote')||c.order)return 'field';if(quotedOk(j))return 'quote_sent';return inspected(j)?'quote_prep':(techsOf(j).length?'field':'intake')}
 function quotedOk(j){const q=j.quote||{};return closeChecks(j).price||!!(q.sentAt||q.approvedAt)}
-function closeChecks(j){const q=j.quote||{};return {price:!!String(q.extNo||'').trim(),order:!!(j.hasOrder||String(j.custRef||'').trim()||String(q.po||'').trim()),dn:dnList(j).length>0,inv:!!String(j.invoiceNo||'').trim()}}
+// price: a quote number from the accounting program, or a quote that was sent (or approved) from here
+function closeChecks(j){const q=j.quote||{};return {price:!!(String(q.extNo||'').trim()||q.sentAt||q.approvedAt),order:!!(j.hasOrder||String(j.custRef||'').trim()||String(q.po||'').trim()),dn:dnList(j).length>0,inv:!!String(j.invoiceNo||'').trim()}}
 function checksLine(j){const c=closeChecks(j);const it=(ok,l)=>`<span class="ck ${ok?'ok':'no'}">${ok?'✓':'✗'} ${l}</span>`;const qf=['field','shop'].includes(j.kind)&&!j.noQuoteFirst&&!logiOn(j,'noQuote');const insp=qf&&(inspected(j)||['quote_prep','quote_sent','approval','in_work','ready','post_quote','invoice','closed'].includes(j.stage)||c.price);return (qf?it(insp,'בדיקה'):'')+it(quotedOk(j),'הצעת מחיר')+it(c.order,'הזמנה')+it(c.dn,'תעודה')+it(c.inv,'חשבונית')+qmPill(j)}
 function pathOf(j){return PATH[j.kind]||PATH.shop}
 function stageTab(j){
@@ -2713,7 +2714,7 @@ function todoNow(j){if(urgNow(j))return 'עבודה דחופה: לשלוח טכ�
   intake:j.kind==='field'?'לשלוח טכנאי לשטח':j.kind==='shop'?'לשלוח לפירוק ובדיקה':'לשלוח למשרד להצעת מחיר',
   inspect:'לפרק, לבדוק ולמלא את לשונית "פירוק ובדיקה", ואז ללחוץ "הבדיקה הסתיימה"',
   field:'לבצע את העבודה אצל הלקוח ולהפיק דוח שירות',
-  quote_prep:j.delivered?'לרשום מחיר ולהעביר לסגירה':logiOn(j,'noQuote')&&j.kind!=='supply'?'מסומן "ללא הצעת מחיר": לשייך טכנאי וללחוץ "התחל שיפוץ"':'להכין הצעת מחיר ולשלוח ללקוח',
+  quote_prep:j.delivered?(closeChecks(j).price?'ההצעה כבר נשלחה: ללחוץ על הכפתור למטה':'לרשום מחיר ולהעביר לסגירה'):logiOn(j,'noQuote')&&j.kind!=='supply'?'מסומן "ללא הצעת מחיר": לשייך טכנאי וללחוץ "התחל שיפוץ"':'להכין הצעת מחיר ולשלוח ללקוח',
   quote_sent:'לקבל הזמנה מהלקוח ולסמן "הלקוח אישר"',
   approval:'לאשר לעבודה',
   in_work:'לבצע את השיפוץ, למלא ב"סיום העבודה" מה בוצע, ואז ללחוץ "העבודה הסתיימה"',
@@ -2750,7 +2751,7 @@ function actionsFor0(j){
       return b('toQuotePrep','שלח למשרד להצעת מחיר','primary')+b('toWork','אשר לעבודה בלי הצעה');
     case 'inspect':return b('inspectDone',logiOn(j,'noQuote')?'הבדיקה הסתיימה, התחל שיפוץ':'הבדיקה הסתיימה, שלח למשרד להצעת מחיר','primary');
     case 'field':if(!j.noQuoteFirst&&!logiOn(j,'noQuote')&&!quotedOk(j)&&!closeChecks(j).order&&!dnList(j).length)return b('fieldDone','הבדיקה הסתיימה, שלח למשרד להצעת מחיר','primary');if(!j.noQuoteFirst&&j.urgency!=='critical'&&!logiOn(j,'noQuote')&&quotedOk(j)&&!closeChecks(j).order&&!dnList(j).length)return `<p class="note" style="color:#b71c1c;margin:0 0 6px;width:100%">⚠ יש הצעת מחיר, אבל עדיין אין הזמנה מהלקוח. לא מבצעים לפני הזמנה.</p>`+b('toQuoteSent','העבר לממתין להזמנת לקוח','primary')+b('fieldDone','העבודה בשטח כבר בוצעה'+nextLbl(j))+b('extDn','רשום תעודה קיימת');return b('fieldDone','העבודה בשטח הסתיימה'+nextLbl(j),'primary')+b('extDn','רשום תעודה קיימת')+b('signDn','הפק דוח שירות');
-    case 'quote_prep':if(logiOn(j,'noQuote')&&!j.delivered&&j.kind!=='supply')return b('urgGo',urgLbl(j),'primary')+b('quoteSent','שלח הצעה ללקוח')+b('inspDoc','טופס בדיקה');return (j.delivered&&closeChecks(j).price?b('toClose',closeChecks(j).order?'הצעה נרשמה, העבר לסגירה':'הצעה נרשמה, ממתין להזמנה','primary'):'')+b('quoteSent','שלח הצעה ללקוח',j.delivered&&closeChecks(j).price?'':'primary')+(j.kind!=='supply'?b('inspDoc','טופס בדיקה'):'')+(j.kind==='supply'&&!j.delivered?b('supplyNoQuote','סופק ללא הזמנה'):'');
+    case 'quote_prep':if(logiOn(j,'noQuote')&&!j.delivered&&j.kind!=='supply')return b('urgGo',urgLbl(j),'primary')+b('quoteSent','שלח הצעה ללקוח')+b('inspDoc','טופס בדיקה');return (j.delivered&&closeChecks(j).price?b('toClose',closeChecks(j).order?'ההצעה נשלחה, העבר לסגירה':'ההצעה נשלחה, ממתין להזמנה','primary'):'')+b('quoteSent','שלח הצעה ללקוח',j.delivered&&closeChecks(j).price?'':'primary')+(j.kind!=='supply'?b('inspDoc','טופס בדיקה'):'')+(j.kind==='supply'&&!j.delivered?b('supplyNoQuote','סופק ללא הזמנה'):'');
     case 'quote_sent':if(urgNow(j))return b('urgGo',urgLbl(j),'primary')+b('custApproved','התקבלה הזמנה')+b('custRejected','הלקוח דחה','danger')+b('backQuote','החזר לתיקון ההצעה');return b('custApproved',j.delivered?'התקבלה הזמנה, העבר לסגירה':j.kind==='supply'?'הלקוח אישר, עבור לאספקה':'התקבלה הזמנה, העבר לטכנאי','primary')+b('custRejected','הלקוח דחה','danger')+b('backQuote','החזר לתיקון ההצעה');
     case 'approval':return b('mgrApprove','אשר לעבודה','primary')+b('backQuote','החזר למשרד');
     case 'in_work':return (dnList(j).length?b('shipped','העבודה הסתיימה ונמסרה ללקוח'+nextLbl(j),'primary'):b('signDn','העבודה הסתיימה – הפק תעודת משלוח','primary')+b('extDn','רשום תעודה קיימת'))+b('workDone','הסתיימה, עוד לא נמסרה (ממתין לאיסוף/משלוח)');
@@ -3178,7 +3179,7 @@ ${customersDL()}
   if(S.tab==='bill'){
     const cc=closeChecks(j);
     return `${m?`<div class="closebox"><h3 style="margin-top:0">סגירת העבודה</h3>
-      <div class="clrow ${cc.price?'ok':''}"><span>${cc.price?'✓':'✗'} הצעת מחיר</span>${cc.price?`<span class="note">הצעה ${esc(j.quote.extNo)} מהמשרדית</span>`:`<input id="cl_q" placeholder="מספר הצעה מהמשרדית" aria-label="מספר הצעה"><button class="btn small" data-act="setQuoteNo">שמור</button><span class="note">${sumQuote(j)?'תמחור פנימי: '+money(sumQuote(j)):''}</span><button class="btn small" data-tab="quote">לתמחור</button>`}</div>
+      <div class="clrow ${cc.price?'ok':''}"><span>${cc.price?'✓':'✗'} הצעת מחיר</span>${cc.price?`<span class="note">${String(j.quote.extNo||'').trim()?`הצעה ${esc(j.quote.extNo)} מהמשרדית`:`הצעה ${esc(j.no)}${j.quote.sentAt?' נשלחה ללקוח ב-'+fmtD(j.quote.sentAt):' אושרה'}`}${sumQuote(j)?' | '+money(sumQuote(j)):''}</span>`:`<input id="cl_q" placeholder="מספר הצעה מהמשרדית" aria-label="מספר הצעה"><button class="btn small" data-act="setQuoteNo">שמור</button><span class="note">${sumQuote(j)?'תמחור פנימי: '+money(sumQuote(j)):''}</span><button class="btn small" data-tab="quote">לתמחור</button>`}</div>
       <div class="clrow ${cc.order?'ok':''}"><span>${cc.order?'✓':'✗'} הזמנת לקוח</span>${cc.order?`<span class="note">${esc(j.custRef||j.quote.po||'יש')}</span>`:`<input id="cl_po" placeholder="מספר הזמנה מהלקוח" aria-label="מספר הזמנה"><button class="btn small" data-act="setOrder">שמור</button>`}
         ${(j.docs||[]).filter(f=>f.cat==='order').map(f=>`<a class="doclink" href="${esc(fileUrl(f.id))}" target="_blank" rel="noopener">📄 ${esc(f.name)}</a>${canUpload()?`<button class="btn small" data-docrm="${esc(f.id)}" aria-label="מחק ${esc(f.name)}" title="מחק קובץ" style="min-height:28px;padding:2px 8px">✕</button>`:''}`).join('')}
         ${canUpload()?`<span class="upbtns">${camBtn('data-upcat="order"')}<label class="btn small filebtn">+ צרף הזמנה (תמונה / PDF)<input type="file" data-upcat="order" multiple accept="image/*,application/pdf,.pdf,.heic,.heif"></label></span>`:''}</div>
@@ -7808,6 +7809,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798468778"></script>
+<script type="module" src="fb.js?v=1798469041"></script>
 </body>
 </html>

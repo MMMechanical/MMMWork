@@ -144,7 +144,7 @@ details.wofold{margin:14px 0 4px;border:1px solid var(--line,#ddd);border-radius
 @media (max-width:760px){.wogrid{grid-template-columns:1fr}}
 .mo{display:none}@media (max-width:760px){.hm{display:none}.mo{display:block}.pad .toolbar input[type=search]{flex:1 1 100%;min-width:0;max-width:none;width:100%;order:-1}table.invt{min-width:0!important;width:100%}}
 @media (max-width:760px){details.moreacts[open] .amenu{position:fixed;left:12px;right:12px;top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));min-width:0;max-height:62vh;overflow:auto;z-index:60}details.moreacts[open]::before{content:'';position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:59}}
-@media (max-width:760px){.dtop{column-gap:5px}.dtop .camhead{gap:5px}.dtop .btn.small{padding-inline:7px;gap:4px}.drawer.wk .dtop .galb{display:none}}
+@media (max-width:760px){.drawer.wk .dtop .galb{display:none}}
 .oab{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}.oar{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}.oar>input{margin-top:3px;width:20px;height:20px;flex:0 0 20px}.oat{min-width:0;flex:1}.oat select{max-width:100%;margin-top:4px;min-height:38px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:15px}.oaw{color:var(--red);font-size:14px;margin-top:3px}.oas{font-weight:600}
 .gbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 28px 8px}@media (max-width:760px){.gbar{padding:0 16px 8px}}.grow>td{background:var(--paper2);padding:4px 10px}.ghead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;position:sticky;inset-inline-start:10px;max-width:calc(100vw - 60px)}.gtog{border:0;background:none;color:inherit;font:inherit;font-size:16px;cursor:pointer;min-height:44px;text-align:start;display:inline-flex;gap:10px;align-items:center}
 .otsec{margin:14px 0 6px;font-size:18px}.otsec .num{margin-inline-start:8px;font-size:14px;color:var(--muted)}
@@ -444,11 +444,11 @@ form.inline input,form.inline select{flex:1;min-width:120px;background:var(--pap
   .drawer{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch}
   .dbody{overflow:visible;padding:12px 12px calc(84px + env(safe-area-inset-bottom,0px))}
   .dhead{padding:8px 12px 0}
-  .dtop{gap:8px;align-items:center}
+  .dtop{gap:8px 5px;align-items:center}
   .dtop .no{font-size:20px}
   .dtop .title div{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dtop .title small{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .dtop .btn.small{min-height:34px;padding:0 10px;font-size:13px}
+  .dtop .btn.small{min-height:34px;padding:0 7px;font-size:13px;gap:4px}
   .stagebar{margin:8px 0 4px;gap:4px}
   .stagebar span{font-size:12px;padding:3px 9px}
   .now{font-size:13px;margin:0 0 6px}
@@ -758,7 +758,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 13:14</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 13:17</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -7773,6 +7773,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798456459"></script>
+<script type="module" src="fb.js?v=1798456679"></script>
 </body>
 </html>

@@ -756,7 +756,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 09:43</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 10:58</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -885,7 +885,7 @@ function dnDoc(j,d){
   const field=j.kind==='field';
   return docShell((field?'דוח שירות ותעודת משלוח ':'תעודת משלוח ')+d.no,kv([['תאריך',fmtD(d.date||today())],['לקוח',j.customer],['אתר',j.site],['איש קשר',j.contact],['כתובת',d.address||j.siteAddress],['הזמנת לקוח',j.custRef||(j.quote||{}).po],['מספר עבודה',String(j.no)],['ציוד',eqLine(j)],['מס׳ ציוד / מיקום',j.tag&&ISO(j.tag)],['מספר סידורי',j.serial&&ISO(j.serial)],[field?'פירוט העבודה':'פריטים שנמסרו',d.items||(field?(j.workDone||j.fault):eqLine(j))],['מוביל',d.carrier],['הערות',d.notes]])+
     ((()=>{const wl=j.kind==='supply'?[]:(()=>{try{return woLines(j).map(x=>x.desc)}catch(e){return []}})();const extra=[j.workDone&&!field?j.workDone:'',j.extraWork?'עבודה נוספת: '+j.extraWork:''].filter(Boolean);
-      return wl.length||extra.length?`<h3>עבודות שבוצעו</h3><ul class="dnwork">${[...wl,...extra].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''})())+
+      return wl.length||extra.length?`<h3>עבודות שבוצעו</h3><ul class="dnwork" style="list-style:none;padding:0;margin:0">${[...wl,...extra].map(x=>`<li>• ${esc(x)}</li>`).join('')}</ul>`:''})())+
     (field&&sumHours(j)?`<h3>שעות עבודה</h3><table><tr><th>תאריך</th><th>טכנאי</th><th>שעות</th></tr>${j.labor.map(l=>`<tr><td>${fmtD(l.date)}${l.start&&l.end?` <span dir="ltr">${esc(l.start)}–${esc(l.end)}</span>`:""}</td><td>${esc(l.tech)}</td><td>${esc(l.hours)}</td></tr>`).join('')}</table>`:'')+
     (d.sig?`<div style="margin-top:30px"><div>שם המקבל: <b>${esc(d.signedBy||d.recipient||'')}</b> | נחתם: ${fmtDT(d.signedAt)}</div><img src="${d.sig}" alt="חתימה" style="height:90px;border-bottom:1px solid #111;margin-top:6px"></div>`:`<div class="sig"><div>שם המקבל: ${esc(d.recipient||'')}</div><div>חתימה</div><div>תאריך</div></div>`));
 }
@@ -959,7 +959,8 @@ function ltrFix(html){html=String(html);let d;try{d=new DOMParser().parseFromStr
 // a quote gets one A4 page: when it is a little too long, the text and the spaces shrink in three steps. A really long one stays readable, on two pages
 function fitDoc(doc,limit){const H=doc.documentElement,ft=doc.querySelector('.ft'),hd=doc.querySelector('.hd');if(!H.dataset.fit||!ft||!hd)return;const L=['f1','f2','f3'],h=()=>ft.getBoundingClientRect().bottom-hd.getBoundingClientRect().top;H.classList.remove(...L);
   for(const c of ['',...L]){if(c)H.classList.add(c);if(h()<=limit)return}H.classList.remove('f2','f3')}
-async function htmlToPdf(html,scale,qual){html=ltrFix(html);
+// into: add the pages to a PDF that was already started. keep: give back the PDF itself, for more pages
+async function htmlToPdf(html,scale,qual,into,keep){html=ltrFix(html);
   const {h2c,jsPDF}=await getPdfLibs();
   const fr=document.createElement('iframe');fr.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;background:#fff';document.body.appendChild(fr);
   try{
@@ -977,11 +978,11 @@ async function htmlToPdf(html,scale,qual){html=ltrFix(html);
       if(g.tagName==='TR'){const t=doc.createElement('tr'),d=doc.createElement('td');d.colSpan=20;d.style.cssText='height:'+gap+'px;padding:0;border:0;background:none';t.append(d);g.before(t)}else{const d=doc.createElement(g.tagName==='LI'?'li':'div');d.style.cssText='height:'+gap+'px;list-style:none;margin:0;padding:0;border:0';g.before(d)}})}
     fr.style.height=doc.documentElement.scrollHeight+'px';
     const cv=await h2c(doc.body,{scale:scale||2,backgroundColor:'#ffffff',useCORS:true,windowWidth:794});
-    const pdf=new jsPDF({unit:'mm',format:'a4'});const pw=210,ph=297,imgH=cv.height*pw/cv.width;
-    const pageH=Math.floor(cv.width*ph/pw);let y=0,first=true;
+    const pdf=into||new jsPDF({unit:'mm',format:'a4'});const pw=210,ph=297,imgH=cv.height*pw/cv.width;
+    const pageH=Math.floor(cv.width*ph/pw);let y=0,first=true;if(into)pdf.addPage();
     while(first||y<cv.height-8){const sl=document.createElement('canvas');sl.width=cv.width;sl.height=Math.min(pageH,cv.height-y);sl.getContext('2d').drawImage(cv,0,y,cv.width,sl.height,0,0,cv.width,sl.height);
       if(!first)pdf.addPage();pdf.addImage(sl.toDataURL('image/jpeg',qual||0.92),'JPEG',0,0,pw,sl.height*pw/cv.width);first=false;y+=pageH}
-    return pdf.output('blob');
+    return keep?pdf:pdf.output('blob');
   }finally{fr.remove()}
 }
 async function printFile(html,fname){if(window.FILE_BASE){try{const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0;left:-9999px';document.body.appendChild(f);f.onload=()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),60000)},300)};f.srcdoc=html;return true}catch(e){}}const withPrint=html.replace('</body>','<script>window.onload=()=>setTimeout(()=>window.print(),500)<\/script></body>');const name=fname.replace(/\.pdf$/,'.html');
@@ -6025,10 +6026,30 @@ function qmPeople(j){const c=custOf(j)||{},ct=(c.contacts||[])[0]||{},st=siteOf(
   (c.contacts||[]).forEach(x=>add(x.name||'',x.name||'',x.email,x.phone,x.quotes));add(c.name||j.customer||'','',c.email,c.phone);
   const Q=R.filter(x=>x.q&&!x.own);if(Q.length)Q.forEach(x=>{x.on=!!x.e;x.wa=qmWaOk(x.p)});else{const f=R.find(x=>x.e&&!x.own);if(f)f.on=true}
   return R}
+/* delivery notes that go out with the quote, when the work was done before it: a note made in the app, or the photo / file of an outside one */
+function qmDns(j){const L=dnList(j),used=new Set(L.map(d=>d.fileId).filter(Boolean)),nm=d=>(!d.ext&&j.kind==='field'?'דוח שירות ':'תעודת משלוח ')+d.no;
+  return [...L.map(d=>({k:'n:'+d.no,d,no:String(d.no),t:nm(d),date:d.date,ok:!d.ext||!!d.fileId,f:d.ext?{id:d.fileId,type:d.fileType,name:''}:null,w:d.ext&&!d.fileId?'בלי צילום, אי אפשר לצרף':!d.ext&&!d.sig?'לא חתומה':''})),
+    ...(j.docs||[]).filter(f=>f.cat==='dn'&&!used.has(f.id)).map(f=>({k:'f:'+f.id,no:'',t:'תעודת משלוח (קובץ מצורף)',date:'',ok:true,f,w:f.name}))]}
+const qmDnSel=(j,X)=>qmDns(j).filter(x=>x.ok&&X.dn&&X.dn.has(x.k));
+// the letter says what is attached. The line follows the ticks, and what a person typed stays
+function qmDnText(){const X=S.qm,j=S.draft;if(!X||!j)return;const L=qmDnSel(j,X),no=L.map(x=>x.no).filter(Boolean),sv=j.kind==='field'&&L.some(x=>x.d&&!x.d.ext),n=!L.length?'':L.length===1?'מצורפת גם '.replace('ת גם',sv?' גם':'ת גם')+(no.length?L[0].t:'תעודת המשלוח')+'.':(sv?'מצורפים גם דוח שירות ותעודות משלוח':'מצורפות גם תעודות המשלוח')+(no.length?' '+no.join(', '):'')+'.';
+  if(X.dnl&&X.text.includes(X.dnl))X.text=n?X.text.replace(X.dnl,n):X.text.replace('\n\n'+X.dnl,'').replace(X.dnl,'');
+  else if(n&&!X.dnl){const P=X.text.split('\n\n');P.splice(Math.min(2,P.length),0,n);X.text=P.join('\n\n')}
+  X.dnl=n}
+async function qmDnPages(L){const out=[];for(const x of L){if(!x.f){out.push({html:x.d});continue}const bad=new Error('הקובץ של '+x.t+' לא נטען. בדוק את החיבור ונסה שוב, או בטל את הסימון שלו.');let bl;try{const r=await fileFetch(x.f.id);if(!r.ok)throw 0;bl=await r.blob()}catch(e){throw bad}
+  const P=[];try{if(/pdf/i.test(x.f.type||bl.type)||/\.pdf$/i.test(x.f.name||'')){const lib=await getPdfjs(),pdf=await lib.getDocument({data:new Uint8Array(await bl.arrayBuffer()),isEvalSupported:false}).promise;for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(3,1654/v0.width)}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:cx,viewport:vp}).promise;P.push(cv)}}
+    else{const u=URL.createObjectURL(bl);try{const im=new Image();im.src=u;await im.decode();const k=Math.min(1,1700/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);P.push(cv)}finally{URL.revokeObjectURL(u)}}}catch(e){throw bad}
+  out.push({cv:P})}return out}
+async function qmPdf(j,html,a,b,pages){if(!pages.length)return htmlToPdf(html,a,b);const pdf=await htmlToPdf(html,a,b,null,true);
+  for(const x of pages){if(x.html){await htmlToPdf(dnDoc(j,x.html),a,b,pdf,true);continue}
+    for(const cv of x.cv){pdf.addPage();const W=194,H=281,k=Math.min(W/cv.width,H/cv.height),w=cv.width*k,h=cv.height*k;pdf.addImage(cv.toDataURL('image/jpeg',b),'JPEG',(210-w)/2,8,w,h)}}
+  return pdf.output('blob')}
 const qmHi=nm=>`שלום${nm?' '+nm:''},`;
 function qmGreet(){const X=S.qm,N=[...new Set(X.R.filter(r=>r.on||r.wa).map(r=>r.nm))];if(!N.length)return;const h=qmHi(N.length===1&&!X.more.trim()?N[0]:'');if(X.text.split('\n')[0]===X.hi){X.text=h+X.text.slice(X.hi.length);X.hi=h}}
 function qmOpen(){const j=S.draft;if(!j)return;flushSave();const m=MSG.quote(j),text=m.text.replace(sig(),'').trim();
-  S.qm={job:j.id,R:qmPeople(j),more:'',subject:m.subject,text,hi:text.split('\n')[0],busy:'',err:''};qmGreet();qmRender()}
+  S.qm={job:j.id,R:qmPeople(j),more:'',subject:m.subject,text,hi:text.split('\n')[0],busy:'',err:''};
+  // ticked at the start only when the work was done before the quote
+  const sent=(j.quote||{}).sentAt||'';S.qm.dn=new Set(qmDns(j).filter(x=>x.ok&&!closeChecks(j).order&&(!sent||!x.date||x.date<=String(sent).slice(0,10))).map(x=>x.k));qmDnText();qmGreet();qmRender()}
 function qmTo(){const X=S.qm;return [...X.R.filter(r=>r.on&&r.e).map(r=>r.e),...X.more.split(/[,;\s]+/).filter(Boolean)]}
 function qmWaText(r){const X=S.qm,t=X.text.split('\n')[0]===X.hi?qmHi(r.nm)+X.text.slice(X.hi.length):X.text;return [t,'לצפייה בהצעה (PDF):\n'+X.link,sig()].join('\n\n')}
 function qmRender(){const X=S.qm,j=S.draft;let h=$('#qmbox');if(!X||!j||j.id!==X.job){if(h)h.remove();if(X&&(!j||j.id!==X.job))S.qm=null;return}if(!h){h=document.createElement('div');h.id='qmbox';h.className='modal';h.style.zIndex=34;document.body.appendChild(h)}
@@ -6040,6 +6061,7 @@ function qmRender(){const X=S.qm,j=S.draft;let h=$('#qmbox');if(!X||!j||j.id!==X
   ${can?'':'<p class="lgtw">המייל לא מחובר לשליחה. אפשר לשלוח בוואטסאפ. מנהל מחבר את המייל ב"משימות משרד" ← "הגדרות מייל".</p>'}
   <div class="field"><label>למי</label>${X.R.map((r,i)=>`<div class="qmp"><b>${esc(r.n||'ללא שם')}</b>${r.e?`<label class="qmto"><input type="checkbox" data-qmr="${i}" ${r.on?'checked':''}> מייל <bdi dir="ltr">${esc(r.e)}</bdi>${r.own?' (הכתובת שלנו)':''}</label>`:''}${r.p?`<label class="qmto"><input type="checkbox" data-qmp="${i}" ${r.wa?'checked':''}> וואטסאפ <bdi dir="ltr">${esc(r.p)}</bdi></label>`:''}</div>`).join('')}<input id="qm_more" data-qmk="more" type="email" multiple dir="ltr" value="${esc(X.more)}" placeholder="כתובת מייל נוספת" aria-label="כתובת מייל נוספת"></div>
   <div class="field"><label for="qm_s">נושא (למייל)</label><input id="qm_s" data-qmk="subject" value="${esc(X.subject)}"></div><div class="field"><label for="qm_t">נוסח</label><textarea id="qm_t" data-qmk="text" rows="8">${esc(X.text)}</textarea></div>
+  ${(D=>D.length?`<div class="field"><label>לצרף תעודת משלוח</label>${D.map(x=>`<label class="qmto"><input type="checkbox" data-qmdn="${esc(x.k)}" ${x.ok&&X.dn.has(x.k)?'checked':''} ${x.ok?'':'disabled'}> ${esc(x.t)}${x.date?' | '+fmtD(x.date):''}${x.w?` <span class="note">${esc(x.w)}</span>`:''}</label>`).join('')}<span class="note">התעודה נכנסת לאותו קובץ PDF, אחרי ההצעה.</span></div>`:'')(qmDns(j))}
   <p class="note">הצעת מחיר ב-PDF, סה״כ ${money2(T.total)} ₪ כולל מע״מ${cqDet(j)?', עם פירוט מחירים':''}${ph?', עם '+ph+' תמונות':''}. במייל הקובץ מצורף, ויש כפתור ללקוח לאישור שההצעה התקבלה. בוואטסאפ נשלח קישור לקובץ.</p>
   ${np?`<p class="lgtw">${np} ${j.kind==='supply'?'פריטים עוד בלי מחיר. בהצעה המחיר שלהם יהיה ריק.':'חלקים עוד בלי מחיר. בפירוט יופיע לידם "כלול".'}</p>`:''}${T.total?'':'<p class="lgtw">אין מחיר בהצעה.</p>'}${X.err?`<p class="lgtw" role="alert">${esc(X.err)}</p>`:''}
   <div class="sendbtns" style="flex-wrap:wrap"><button class="btn primary" data-qmsend ${X.busy?'disabled':''}>${esc(X.busy||'שלח')}</button><button class="btn" data-qmclose ${X.busy?'disabled':''}>ביטול</button></div></div>`}
@@ -6047,19 +6069,19 @@ function qmDone(id,line,rec,mine){const add=j=>{addHist(j,line);if(rec){j.quote=
   if(S.draft&&S.draft.id===id){add(S.draft);clearTimeout(saveTimer);saveTimer=null;saveJob(clone(S.draft));if(mine)renderDrawer(true);else qmAdv();setTimeout(qmPaint,0)}else withJob(id,add)}
 async function qmSend(){const X=S.qm,id=X&&X.job;if(!X||X.busy||X.link||!S.draft||S.draft.id!==id)return;const to=[...new Set(qmTo())],W=X.R.filter(r=>r.wa&&r.p),bad=to.find(x=>!/^[^\s@<>"]+@[^\s@<>"]+\.[A-Za-z]{2,}$/.test(x));X.err=!to.length&&!W.length?'סמן למי לשלוח, במייל או בוואטסאפ.':to.length&&!(S.mbill||{}).canSend?'המייל לא מחובר לשליחה. בטל את סימון המייל, או חבר אותו.':bad?'הכתובת לא תקינה: '+bad:to.length>6?'אפשר עד 6 נמענים במייל.':'';if(X.err){qmRender();return}
   const step=t=>{X.busy=t;if(S.qm===X)qmRender()};
-  try{step('מכין את הקובץ…');flushSave();const j=S.draft;try{syncPriceItems(j)}catch(e){}const [lg,ph]=await Promise.all([logoData(),cqPhotoData(j)]);if(ph.bad)throw new Error('התמונות לא נטענו. בדוק את החיבור ונסה שוב, או בטל את סימון התמונות.');const html=custQuoteDoc(j,lg,ph.src,ph.np);
-    let bl=null;for(const [a,b] of [[2,.92],[2,.75],[1.5,.7]]){bl=await htmlToPdf(html,a,b);if(bl.size<2.9e6)break}if(to.length&&bl.size>=2.9e6)throw new Error('הקובץ גדול מדי למייל. סמן פחות תמונות.');
+  try{step('מכין את הקובץ…');flushSave();const j=S.draft;try{syncPriceItems(j)}catch(e){}const [lg,ph]=await Promise.all([logoData(),cqPhotoData(j)]);if(ph.bad)throw new Error('התמונות לא נטענו. בדוק את החיבור ונסה שוב, או בטל את סימון התמונות.');const html=custQuoteDoc(j,lg,ph.src,ph.np),DN=qmDnSel(j,X),pages=await qmDnPages(DN),dnT=DN.length?' עם '+DN.map(x=>x.t).join(', '):'';
+    let bl=null;for(const [a,b] of [[2,.92],[2,.75],[1.5,.7],[1.5,.5]]){bl=await qmPdf(j,html,a,b,pages);if(bl.size<2.9e6)break}if(to.length&&bl.size>=2.9e6)throw new Error('הקובץ גדול מדי למייל. סמן פחות תמונות'+(DN.length?' או תעודות.':'.'));X.dnT=dnT;
     const no=(j.quote||{}).extNo||j.no,name='הצעת-מחיר-'+no+'.pdf';let link='';
     if(W.length){step('מעלה את הקובץ…');let f;try{f=await uploadFile(new File([bl],name,{type:'application/pdf'}))}catch(e){throw new Error('העלאת הקובץ לוואטסאפ נכשלה, ולא נשלח כלום. בדוק את החיבור ונסה שוב.')}link=fileUrl(f.id)}
     if(to.length){const b64=await new Promise((a,b)=>{const f=new FileReader();f.onload=()=>a(String(f.result).split(',')[1]);f.onerror=b;f.readAsDataURL(bl)});step('שולח…');
       const r=await omCall('quoteSend',{taskId:id,to,subject:X.subject,text:X.text,pdf:b64,pdfName:name,detail:cqDet(j)});X.mailed=r&&r.status==='check'?'לא התקבלה תשובה מהשרת. בדוק בדואר היוצא לפני ששולחים שוב במייל.':'המייל נשלח אל '+to.join(', ');
-      if(!W.length){S.qm=null;qmRender()}qmDone(id,'הצעת מחיר '+no+' נשלחה במייל אל '+to.join(', '),null,(o=>to.every(e=>o.has(e.toLowerCase())))(qmOwn()));toast(r&&r.status==='check'?X.mailed:'ההצעה נשלחה במייל')}
+      if(!W.length){S.qm=null;qmRender()}qmDone(id,'הצעת מחיר '+no+dnT+' נשלחה במייל אל '+to.join(', '),null,(o=>to.every(e=>o.has(e.toLowerCase())))(qmOwn()));toast(r&&r.status==='check'?X.mailed:'ההצעה נשלחה במייל')}
     if(W.length){X.busy='';X.link=link;X.no=no;if(S.qm===X)qmRender()}}
   catch(e){X.busy='';X.err=/לא מוכרת/.test(e.message)?'השרת עוד לא עודכן. צריך להריץ את פקודת העדכון.':e.message||'השליחה נכשלה.';if(S.qm===X)qmRender()}}
 // opening WhatsApp: written once per person. The link itself opens by the browser
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-qmwa]'),X=S.qm;if(!t||!X||!X.link)return;const r=X.R[num(t.dataset.qmwa)];if(!r||r.done)return;r.done=true;setTimeout(()=>{qmDone(X.job,'הצעת מחיר '+X.no+' נפתחה לשליחה בוואטסאפ אל '+(r.nm||r.n)+' '+r.p,{t:new Date().toISOString(),n:r.nm||r.n,p:r.p,url:X.link,by:who()});if(S.qm===X)qmRender()},400)});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-qmwa]'),X=S.qm;if(!t||!X||!X.link)return;const r=X.R[num(t.dataset.qmwa)];if(!r||r.done)return;r.done=true;setTimeout(()=>{qmDone(X.job,'הצעת מחיר '+X.no+(X.dnT||'')+' נפתחה לשליחה בוואטסאפ אל '+(r.nm||r.n)+' '+r.p,{t:new Date().toISOString(),n:r.nm||r.n,p:r.p,url:X.link,by:who()});if(S.qm===X)qmRender()},400)});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-qmopen],[data-qmsend],[data-qmclose]');if(!t)return;e.stopPropagation();const d=t.dataset;if(d.qmopen!=null){if($('#modalHost .box'))closeModal();qmOpen()}else if(d.qmsend!=null)qmSend();else{S.qm=null;qmRender()}},true);
-document.addEventListener('input',e=>{const d=e.target.dataset||{};if(!S.qm)return;if(d.qmr!=null||d.qmp!=null){if(d.qmr!=null)S.qm.R[num(d.qmr)].on=e.target.checked;else S.qm.R[num(d.qmp)].wa=e.target.checked;qmGreet();const x=$('#qm_t');if(x)x.value=S.qm.text}else if(d.qmk)S.qm[d.qmk]=e.target.value});
+document.addEventListener('input',e=>{const d=e.target.dataset||{};if(!S.qm)return;if(d.qmdn!=null){S.qm.dn[e.target.checked?'add':'delete'](d.qmdn);qmDnText();const x=$('#qm_t');if(x)x.value=S.qm.text;return}if(d.qmr!=null||d.qmp!=null){if(d.qmr!=null)S.qm.R[num(d.qmr)].on=e.target.checked;else S.qm.R[num(d.qmp)].wa=e.target.checked;qmGreet();const x=$('#qm_t');if(x)x.value=S.qm.text}else if(d.qmk)S.qm[d.qmk]=e.target.value});
 function cqClose(){const h=$('#cqpk');if(h)h.remove();const n=S.draft?cqPhotos(S.draft).length:0;document.querySelectorAll('[data-cqpick]').forEach(b=>b.textContent='📷 תמונות להצעה'+(n?' ('+n+')':''))}
 // one field in the app holds an equipment number or a place: the quote says which of them it is
 function tagLbl(t){t=String(t||'');return !/[\u05d0-\u05ea]/.test(t)?'מס׳ ציוד':!/\d/.test(t)||/(קומה|חדר|בניין|בנין|מבנה|תחנ|אזור|גג|מרתף|אולם|קו |מתחם|שער|בריכ|מגדל)/.test(t)?'מיקום הציוד':'זיהוי הציוד'}
@@ -7704,6 +7726,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798443784"></script>
+<script type="module" src="fb.js?v=1798448328"></script>
 </body>
 </html>

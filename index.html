@@ -144,6 +144,7 @@ details.wofold{margin:14px 0 4px;border:1px solid var(--line,#ddd);border-radius
 @media (max-width:760px){.wogrid{grid-template-columns:1fr}}
 .mo{display:none}@media (max-width:760px){.hm{display:none}.mo{display:block}.pad .toolbar input[type=search]{flex:1 1 100%;min-width:0;max-width:none;width:100%;order:-1}table.invt{min-width:0!important;width:100%}}
 @media (max-width:760px){details.moreacts[open] .amenu{position:fixed;left:12px;right:12px;top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));min-width:0;max-height:62vh;overflow:auto;z-index:60}details.moreacts[open]::before{content:'';position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:59}}
+.otsec{margin:14px 0 6px;font-size:18px}.otsec .num{margin-inline-start:8px;font-size:14px;color:var(--muted)}
 .aldisc{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}.aldisc input{width:64px!important;flex:0 0 64px;text-align:center}.aldi{display:inline-flex;gap:6px;align-items:center}.aldisc select{width:auto!important;flex:0 0 auto;min-height:36px;padding:4px 8px;border:1px solid var(--line,#ddd);border-radius:8px;background:#fff}
 .lgclip{display:inline-block;padding:6px 8px;text-decoration:none}
 .linkbtn{border:0;background:none;padding:0;color:var(--blue);cursor:pointer;text-decoration:underline;font-weight:600}
@@ -754,7 +755,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 09:25</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 09:33</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -4495,7 +4496,7 @@ function otCatSel(o,attr){const c=otCat(o);return `<select ${attr}>${OT_CAT.map(
 function otCubes(){const A=(S.ots||[]).filter(otLive),cur=S.otC||'',c=(k,l,L)=>{const late=L.filter(otLate).length;return `<button class="otcube${L.length?'':' zero'}" aria-pressed="${cur===k}" data-otcube="${k}"><b class="num">${L.length}</b><span>${l}</span>${late?`<em>${late} באיחור</em>`:''}</button>`};
   return `<div class="otcubes" role="group" aria-label="משימות לפי סוג">${OT_CAT.map(([k,l])=>c(k,l,A.filter(o=>otCat(o)===k))).join('')}${c('','הכול',A)}</div>`}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-otcube]');if(!t)return;const k=t.dataset.otcube;S.otC=S.otC===k?'':k;S.otQ='';S.otF='';
-  const has=st=>(S.ots||[]).some(o=>(o.status||'open')===st&&(!S.otC||otCat(o)===S.otC));if(!has(S.otTab))S.otTab=['sug','open','wait'].find(has)||'sug';renderMain();const u=$('.utabs');if(k&&u&&innerWidth<761)u.scrollIntoView({block:'start'})});
+  S.otTab='live';renderMain();const u=$('.utabs');if(k&&u&&innerWidth<761)u.scrollIntoView({block:'start'})});
 document.addEventListener('change',e=>{const id=e.target.dataset.otcat;if(!id)return;const x=(S.ots||[]).find(o=>o.id===id);if(!x)return;const o=clone(x);o.cat=e.target.value;const l=OT_CAT.find(c=>c[0]===o.cat)[1];o.log=o.log||[];o.log.unshift(otNew('הועבר לקובייה: '+l));otSave(o);toast('הועבר ל"'+l+'"')});
 function otCan(){return ['manager','office'].includes(S.me.role)}
 function otLive(o){return ['sug','open','wait'].includes(o.status||'open')}
@@ -4504,6 +4505,8 @@ function otNew(t){return {t:new Date().toISOString(),by:who(),text:t}}
 function otSave(o){o.updatedAt=new Date().toISOString();S.ots=S.ots||[];upsert(S.ots,o);renderHeader();if(S.view==='otask'||S.view==='mine')renderMain();return writeDoc('officeTasks',o)}
 function otTeam(sel){const T=(S.settings.team||[]).filter(t=>t.role!=='worker').map(t=>t.name);return '<option value="">בחר אחראי</option>'+[...new Set([...T,sel].filter(Boolean))].map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('')}
 function otMail(o){return /^https:\/\/outlook\.(live|office|office365)\.com\//.test(String(o.mailUrl||''))?`<a href="${esc(o.mailUrl)}" target="_blank" rel="noopener">פתח את המייל</a>`:''}
+// new ones: what is late first, then the latest mail on top
+function otSortN(a,b){return (otLate(b)-otLate(a))||String(b.at||b.createdAt||'').localeCompare(String(a.at||a.createdAt||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||''))}
 function otSort(a,b){return (otLate(b)-otLate(a))||String(a.due||'9').localeCompare(String(b.due||'9'))||String(a.createdAt||'').localeCompare(String(b.createdAt||''))}
 function otCard(o){const st=o.status||'open',late=otLate(o),id=esc(o.id);const jb=o.jobId&&S.jobs.find(j=>j.id===o.jobId);
   const links=[otMail(o),jb?`<button class="linkbtn" data-open="${esc(jb.id)}">עבודה ${esc(jb.no)}</button>`:''].filter(Boolean).join(' | ');
@@ -4525,16 +4528,18 @@ function otRunBox(){const r=(S.mruns||[]).slice().sort((a,b)=>String(b.at||'').l
 function renderOt(main){const q=String(S.otQ||'').trim().toLowerCase(),f=S.otF||'';
   const C=S.otC||'',L=(S.ots||[]).filter(o=>(!C||otCat(o)===C)&&(!f||(f==='__none'?!o.owner:o.owner===f))&&(!q||[o.title,o.from,o.note,o.owner].join(' ').toLowerCase().includes(q)));
   const by={sug:L.filter(o=>o.status==='sug'),open:L.filter(o=>(o.status||'open')==='open'),wait:L.filter(o=>o.status==='wait'),done:L.filter(o=>o.status==='done'),drop:L.filter(o=>o.status==='drop')};
-  if(!S.otTab)S.otTab=by.sug.length?'sug':'open';const tab=S.otTab;
-  const T=[['sug','חדשות – לאישור'],['open','פתוחות'],['wait','מחכות לתשובה'],['done','טופלו'],['drop','לא רלוונטי']];if(S.mstate&&S.mstate.connected||(S.mlist||[]).length){T.push(['mail','כל המיילים']);by.mail=(S.mlist||[]).filter(m=>!q||[m.title,m.from,m.why].join(' ').toLowerCase().includes(q))}
-  if(!by[tab])by[tab]=[];const A=by[tab].slice().sort(['done','drop'].includes(tab)?(a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')):otSort);
-  const empty={drop:'אין כאן משימות.',sug:'אין משימות שמחכות לאישור.',open:'אין משימות פתוחות.',wait:'אין משימות שמחכות לתשובה.',done:'עוד לא נסגרו משימות.'};
+  by.live=[...by.sug,...by.open,...by.wait]; // the number on a cube counts exactly this list
+  if(!S.otTab)S.otTab='live';const tab=S.otTab;
+  const T=[['live','הכול לטיפול'],['sug','חדשות – לאישור'],['open','פתוחות'],['wait','מחכות לתשובה'],['done','טופלו'],['drop','לא רלוונטי']];if(S.mstate&&S.mstate.connected||(S.mlist||[]).length){T.push(['mail','כל המיילים']);by.mail=(S.mlist||[]).filter(m=>!q||[m.title,m.from,m.why].join(' ').toLowerCase().includes(q))}
+  if(!by[tab])by[tab]=[];const A=by[tab].slice().sort(['done','drop'].includes(tab)?(a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')):tab==='sug'?otSortN:otSort);
+  const secs=()=>[['sug','חדשות – לאישור'],['open','פתוחות'],['wait','מחכות לתשובה']].filter(([k])=>by[k].length).map(([k,l])=>`<h3 class="otsec">${l}<span class="num">${by[k].length}</span></h3>`+by[k].slice().sort(k==='sug'?otSortN:otSort).slice(0,200).map(otCard).join('')).join('');
+  const empty={live:'אין משימות לטיפול.',drop:'אין כאן משימות.',sug:'אין משימות שמחכות לאישור.',open:'אין משימות פתוחות.',wait:'אין משימות שמחכות לתשובה.',done:'עוד לא נסגרו משימות.'};
   const hint={drop:'מיילים ומשימות שסימנתם שלא דורשים טיפול. אפשר להחזיר עם "פתח מחדש".',sug:'משימות שהתוכנה פתחה לבד ממיילים, ועוד אף אחד לא החליט עליהן. בחרו אחראי ותאריך ולחצו "אשר", והן יעברו ל"פתוחות". מה שלא דורש טיפול: "לא רלוונטי".',open:'',wait:'משימות שהכדור בהן אצל הלקוח או הספק.',done:''};
   const owners=[...new Set((S.ots||[]).map(o=>o.owner).filter(Boolean))];
   main.innerHTML=`<div class="pad">${omBar()}${otRunBox()}${otCubes()}
     <div class="toolbar flush"><input type="search" id="otQ" placeholder="חיפוש לפי משימה, לקוח או אחראי" value="${esc(S.otQ||'')}" aria-label="חיפוש משימות"><select id="otF" aria-label="אחראי"><option value="">כל האחראים</option><option value="__none" ${f==='__none'?'selected':''}>ללא אחראי</option>${owners.map(n=>`<option value="${esc(n)}" ${n===f?'selected':''}>${esc(n)}</option>`).join('')}</select><button class="btn primary" data-otnew>משימה חדשה</button><button class="btn" data-otimp>קליטה מהמייל</button>${S.mstate&&S.mstate.connected?'<button class="btn" data-msopen>🔍 חיפוש במייל</button>':''}</div>
     <div class="utabs" role="tablist">${T.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" data-ottab="${k}">${l}<b class="num">${by[k].length}</b></button>`).join('')}</div>
-    ${C?`<h2 class="otch">${OT_CAT.find(c=>c[0]===C)[1]} <button class="linkbtn" data-otcube="">הצג הכול</button></h2>`:''}${hint[tab]?`<p class="note">${hint[tab]}</p>`:''}<div class="otlist">${tab==='mail'?omList(by.mail):A.length?A.slice(0,200).map(otCard).join(''):`<p class="note">${q||f||C?'לא נמצאו משימות לפי הסינון.':empty[tab]}</p>`}</div></div>`;
+    ${C?`<h2 class="otch">${OT_CAT.find(c=>c[0]===C)[1]} <button class="linkbtn" data-otcube="">הצג הכול</button></h2>`:''}${hint[tab]?`<p class="note">${hint[tab]}</p>`:''}<div class="otlist">${tab==='mail'?omList(by.mail):tab==='live'&&A.length?secs():A.length?A.slice(0,200).map(otCard).join(''):`<p class="note">${q||f||C?'לא נמצאו משימות לפי הסינון.':empty[tab]}</p>`}</div></div>`;
   const i=$('#otQ');if(i&&S._otFocus){i.focus();i.setSelectionRange(i.value.length,i.value.length);S._otFocus=false}}
 function otMine(){if(!otCan())return '';const A=(S.ots||[]).filter(o=>o.status==='sug'||((o.status||'open')==='open'&&(otLate(o)||o.due===locISO(new Date())))).sort(otSort);if(!A.length)return '';
   return `<section class="group"><h2>משימות משרד – לטפל<span class="num">${A.length}</span></h2><div class="formlist">${A.slice(0,8).map(o=>`<div class="frow"><button class="linkbtn" data-otopen="${esc(o.id)}"><b>${esc(o.title||'')}</b></button> <span class="note">${esc(o.from||'')}${o.status==='sug'?' | מחכה לאישור':o.due?' | עד '+fmtD(o.due):''}</span></div>`).join('')}</div><p><button class="btn small" data-view="otask">לכל המשימות</button></p></section>`}
@@ -7690,6 +7695,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798442708"></script>
+<script type="module" src="fb.js?v=1798443208"></script>
 </body>
 </html>

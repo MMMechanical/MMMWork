@@ -758,7 +758,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 13:17</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 13:26</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1041,7 +1041,7 @@ function replNewJob(src){const o={};['customer','customerId','site','siteId','si
   addHist(j,'נפתחה כהחלפת ציוד במקום שיפוץ (עבודה '+src.no+')');const old=clone(src);old.replBy={id:j.id,no:j.no};addHist(old,'השיפוץ לא משתלם. נפתחה עבודת ציוד חדש: '+j.no);saveJob(old);saveJob(j);return j}
 function supplyDoc(j){
   const c=custOf(j)||{};const it=(j.supplied||[]).filter(i=>String(i.desc||'').trim());const q=j.quote||{};const items=(q.items||[]).filter(i=>String(i.desc||'').trim());const mk=costCalc(j).mk;
-  return docShell('טופס אספקה להצעת מחיר – עבודה '+j.no,`<table><tr><td class="k">לקוח</td><td>${esc(custLine(j))}</td><td class="k">מס׳ עבודה</td><td>${esc(j.no)}</td></tr>
+  return docShell('טופס אספקה להצעת מחיר – עבודה '+j.no,`<table><tr><td class="k">לקוח</td><td>${custLineH(j)}</td><td class="k">מס׳ עבודה</td><td>${esc(j.no)}</td></tr>
     <tr><td class="k">ח.פ</td><td>${esc(c.taxId||'')}</td><td class="k">הזמנת לקוח</td><td>${j.hasOrder?esc(j.custRef||'יש'):'ללא הזמנה'}</td></tr>${j.tag?`<tr><td class="k">מס׳ ציוד / מיקום</td><td colspan="3">${bd(ISO(j.tag))}</td></tr>`:''}
     <tr><td class="k">איש קשר</td><td>${esc([j.contact,j.phone].filter(Boolean).join(' | '))}</td><td class="k">התקבל</td><td>${fmtD(j.received)}</td></tr>${(j.siteMgr||j.siteMgrPhone)?`<tr><td class="k">מנהל אתר</td><td colspan="3">${esc([j.siteMgr,j.siteMgrPhone].filter(Boolean).join(' | '))}</td></tr>`:''}
     <tr><td class="k">שלב</td><td>${esc(ST[j.stage].label)}${logiOn(j,'noQuote')?' | ללא הצעת מחיר':''}</td><td class="k">תנאי תשלום</td><td>${esc(q.pay||c.terms||'')}</td></tr>${vat0Job(j)?'<tr><td class="k">מע״מ</td><td colspan="3" style="color:#c62828;font-weight:bold;-webkit-print-color-adjust:exact;print-color-adjust:exact">אילת – פטור ממע״מ על ציוד חדש בלבד. עבודה, התקנה והובלה – בתוספת מע״מ</td></tr>':''}</table>
@@ -1071,7 +1071,7 @@ function fullDoc(j){
   const photos=(cat)=>(j.docs||[]).filter(f=>f.cat===cat&&/^image\//.test(f.type)).slice(0,6).map(f=>`<img src="${location.origin}${fileUrl(f.id)}" alt="">`).join('');
   const pb=photos('equip'),pa=photos('after');
   return docShell('טופס תיקון – עבודה '+j.no,`<style>.uh{font-size:16px;color:#771514;border-bottom:1px solid #771514;margin:18px 0 6px}h2.sec{font-size:17px;margin:22px 0 6px;border-bottom:2px solid #111;padding-bottom:3px}.ph{display:flex;flex-wrap:wrap;gap:8px}.ph img{width:170px;height:128px;object-fit:cover;border:1px solid #ccc}@media print{h2.sec{break-after:avoid}.ph img{width:140px;height:105px}}</style>
-    <table><tr><td class="k">לקוח</td><td style="font-weight:800;font-size:1.08em;color:#1d4ed8;-webkit-print-color-adjust:exact;print-color-adjust:exact">${esc(j.customer||'')}${j.site?` | אתר: ${esc(j.site)}`:''}</td><td class="k">מס׳ עבודה</td><td>${esc(j.no)}</td></tr>
+    <table><tr><td class="k">לקוח</td><td style="font-weight:800;font-size:1.08em;color:#1d4ed8;-webkit-print-color-adjust:exact;print-color-adjust:exact"><span ${CN}>${esc(j.customer||'')}</span>${j.site?` | אתר: ${esc(j.site)}`:''}</td><td class="k">מס׳ עבודה</td><td>${esc(j.no)}</td></tr>
     <tr><td class="k">סוג</td><td>${esc(KIND[j.kind]||'')}${logiTxt(j)?' | '+esc(logiTxt(j)):''}</td><td class="k">שלב נוכחי</td><td>${esc((ST[j.stage]||{}).label||'')}</td></tr>
     <tr><td class="k">איש קשר</td><td>${esc([j.contact,j.phone].filter(Boolean).join(' | '))}</td><td class="k">הזמנת לקוח</td><td>${j.hasOrder?esc(j.custRef||'יש'):'<b>ללא הזמנה</b>'}</td></tr>${(j.siteMgr||j.siteMgrPhone)?`<tr><td class="k">מנהל אתר</td><td colspan="3" style="font-weight:800;font-size:1.08em;color:#1d4ed8;-webkit-print-color-adjust:exact;print-color-adjust:exact">${esc([j.siteMgr,j.siteMgrPhone].filter(Boolean).join(' | '))}</td></tr>`:''}
     <tr><td class="k">התקבל</td><td>${fmtD(j.received)}</td><td class="k">טכנאי</td><td>${esc(techsTxt(j))}</td></tr>
@@ -1131,7 +1131,7 @@ function inspDoc(j){
     ${w.special?`<h3>עבודות מיוחדות / ייצור</h3><p style="white-space:pre-line">${esc(w.special)}</p>`:''}${w.notes?`<h3>הערות</h3><p>${esc(w.notes)}</p>`:''}`}).join('');
   const photos=(j.docs||[]).filter(f=>f.cat==='equip'&&/^image\//.test(f.type)).slice(0,6).map(f=>`<img src="${location.origin}${fileUrl(f.id)}" alt="">`).join('');
   return docShell('טופס בדיקה – עבודה '+j.no,`<style>.uh{font-size:16px;color:#771514;border-bottom:1px solid #771514;margin:18px 0 6px}.chk{margin:4px 0;padding-inline-start:20px}.chk li{margin:3px 0}.muted{color:#777}.ph{display:flex;flex-wrap:wrap;gap:8px}.ph img{width:180px;height:135px;object-fit:cover;border:1px solid #ccc}@media print{.ph img{width:150px;height:112px}}</style>
-    <table><tr><td class="k">לקוח</td><td>${esc(custLine(j))}</td><td class="k">מס׳ עבודה</td><td>${esc(j.no)}</td></tr>
+    <table><tr><td class="k">לקוח</td><td>${custLineH(j)}</td><td class="k">מס׳ עבודה</td><td>${esc(j.no)}</td></tr>
     <tr><td class="k">איש קשר</td><td>${esc([j.contact,j.phone].filter(Boolean).join(' | '))}</td><td class="k">הזמנת לקוח</td><td>${esc(j.custRef||'')}</td></tr>${(j.siteMgr||j.siteMgrPhone)?`<tr><td class="k">מנהל אתר</td><td colspan="3">${esc([j.siteMgr,j.siteMgrPhone].filter(Boolean).join(' | '))}</td></tr>`:''}
     <tr><td class="k">התקבל</td><td>${fmtD(j.received)}</td><td class="k">דחיפות</td><td>${esc((URG[j.urgency]||{}).label||'')}</td></tr>
     <tr><td class="k">בודק</td><td>${esc(j.inspBy||j.assignee||(insp&&insp.by)||'')}</td><td class="k">תאריך בדיקה</td><td>${done?fmtD(done.t):''}</td></tr></table>
@@ -3476,7 +3476,10 @@ function docShell(title,body){
   <body><div class="top"><div>${_logo?`<img src="${_logo}" alt="" style="height:60px;display:block;margin-bottom:4px">`:`<h1>${esc(c.company||'')}</h1>`}<div>${esc(c.address||'')}</div><div>${esc(c.phone||'')}</div></div><div><h1>${esc(title)}</h1><div>${fmtD(today())}</div></div></div>${body}<style>${PRINT_CSS}</style></body></html>`;
 }
 const ISO=v=>'\u2066'+String(v??'')+'\u2069';
-function kv(rows){return `<table>${rows.filter(r=>r[1]).map(([k,v])=>`<tr><td class="k">${esc(k)}</td><td><pre>${esc(v)}</pre></td></tr>`).join('')}</table>`}
+/* the customer's name is printed 2px larger than the text around it, on every form */
+const CN='style="font-size:calc(1em + 2px)"';
+function custLineH(j){return `<span ${CN}>${esc(j.customer||'')}</span>${j.site?' | '+esc(j.site):''}`}
+function kv(rows){return `<table>${rows.filter(r=>r[1]).map(([k,v,big])=>`<tr><td class="k">${esc(k)}</td><td><pre${big||k==='לקוח'?' '+CN:''}>${esc(v)}</pre></td></tr>`).join('')}</table>`}
 async function download(kind){
   flushSave();const j=S.draft;let name,html;
   if(kind==='dn'){
@@ -4708,7 +4711,7 @@ async function lgImgs(files){const out=[];for(const f of files||[]){try{const r=
     if(/pdf/.test(f.type)||/\.pdf$/i.test(f.name)){const lib=await getPdfjs(),pdf=await lib.getDocument({data:new Uint8Array(await bl.arrayBuffer()),isEvalSupported:false}).promise;for(let p=1;p<=Math.min(pdf.numPages,3);p++){const pg=await pdf.getPage(p),vp=pg.getViewport({scale:1.6}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:cx,viewport:vp}).promise;out.push(cv.toDataURL('image/jpeg',.85))}}
     else out.push(await new Promise((a,b)=>{const x=new FileReader();x.onload=()=>a(x.result);x.onerror=b;x.readAsDataURL(bl)}))}catch(e){out.push('')}}return out}
 async function lgPrint(side,party,pay){const R=lgRows(side,party),bal=R.length?R[R.length-1].b:0,F=pay?pay.files||[]:[],im=await lgImgs(F);if(im.includes(''))toast('לא הצלחתי לצרף למסמך את אישור ההעברה. לצרף אותו בנפרד.');
-  const html=docShell(pay?'הודעת תשלום':side==='sup'?'כרטסת ספק':'כרטסת לקוח',kv([['לכבוד',party],['תאריך',fmtD(today())]])+(pay?`<h3>פרטי התשלום</h3>`+kv([['תאריך תשלום',fmtD(pay.date)],['אופן תשלום',pay.how],['אסמכתא',pay.ref],['סכום ששולם',money(lgPaySum(pay))],['ניכוי מס במקור',num(pay.wht)?money(pay.wht):'']])+`<table><tr><th>חשבונית</th><th>סכום</th></tr>${(pay.alloc||[]).map(a=>`<tr><td>${esc(a.no||'')}</td><td>${money(a.amt)}</td></tr>`).join('')}</table>`:'')+`<h3>כרטסת</h3>${lgTable(R,true)}<p><b>יתרה: ${money(bal)}</b></p>`+im.filter(Boolean).map((s,i)=>`<div style="page-break-before:always"><h3>אישור העברה${im.length>1?' '+(i+1):''}</h3><img src="${s}" style="max-width:100%;max-height:900px"></div>`).join(''));
+  const html=docShell(pay?'הודעת תשלום':side==='sup'?'כרטסת ספק':'כרטסת לקוח',kv([['לכבוד',party,side==='cust'],['תאריך',fmtD(today())]])+(pay?`<h3>פרטי התשלום</h3>`+kv([['תאריך תשלום',fmtD(pay.date)],['אופן תשלום',pay.how],['אסמכתא',pay.ref],['סכום ששולם',money(lgPaySum(pay))],['ניכוי מס במקור',num(pay.wht)?money(pay.wht):'']])+`<table><tr><th>חשבונית</th><th>סכום</th></tr>${(pay.alloc||[]).map(a=>`<tr><td>${esc(a.no||'')}</td><td>${money(a.amt)}</td></tr>`).join('')}</table>`:'')+`<h3>כרטסת</h3>${lgTable(R,true)}<p><b>יתרה: ${money(bal)}</b></p>`+im.filter(Boolean).map((s,i)=>`<div style="page-break-before:always"><h3>אישור העברה${im.length>1?' '+(i+1):''}</h3><img src="${s}" style="max-width:100%;max-height:900px"></div>`).join(''));
   openDocView((pay?'הודעת תשלום':'כרטסת')+' – '+party,html,(pay?'הודעת-תשלום-':'כרטסת-')+party.replace(/[^\u0590-\u05FFA-Za-z0-9]+/g,'-')+'.html')}
 /* ---- רישום תשלום ---- */
 function lgPayNew(side,party,mk){const ym=locISO().slice(0,7),L=lgOpen(side).filter(d=>lgK(d.party)===lgK(party)).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));if(!L.length){toast('אין חשבוניות פתוחות');return}
@@ -6196,7 +6199,7 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
   .f2 body{font-size:12.3px;line-height:1.28}.f2 .hd img{height:54px}.f2 .hd{padding-bottom:5px;margin-bottom:5px}.f2 .meta div{line-height:1.3}.f2 .ttl{font-size:18px}.f2 .who,.f2 .subj{font-size:13px;margin-top:4px}.f2 td{padding:2.5px 0}.f2 tr.un td{padding-top:4px;padding-bottom:1px}.f2 tr.un td.d b{font-size:13px}.f2 tr.un .uid{font-size:11px}.f2 tr.sub td{padding:0}.f2 .det tr.sub td{padding:1px 0}.f2 .det th{padding:3px 4px;font-size:12px}.f2 .tot{margin-top:5px;padding-top:6px}.f2 .tot table{font-size:12.3px}.f2 .tot td{padding:2px 8px}.f2 .tot tr.last td{font-size:14px}.f2 .terms{margin-top:6px;font-size:11.5px}.f2 .sig{margin-top:24px}.f2 .sig div{font-size:11px}.f2 .ft{margin-top:8px;font-size:10px}
   .f3 body{font-size:11.5px;line-height:1.2}.f3 .hd img{height:46px}.f3 .ttl{font-size:17px}.f3 .who,.f3 .subj,.f3 tr.un td.d b{font-size:12.3px}.f3 td{padding:1.5px 0}.f3 tr.un td{padding-top:3px;padding-bottom:0}.f3 .det tr.sub td{padding:0}.f3 .tot table{font-size:11.5px}.f3 .tot td{padding:1px 8px}.f3 .terms{font-size:11px;margin-top:4px}.f3 .sig{margin-top:20px}.f1 tr.sub td.d,.f1 .det tr.sub td.d{padding-inline-start:22px}.mid{text-align:center;margin:14px 0 30px}.f1 .mid{margin:10px 0 26px}.f2 .mid{margin:8px 0 22px}.f3 .mid{margin:6px 0 16px}</style></head><body>
   <div class="hd"><div class="co"><b>${esc(c.company||'')}</b><br>${[c.address,c.phone&&'טל׳ '+c.phone].filter(Boolean).map(esc).join(' | ')}<br>${[c.email,c.taxId&&'ח.פ '+c.taxId].filter(Boolean).map(esc).join(' | ')}</div>${logo?`<img src="${logo}" alt="">`:''}</div>
-  <div class="who">לכבוד: <b>${esc(j.customer||'')}</b>${j.site?'<br>'+esc(j.site):''}${j.contact?'<br>לידי: '+esc(j.contact):''}</div>
+  <div class="who">לכבוד: <b ${CN}>${esc(j.customer||'')}</b>${j.site?'<br>'+esc(j.site):''}${j.contact?'<br>לידי: '+esc(j.contact):''}</div>
   <div class="mid"><div class="ttl">הצעת מחיר מס׳ ${esc(no)}</div>תאריך: ${dt} &nbsp;|&nbsp; מס׳ טופס עבודה: <b>${esc(j.no)}</b> <span class="sm">(נא לציין מספר זה בהזמנה)</span></div>
   <div class="subj">הנדון: <b>${(()=>{if(sup)return 'אספקת ציוד חדש'+(replOn(j)?' במקום ציוד קיים':'');const t=box.length?eqN:subj.replace(/^[\s;]+|[\s;]+$/g,'');const w=j.kind==='field'?'עבודות בשטח':'שיפוץ';if(unitsOf(j).length>1)return esc(w+' – '+unitsOf(j).map((U,n)=>unitLabel(j,n)+(nmRow(U)?' חדש':'')).join(' + '));if(nmRow(j))return esc(nmName(j)+' במקום המנוע הקיים'+(t&&!box.length?' – '+t:''));return esc(w+(t?' – '+t:(j.site?' – '+j.site:'')))})()}</b></div>${boxH}
   ${replOn(j)?`<div class="rpb"><div>${esc(replTxt(j))}</div>${np?`<div class="cqnp"><img ${np.startsWith('data:')?'':'data-nc '}src="${esc(np)}" alt=""><div>הציוד הקיים</div></div>`:''}</div>`:''}<p style="margin:8px 0 2px">${sup?'הרינו להגיש את הצעתנו לאספקת הציוד הבא:':(j.kind==='field'?'בהמשך לבדיקת הציוד באתר,':'בהמשך לפירוק ובדיקת הציוד במעבדתנו,')+' הרינו להגיש את הצעתנו לביצוע העבודות הבאות:'}</p>
@@ -6225,7 +6228,7 @@ function quoteDoc(j,logo){
   .uh{font-size:15px;margin:14px 0 4px;color:#771514;border-bottom:1px solid #771514;padding-bottom:2px}.sig{display:flex;gap:30px;margin-top:40px}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;font-size:12px}</style></head><body>
   <div class="hd"><div class="co"><b>${esc(c.tagline||'')}</b><br>${[c.address,c.phone&&'טלפון: '+c.phone].filter(Boolean).map(esc).join(' | ')}<br>${[c.email&&'אימייל: '+c.email,c.taxId&&'ח.פ: '+c.taxId].filter(Boolean).map(esc).join(' | ')}</div>${logo?`<img src="${logo}" alt="">`:`<b style="font-size:20px">${esc(c.company||'')}</b>`}</div>
   <h1>הזמנת עבודה מס׳<span class="no">${esc(j.no)}</span></h1><div style="font-size:12px;color:#777;margin:-4px 0 6px">מסמך פנימי. ההצעה והחשבונית הרשמיות מופקות במשרדית.</div>
-  <div class="f"><span><b>תאריך קבלה:</b> ${fmtD(j.received||today())}</span><span><b>פרטי הלקוח:</b> ${esc(custLine(j))}</span><span><b>איש קשר:</b> ${esc(j.contact||'')}</span><span><b>נייד:</b> ${esc(j.phone||'')}</span><span><b>הזמנה:</b> ${j.hasOrder?esc(j.custRef||'יש'):'ללא הזמנה'}</span></div>
+  <div class="f"><span><b>תאריך קבלה:</b> ${fmtD(j.received||today())}</span><span><b>פרטי הלקוח:</b> ${custLineH(j)}</span><span><b>איש קשר:</b> ${esc(j.contact||'')}</span><span><b>נייד:</b> ${esc(j.phone||'')}</span><span><b>הזמנה:</b> ${j.hasOrder?esc(j.custRef||'יש'):'ללא הזמנה'}</span></div>
   <div class="f"><span><b>סוג עבודה:</b> ${esc(KIND[j.kind]||'')}</span><span><b>דחיפות:</b> ${esc((URG[j.urgency]||{}).label||'')}</span><span><b>בודק:</b> ${esc(j.inspBy||j.assignee||'')}</span><span><b>תאריך בדיקה:</b> ${(()=>{const l=(j.stageLog||[]).filter(x=>x.stage==='quote_prep').pop();return l?fmtD(l.t):''})()}</span></div>
   ${unitsOf(j).map((U,ui)=>{const w=U.wo||{};const multi=unitsOf(j).length>1;
     const woItem=([k,label])=>`<div class="it ${w.c&&w.c[k]?'on':''}"><span>${ck(w.c&&w.c[k])} ${esc(label)}</span><span class="ln">${bd((w.d&&w.d[k])||'')}${w.c&&w.c[k]&&WO_PARTKEYS[k]&&num(w.q&&w.q[k])>1?' ('+num(w.q[k])+' יח׳)':''}</span></div>`;
@@ -6928,7 +6931,7 @@ function bcInvTake(c,key,on){(c.items||[]).filter(x=>x.invId&&((x.fid||'_gen')==
   else if(!on&&x.invTaken){adjustStock(x.invId,num(x.invTaken),'החזרה מקריאה ק-'+c.no);bcHist(c,'הוחזר למלאי: '+x.desc+' × '+x.invTaken);delete x.invTaken}})}
 function bcGDone(c,g){return !!(c.doneG||{})[bcGKey(g)]}
 function bcDnDoc(c){const B='style="color:#1d4ed8;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact"';const G=bcGroups(c).filter(bcGOk);const D=G.filter(g=>bcGDone(c,g));const L=D.length?D:G;
-  return docShell('תעודת משלוח / דוח ביצוע – קריאה ק-'+c.no,`<table><tr><td class="k">לקוח / בניין</td><td ${B}>${esc(bcLine(c))}</td><td class="k">תאריך ביצוע</td><td>${fmtD(c.doneDate||today())}</td></tr>
+  return docShell('תעודת משלוח / דוח ביצוע – קריאה ק-'+c.no,`<table><tr><td class="k">לקוח / בניין</td><td ${B}><span ${CN}>${esc(bcLine(c))}</span></td><td class="k">תאריך ביצוע</td><td>${fmtD(c.doneDate||today())}</td></tr>
     <tr><td class="k">איש קשר</td><td ${B}>${esc([c.contact,c.phone].filter(Boolean).join(' | '))}</td><td class="k">טכנאי</td><td>${esc(c.tech||'')}</td></tr>
     <tr><td class="k">סוג הקריאה</td><td colspan="3">${esc(c.type||'')}</td></tr></table>
     <h3>עבודות שבוצעו</h3>${L.length?`<table><thead><tr><th>תקלה / מה בוצע</th><th style="width:60px">כמות</th></tr></thead><tbody>${L.map(g=>`<tr><td colspan="2" style="background:#eee;font-weight:bold;-webkit-print-color-adjust:exact;print-color-adjust:exact">${esc(g.title)}${g.label?': <span style="font-weight:normal">'+esc(g.label)+'</span>':''}</td></tr>${g.items.filter(({x})=>String(x.desc||'').trim()).map(({x})=>`<tr><td>${esc(x.desc)}</td><td>${esc(x.qty||1)}</td></tr>`).join('')}`).join('')}</tbody></table>`:''}
@@ -6937,7 +6940,7 @@ function bcDnDoc(c){const B='style="color:#1d4ed8;font-weight:800;-webkit-print-
     ${c.dnSig?`<div style="margin-top:18px"><b>התקבל ואושר ע״י:</b> ${esc(c.dnSigBy||'')} | ${fmtDT(c.dnSigAt)}<br><img src="${c.dnSig}" alt="חתימת הלקוח" style="height:80px;border-bottom:1px solid #333"></div>`:'<div class="sig"><div>חתימת הטכנאי</div><div>שם וחתימת הלקוח</div></div>'}`)}
 function bcWoDoc(c){const B='style="color:#1d4ed8;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact"';const R=(c.items||[]).filter(x=>String(x.desc||'').trim()&&(String(x.supplier||'').trim()||x.pid)).map(x=>({desc:x.pk||x.desc,qty:x.qty,supplier:x.supplier,cost:x.cost,pid:x.pid}));
   const ph=(c.faults||[]).flatMap(x=>x.photos||[]).slice(0,6);const est=bcEstimate(c);const lab=num(c.estLabor);const anyCost=bcMoney()&&R.some(r=>String(r.cost||'').trim());const ptot=R.reduce((a,r)=>a+num(r.qty||1)*num(r.cost),0);const mon=bcMoney();
-  return docShell('טופס תיקון – קריאת שירות ק-'+c.no,`<table><tr><td class="k">לקוח / בניין</td><td ${B}>${esc(bcLine(c))}</td><td class="k">תאריך</td><td>${fmtD(c.date)}</td></tr>
+  return docShell('טופס תיקון – קריאת שירות ק-'+c.no,`<table><tr><td class="k">לקוח / בניין</td><td ${B}><span ${CN}>${esc(bcLine(c))}</span></td><td class="k">תאריך</td><td>${fmtD(c.date)}</td></tr>
     <tr><td class="k">איש קשר</td><td ${B}>${esc([c.contact,c.phone].filter(Boolean).join(' | '))}</td><td class="k">טכנאי</td><td>${esc(c.tech||'')}</td></tr>
     <tr><td class="k">סוג הקריאה</td><td colspan="3">${esc(c.type||'')}</td></tr>
     ${c.desc?`<tr><td class="k">מה הלקוח מסר</td><td colspan="3">${esc(c.desc)}</td></tr>`:''}</table>
@@ -7257,7 +7260,7 @@ function bcRecips(c){const o=[];if(c.phone||c.contact)o.push({kind:'customer',na
 function fmtQ(v){v=Math.round(num(v)*100)/100;return v<0?'-'+fmtQ(-v):v?'₪'+v.toLocaleString('he-IL',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2}):''}
 function bcDoc(c){const B='style="color:#1d4ed8;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact"';
   const ph=(c.faults||[]).flatMap(x=>x.photos||[]).slice(0,6);
-  return docShell('הצעת מחיר'+(c.quoteNo?' '+c.quoteNo:'')+' – קריאת שירות ק-'+c.no,`<table><tr><td class="k">לקוח / בניין</td><td ${B}>${esc(bcLine(c))}</td><td class="k">תאריך</td><td>${fmtD(today())}</td></tr>
+  return docShell('הצעת מחיר'+(c.quoteNo?' '+c.quoteNo:'')+' – קריאת שירות ק-'+c.no,`<table><tr><td class="k">לקוח / בניין</td><td ${B}><span ${CN}>${esc(bcLine(c))}</span></td><td class="k">תאריך</td><td>${fmtD(today())}</td></tr>
     <tr><td class="k">סוג הקריאה</td><td colspan="3">${esc(c.type||'')}</td></tr>
     ${c.contact||c.phone?`<tr><td class="k">איש קשר</td><td ${B} colspan="3">${esc([c.contact,c.phone].filter(Boolean).join(' | '))}</td></tr>`:''}</table>
     <h3>הצעת מחיר</h3><table><thead><tr><th>תקלה / מה עושים</th><th style="width:50px">כמות</th><th style="width:95px">מחיר ליח׳ לפני מע״מ</th><th style="width:95px">סה״כ לפני מע״מ</th><th style="width:100px">סה״כ כולל מע״מ</th></tr></thead><tbody>
@@ -7416,7 +7419,7 @@ function bkCollect(){const k=S.bk;if(!k)return;const h=$('#modalHost');
   h.querySelectorAll('[data-bkv]').forEach(x=>{const v=k.visits[num(x.dataset.bkv)];if(v)v.date=x.value});
   h.querySelectorAll('[data-bkvd]').forEach(x=>{const v=k.visits[num(x.dataset.bkvd)];if(v)v.done=x.checked})}
 function bkDoc(k){const B='style="color:#1d4ed8;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact"';
-  return docShell(BK_KIND[k.kind],`<table><tr><td class="k">לקוח / בניין</td><td ${B}>${esc(k.building||'')}</td><td class="k">תקופה</td><td>מ-${fmtD(k.start)} עד ${fmtD(bkEnd(k))}</td></tr>
+  return docShell(BK_KIND[k.kind],`<table><tr><td class="k">לקוח / בניין</td><td ${B}><span ${CN}>${esc(k.building||'')}</span></td><td class="k">תקופה</td><td>מ-${fmtD(k.start)} עד ${fmtD(bkEnd(k))}</td></tr>
     <tr><td class="k">איש קשר</td><td ${B}>${esc([k.contact,k.phone].filter(Boolean).join(' | '))}</td><td class="k">ביקורים</td><td>${esc((BK_FREQ.find(x=>x[0]===num(k.freq))||[0,''])[1])}</td></tr>
     ${num(k.price)?`<tr><td class="k">מחיר</td><td colspan="3"><b>${fmtM(k.price)}</b> + מע״מ${k.payNote?' | '+esc(k.payNote):''}</td></tr>`:''}</table>
     <h3>מה מבוצע</h3><ol>${(k.scope||[]).filter(x=>String(x).trim()).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
@@ -7773,6 +7776,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798456679"></script>
+<script type="module" src="fb.js?v=1798457209"></script>
 </body>
 </html>

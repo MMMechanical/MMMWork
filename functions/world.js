@@ -9,10 +9,11 @@ function fakeDb() {
   return { D, doc: ref, collection: n => q(n), runTransaction: async f => { const w = []; const r = await f({ get: r => r.get(), set: (r, d) => w.push(() => r.set(d)), update: (r, d) => w.push(() => r.update(d)) }); for (const x of w) await x(); return r; } };
 }
 function world() {
-  const w = { saved: [], inbox: [], sent: [], t: new Date('2026-12-25T08:00:00Z'), pend: 1, mail: [], queries: [], scopes: [], sendStatus: [], canSend: false, grant: true, down: false, calls: [], rt: 0 };
+  const w = { ai: [], aiAns: () => ({ category: 'cust', summary: 'x', due: '', orders: [] }), saved: [], inbox: [], sent: [], t: new Date('2026-12-25T08:00:00Z'), pend: 1, mail: [], queries: [], scopes: [], sendStatus: [], canSend: false, grant: true, down: false, calls: [], rt: 0 };
   const J = (d, s = 200) => ({ ok: s < 400, status: s, headers: new Map(), json: async () => d });
   w.fetch = async (u, o = {}) => {
     w.calls.push([o.method || 'GET', u]);
+    if (u.startsWith('https://api.anthropic.com/')) { const b = JSON.parse(o.body); w.ai.push({ key: o.headers['x-api-key'], ...b }); const a = w.aiAns(b); return a.status ? { ok: a.status < 400, status: a.status, text: async () => a.text || '', json: async () => ({}) } : { ok: true, status: 200, json: async () => ({ content: [{ type: 'thinking', thinking: '{' }, { type: 'text', text: typeof a === 'string' ? a : JSON.stringify(a) }], usage: { input_tokens: 1000, output_tokens: 100 } }) }; }
     if (u.endsWith('/devicecode')) return J({ user_code: 'ABCD', device_code: 'dc', verification_uri: 'https://microsoft.com/devicelogin', expires_in: 900, interval: 5 });
     if (u.endsWith('/sendMail')) { const s = w.sendStatus.shift(); if (s === 'drop') throw new Error('timeout'); if (s) return J({}, s); const m = JSON.parse(o.body).message; w.mail.push({ to: m.toRecipients.map(x => x.emailAddress.address), subject: m.subject, html: m.body.content, files: m.attachments || [], rcpt: !!(m.isDeliveryReceiptRequested && m.isReadReceiptRequested) }); return J({}, 202); }
     if (u.endsWith('/token')) { w.scopes.push(new URLSearchParams(o.body).get('scope') || ''); if (o.body.includes('device_code')) return w.pend-- > 0 ? J({ error: 'authorization_pending' }, 400) : J({ access_token: 'a', refresh_token: 'r0', scope: w.canSend ? 'Mail.Read Mail.Send' : 'Mail.Read' }); return w.grant ? J({ access_token: 'a', refresh_token: 'r' + ++w.rt }) : J({ error: 'invalid_grant' }, 400); }

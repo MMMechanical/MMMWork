@@ -10,7 +10,8 @@ const B = require('./billing');
 const I = require('./imports');
 const Q = require('./quotes');
 const LOGO = require('node:fs').readFileSync(require('node:path').join(__dirname, 'logo.png')).toString('base64');
-const { find, pdfText } = require('./scan');
+const { find, pdfText, strip } = require('./scan');
+const AI = require('./aimail');
 const LOCK_MS = 6 * 60 * 1000;
 
 const hash = s => createHash('sha256').update(String(s)).digest('hex').slice(0, 32);
@@ -147,6 +148,34 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
       try { await scan(tok, d.ref, o); } catch (e) { console.error('scan failed', e.message); }
     }
   }
+  // ---- Claude reads the new mails (only when a manager saved a key, and did not turn it off) ----
+  // The answer is kept on the task as a suggestion. A mail in the private folder, in junk or deleted is never sent.
+  async function aiNew(tok, ctx, until) {
+    const set = (await db.doc('settings/ai').get()).data() || {}, key = String(set.key || '').trim(); if (!key || set.mail === false) return;
+    const day = dayIL(now()), uref = db.doc('mailState/ai'), old = (await uref.get()).data() || {}, mon = day.slice(0, 7);
+    const u = { day, n: old.day === day ? old.n || 0 : 0, month: mon, mn: old.month === mon ? old.mn || 0 : 0, usd: old.month === mon ? old.usd || 0 : 0, err: '', at: now().toISOString() };
+    const T = (await db.collection('officeTasks').where('status', '==', 'sug').get()).docs.concat((await db.collection('officeTasks').where('status', '==', 'open').get()).docs.filter(d => !d.data().jobId)).filter(d => { const o = d.data(); return o.mid && o.scan && !o.aiAt && (o.aiTry || 0) < 3; }).sort((a, b) => String(b.data().createdAt || '').localeCompare(String(a.data().createdAt || '')));
+    if (!T.length && !old.err) return;
+    const app = (await db.doc('settings/app').get()).data() || {}; let stop = false, did = 0;
+    const one = async d => {
+      const o = d.data();
+      try {
+        let m; try { m = await graph(tok, `${GRAPH}/me/messages/${encodeURIComponent(o.mid)}?$select=subject,from,body,hasAttachments,parentFolderId`); } catch (e) { if (e.message !== 'graph 404' && e.message !== 'graph 400') throw e; await d.ref.update({ aiAt: now().toISOString() }); return; }
+        if (ctx.priv.has(m.parentFolderId) || m.parentFolderId === ctx.junk || m.parentFolderId === ctx.deleted) { await d.ref.update({ aiAt: now().toISOString() }); return; }
+        const files = m.hasAttachments ? await filesOf(tok, o.mid) : []; for (const f of files) f.text = isPdf(f) ? await readPdf(f.buf) : '';
+        const from = m.from && m.from.emailAddress ? `${m.from.emailAddress.name || ''} <${m.from.emailAddress.address || ''}>` : '';
+        const x = await AI.readMail({ fetch, key, company: String(app.company || 'מ.מ.מ הנדסה מכנית'), day, subject: m.subject, from, body: strip(m.body && m.body.content), files });
+        u.n++; u.mn++; u.usd = Math.round((u.usd + x.usd) * 1e6) / 1e6; did++;
+        await d.ref.update({ aiAt: now().toISOString(), ...(x.ai ? { ai: x.ai } : {}) });
+      } catch (e) {
+        console.error('ai failed', e.message); u.err = e instanceof AI.AiError ? e.message : 'הקריאה נכשלה';
+        if (e.stop) { stop = true; return; } // the account or the service, not this mail
+        await d.ref.update({ aiTry: (o.aiTry || 0) + 1 }).catch(() => {});
+      }
+    };
+    let i = 0; await Promise.all([0, 1, 2].map(async () => { while (i < T.length && !stop && u.n < 250 && Date.now() < until) await one(T[i++]); }));
+    if (did || u.err !== (old.err || '')) await uref.set(u);
+  }
   // Copies the files of the task's mail into the app, when a person links the task to a job.
   async function files({ taskId }) {
     if (!/^[\w-]{3,60}$/.test(taskId || '')) throw new UserError('המשימה לא נמצאה.');
@@ -160,6 +189,7 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
     return db.runTransaction(async t => { const s = await t.get(r); if (s.exists && s.data().until > now().getTime()) return false; t.set(r, { until: now().getTime() + LOCK_MS }); return true; });
   }
   async function run() {
+    const t0 = Date.now();
     const as = await auth().get(); if (!as.exists) return { connected: false };
     if (!await lock()) return { busy: true };
     const a = as.data();
@@ -203,6 +233,7 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
       if (!fail) await auth().update({ cursor: began.toISOString(), cursor0: a.cursor0 || a.cursor });
       for (const d of (await db.collection('mailList').where('day', '<', dayIL(began - 60 * 864e5)).get()).docs) await d.ref.delete();
       await state().set({ connected: true, account: a.account, lastOk: fail ? '' : began.toISOString(), err: fail ? fail + ' מיילים לא נקלטו. ננסה שוב בבדיקה הבאה.' : '' });
+      try { await aiNew(tok, ctx, t0 + 150e3); } catch (e) { console.error('ai step failed', e.message); }
       return { total: inc.length, fail };
     } catch (e) {
       const old = (await state().get()).data() || {};

@@ -754,7 +754,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 09:15</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 09:25</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -4486,6 +4486,8 @@ function otGuess(o){const t=String(o.title||''),a=String(o.addr||'').toLowerCase
   if(has(/תעוד(?:ה|ת|ות) משלוח|משלוח|מוביל|הובלה|fedex|\bups\b|\bdhl\b|shipment|tracking|bill of lading|לקבל את/i)||/(fedex|ups|dhl)\./.test(a))return 'ship';
   if(has(/חשבונית|חשבוניות|קבלה(?![א-ת])|invoice|receipt/i))return 'supinv';
   if(has(/הצעת מחיר|הצעה|quot(?:e|ation)|\brfq\b|offer/i))return otFromCust(o)?'rfq':'supq'; // a customer does not send us quotes, he asks for them
+  // the order number is also in the subject or in the name of the file, so this is the order itself, even when it is forwarded and the subject does not say "order"
+  if(o.po&&String(o.po).length>5&&(t.includes(o.po)||(o.files||[]).some(f=>String(f).replace(/[- ]/g,'').toUpperCase().includes(String(o.po).toUpperCase())))&&!((S.settings||{}).suppliers||[]).some(x=>mailsOf(String(x.email||'').toLowerCase()).includes(a)))return 'order';
   if(has(/^(?:re|fw|fwd|השב)\s*:|לענות|לעדכן|לאשר|סיכום/i))return 'cust';
   return o.po?'order':'other'} // an order number inside the mail or its files
 function otCat(o){return OT_CAT.some(c=>c[0]===o.cat)?o.cat:otGuess(o)}
@@ -7688,6 +7690,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798442153"></script>
+<script type="module" src="fb.js?v=1798442708"></script>
 </body>
 </html>

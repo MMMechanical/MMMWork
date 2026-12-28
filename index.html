@@ -756,7 +756,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 10:58</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 11:44</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -7029,10 +7029,28 @@ function bcHist(c,t){c.history=c.history||[];c.history.unshift({t:new Date().toI
 function bcTechs(){return (S.settings.team||[]).filter(t=>t.role==='worker'&&(t.maint!=null?t.maint:/שרון/.test(t.name||''))).map(t=>t.name)}
 function bcOpen(){return S.bcalls.filter(c=>!['closed','rejected'].includes(c.stage))}
 function bcMine(){const r=S.me.role;return bcOpen().filter(c=>r==='manager'||(r==='office'?['quote','sent','invoice'].includes(c.stage):(['diag','approved'].includes(c.stage)&&(!c.tech||!S.me.name||c.tech===S.me.name))))}
+/* what the office types into the bookkeeping software: only what the customer approved and was carried out. The rest is listed apart, so nobody bills it by mistake */
+function bcBill(c){const V=bcItemsV(c).map(o=>o.x),ok=V.filter(x=>x.appr!==false),G=c.doneG||{},dn=x=>!!G[bcGroups(c).some(g=>g.fid&&g.fid===x.fid)?x.fid:'_gen'],some=ok.some(dn),L=some?ok.filter(dn):ok,R=v=>Math.round(v*100)/100,k=bcTotals(c).k;
+  const net0=R(L.reduce((a,x)=>a+num(x.qty||1)*num(x.price),0)),inc0=R(L.reduce((a,x)=>a+bcInc(c,x,num(x.qty||1)*num(x.price)),0)),net=R(net0*k),inc=R(inc0*k);
+  return {L,wait:some?ok.filter(x=>!dn(x)):[],no:V.filter(x=>x.appr===false),some,net0,net,inc,vat:R(inc-net),disc:R(net0-net),l:bcTotals(c).l,z:L.some(x=>bcVat0(c,x)),np:L.filter(x=>!num(x.price)).length}}
+function bcBillTbl(c,B,doc){const td=doc?'':' class="num"',p=v=>v?fmtQ(v):'';
+  return `<table${doc?'':' class="lines" style="min-width:0"'}><thead><tr><th>תיאור</th><th style="width:${doc?55:48}px">כמות</th><th style="width:${doc?100:80}px">מחיר ליח׳</th><th style="width:${doc?100:88}px">סה״כ</th></tr></thead><tbody>${B.L.map(x=>`<tr style="cursor:default"><td>${esc(x.desc)}${bcVat0(c,x)?' <b>(ללא מע״מ)</b>':''}</td><td${td}>${esc(x.qty||1)}</td><td${td}>${p(num(x.price))}</td><td${td}>${p(num(x.qty||1)*num(x.price))}</td></tr>`).join('')}
+    ${[...(B.disc?[['סה״כ לפני הנחה',B.net0],[B.l,-B.disc]]:[]),['סה״כ לפני מע״מ',B.net],['מע״מ '+vatR()+'%'+(B.z?' (על הפריטים החייבים)':''),B.vat],['סה״כ לחשבונית',B.inc]].map(([t,v],i,A)=>`<tr style="cursor:default"><td colspan="3">${i===A.length-1?'<b>'+t+'</b>':t}</td><td${td}><b>${fmtQ(v)||'₪0'}</b></td></tr>`).join('')}</tbody></table>`}
+const bcBillWarn=(c,B)=>[!B.L.length?'אין שורות מאושרות לחיוב.':'',B.L.length&&!B.net?'אין מחיר בשורות המאושרות.':'',B.L.length&&!B.some?'לא סומן בקריאה מה בוצע, ולכן מופיע כאן כל מה שהלקוח אישר. כדאי לוודא עם הטכנאי.':'',c.apprDate||c.apprBy||c.apprVia?'':'לא נרשם בקריאה איך הלקוח אישר.'].filter(Boolean);
+function bcBillDoc(c){const B=bcBill(c),n=lgK(c.customer||c.building),cu=(S.custs||[]).find(x=>lgK(x.name)===n)||{},via=(BC_AV.find(x=>x[0]===c.apprVia)||['',''])[1],W=bcBillWarn(c,B),li=X=>X.map(x=>`<li>• ${esc(x.desc)}${num(x.price)?' – '+fmtQ(num(x.qty||1)*num(x.price)):''}</li>`).join('');
+  return docShell('טופס לחשבונית – קריאה ק-'+c.no,`<p><b>לשימוש המשרד.</b> להקלדה בתוכנת הנהלת החשבונות. זו לא חשבונית.</p>`+kv([['לקוח',c.customer||c.building],['ח.פ',cu.taxId],['בניין',c.customer&&c.building!==c.customer?c.building:''],['כתובת',c.address||cu.address],['איש קשר',[c.contact,c.phone].filter(Boolean).join(' | ')],['מייל',cu.email],['תנאי תשלום',/^\+?\s*\d+$/.test(String(cu.terms||'').trim())?'שוטף + '+String(cu.terms).replace(/\D/g,''):cu.terms],['תאריך ביצוע',c.doneDate&&fmtD(c.doneDate)],['טכנאי',c.tech],['אישור הלקוח',[c.apprDate&&fmtD(c.apprDate),c.apprBy,via].filter(Boolean).join(' | ')],['מספר הזמנה',c.apprRef],['מספר הצעת מחיר',c.quoteNo]])+
+    W.map(t=>`<p style="border:1px solid #b71c1c;padding:5px 8px"><b>${t}</b></p>`).join('')+`<h3>לחיוב</h3>`+bcBillTbl(c,B,true)+
+    (B.no.length||B.wait.length?`<div style="border:1px solid #999;padding:6px 10px;margin-top:16px"><b>לא לחייב</b>${B.no.length?`<div style="margin-top:4px">הלקוח לא אישר:</div><ul style="list-style:none;margin:0;padding:0">${li(B.no)}</ul>`:''}${B.wait.length?`<div style="margin-top:4px">אושר, ועוד לא סומן כבוצע:</div><ul style="list-style:none;margin:0;padding:0">${li(B.wait)}</ul>`:''}</div>`:'')+
+    `<div class="sig"><div>מספר חשבונית</div><div>תאריך</div><div>הוקלד ע״י</div></div>`)}
+function bcBillHtml(c){const B=bcBill(c);return `${bcBillWarn(c,B).map(t=>`<p class="lgtw">${t}</p>`).join('')}${B.L.length?`<p class="note"><b>מה לחייב:</b> רק מה שהלקוח אישר${B.some?' ובוצע':''}. המחירים לפני מע״מ.</p><div class="tablewrap flush">${bcBillTbl(c,B)}</div>`:''}${B.no.length?`<p class="note"><b>לא לחייב, הלקוח לא אישר:</b> ${B.no.map(x=>esc(x.desc)).join(' | ')}</p>`:''}${B.wait.length?`<p class="note"><b>לא לחייב, עוד לא סומן כבוצע:</b> ${B.wait.map(x=>esc(x.desc)).join(' | ')}</p>`:''}
+  <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ${c.stage==='invoice'?'primary':''}" data-bcbill="${esc(c.id)}">טופס לחשבונית – הדפסה / PDF</button><button class="btn" data-bcbillc="${esc(c.id)}">העתק שורות (לאקסל)</button></p>`}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bcbill],[data-bcbillc]');if(!t)return;e.preventDefault();e.stopPropagation();const id=t.dataset.bcbill||t.dataset.bcbillc;if(S.bc&&S.bc.id===id)bcFlush();const c=S.bc&&S.bc.id===id?S.bc:S.bcalls.find(x=>x.id===id);if(!c)return;
+  if(t.dataset.bcbill){openDocView('טופס לחשבונית – קריאה ק-'+c.no,bcBillDoc(c),'טופס-לחשבונית-קריאה-'+c.no+'.html');return}
+  const B=bcBill(c),L=B.L.map(x=>[x.desc,num(x.qty)||1,num(x.price)||'']);if(B.disc)L.push([B.l,1,-B.disc]);copyText([['תיאור','כמות','מחיר ליח׳'],...L].map(a=>a.map(v=>String(v).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n'))},true);
 function bcRow(c){const st=BST[c.stage]||{};
   return `<div class="formrow"><div><b>ק-${esc(c.no)}</b> ${esc(bcLine(c))} <span class="pill none">${esc(c.type||'')}</span>
     <div class="note">${fmtD(c.date)} | ${esc(st.l||'')}${c.tech?' | '+esc(c.tech):''}${c.desc?' | '+esc(String(c.desc).slice(0,70)):''}${(c.faults||[]).length?' | '+(c.faults||[]).length+' תקלות':''}</div></div>
-    <div><button class="btn small primary" data-bcopen="${esc(c.id)}">פתח</button></div></div>`}
+    <div class="sendbtns">${c.stage==='invoice'&&showMoney()?`<b class="num">${fmtQ(bcBill(c).inc)}</b><button class="btn small" data-bcbill="${esc(c.id)}">טופס לחשבונית</button>`:''}<button class="btn small primary" data-bcopen="${esc(c.id)}">פתח</button></div></div>`}
 function renderMaint(main){
   const q=String(S.mQ||'').trim().toLowerCase();
   const m=c=>!q||String(c.no)===q.replace(/^ק-?/,'')||[c.customer,c.building,c.address,c.type,c.desc,c.contact].join(' ').toLowerCase().includes(q);
@@ -7186,7 +7204,7 @@ function bcRender(){const c=S.bc;(c.faults||[]).forEach(bfNorm);if(!c.isNew)bcMi
       <p class="note" style="margin:8px 0 4px"><b>תמונות אחרי ביצוע</b></p><div class="bcphs">${(c.afterPhotos||[]).map((p,pi)=>`<span class="bcph"><a href="${fileUrl(p.id)}" data-fname="${esc(p.name||'תמונה.jpg')}" data-ftype="${esc(p.type||'image/jpeg')}"><img src="${location.origin}${fileUrl(p.id)}" alt="תמונה אחרי ביצוע"></a><button class="bcphx" data-bcpharm="${pi}" aria-label="הסר תמונה">✕</button></span>`).join('')}<label class="btn small primary">📷 צלם את העבודה<input type="file" accept="image/*" capture="environment" data-bcup="after" hidden></label><label class="btn small">🖼 מהגלריה<input type="file" accept="image/*" multiple data-bcup="after" hidden></label></div>
       <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-bcdn>תעודת משלוח להדפסה / PDF</button><button class="btn" data-bcdnsig>${c.dnSig?'חתום מחדש':'החתם לקוח על התעודה'}</button>${c.dnSig?`<span class="pill ok">נחתם ע״י ${esc(c.dnSigBy||'')} | ${fmtDT(c.dnSigAt)}</span>`:''}</p>
       ${c.stage==='approved'?'<div class="foot"><button class="btn primary" data-bcgo="invoice">העבודה בוצעה – העבר לחשבונית</button></div>':''}`)}
-  if(!isNew&&['invoice','closed'].includes(c.stage)&&c.items&&c.items.length||(!isNew&&c.stage==='invoice'))h+=sec('6. חשבונית',showMoney()?`<div class="grid">${f('מס׳ חשבונית','invoiceNo')}${f('תאריך חשבונית','invoiceDate',{type:'date'})}</div>${c.stage==='invoice'?'<div class="foot"><button class="btn primary" data-bcgo="closed">יצאה חשבונית – סגור קריאה</button></div>':''}`:`<p class="note">${c.stage==='invoice'?'אצל המשרד להוצאת חשבונית.':'יצאה חשבונית'+(c.invoiceNo?' '+esc(c.invoiceNo):'')}</p>`);
+  if(!isNew&&['invoice','closed'].includes(c.stage)&&c.items&&c.items.length||(!isNew&&c.stage==='invoice'))h+=sec('6. חשבונית',showMoney()?`${bcBillHtml(c)}<div class="grid">${f('מס׳ חשבונית','invoiceNo')}${f('תאריך חשבונית','invoiceDate',{type:'date'})}</div>${c.stage==='invoice'?'<div class="foot"><button class="btn primary" data-bcgo="closed">יצאה חשבונית – סגור קריאה</button></div>':''}`:`<p class="note">${c.stage==='invoice'?'אצל המשרד להוצאת חשבונית.':'יצאה חשבונית'+(c.invoiceNo?' '+esc(c.invoiceNo):'')}</p>`);
   h+=`<div class="foot" style="flex-wrap:wrap">${!isNew?'<button class="btn" data-bcwo>טופס תיקון</button>':''}${!isNew&&S.me.role!=='worker'?'<button class="btn ghost" data-bcdel>מחק</button>':''}<span style="flex:1"></span>
     ${isNew?'<button class="btn" data-close>ביטול</button><button class="btn primary" data-bccreate>פתח קריאה</button>':'<button class="btn" data-bcclose>סגור חלון</button>'}</div></div></div>`;
   const mh=$('#modalHost');const same=S._bcLast===c.id;const sc=same?[...mh.querySelectorAll('.modal,.box')].map(e=>e.scrollTop):[];const wy=window.scrollY;
@@ -7726,6 +7744,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798448328"></script>
+<script type="module" src="fb.js?v=1798451080"></script>
 </body>
 </html>

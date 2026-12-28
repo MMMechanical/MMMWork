@@ -754,7 +754,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 09:02</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 09:15</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1364,7 +1364,7 @@ async function connect(){
     const ni=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(same(byId(ni),byId(S.inv||[])))return;S.inv=ni;renderMain();
   },fail);
   db.collection('leads').onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));if(same(byId(na),byId(S.leads||[])))return;S.leads=na;renderHeader();if(!$('#modalHost .box'))renderMain()},()=>{});
-  db.collection('officeTasks').onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id})).map(o=>{if(!o.po){const m=String(o.title||'').match(/(?:^|[^א-ת])הזמנ(?:ת רכש|ת עבודה|ה)(?:\s*(?:מספר|מס'?|מס\.|:|-|#))*\s*(\d{4,12})(?!\d)/);if(m)o.po=m[1]}return o}).filter(o=>!((o.status||'open')==='sug'&&/^mail-/.test(o.id)&&isRcpt(o.title)));if(same(byId(na),byId(S.ots||[])))return;S.ots=na;renderHeader();olSweep();if(!$('#modalHost .box'))renderMain()},()=>{});
+  db.collection('officeTasks').onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id})).map(o=>{if(!o.po){const m=String(o.title||'').match(/(?:^|[^א-ת])הזמנ(?:ת רכש|ת עבודה|ה)(?:\s*(?:מספר|מס'?|מס\.|:|-|#))*\s*(\d{4,12})(?!\d)/);if(m)o.po=m[1]}return o}).filter(o=>!((o.status||'open')==='sug'&&/^mail-/.test(o.id)&&(isRcpt(o.title)||otEcho(o))));if(same(byId(na),byId(S.ots||[])))return;S.ots=na;renderHeader();olSweep();if(!$('#modalHost .box'))renderMain()},()=>{});
   if(lgCan())[['supInvoices','sinv'],['custDocs','cdoc'],['payments','pays'],['custDebt','cdebt']].forEach(([c,k],i)=>db.collection(c).onSnapshot(snap=>{const na=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));S._lgN=(S._lgN||0)|(1<<i);S._lgReady=(S._lgN&7)===7;if(same(byId(na),byId(S[k]||[]))&&!S._lgReady)return;S[k]=na;lgPopup();renderHeader();if(!$('#modalHost .box')&&['led','mine','otask'].includes(S.view)&&!(document.activeElement&&document.activeElement.closest('#main')&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)))renderMain()},()=>{}));
   db.collection('mailRuns').onSnapshot(snap=>{S.mruns=snap.docs.map(x=>Object.assign({},clone(x.data()),{id:x.id}));omRender()},()=>{});
   db.collection('mailState').onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==='status');S.mstate=d?clone(d.data()):null;const bl=snap.docs.find(x=>x.id==='bill');S.mbill=bl?clone(bl.data()):null;omRender();if(S.view==='led'&&S.lgTab==='auto'&&!$('#modalHost .box')&&!(document.activeElement&&document.activeElement.id==='lga_b'))renderMain()},()=>{});
@@ -4472,19 +4472,20 @@ const OT_SCAN=/^(?:(?:re|fwd?|השב|הועבר)\s*:\s*)*(?:attached image|scan(
 function otScan(o){if(!OT_SCAN.test(String(o.title||'').replace(/[\u200e\u200f\u202a-\u202e]/g,'').trim())||o.po||(o.inn||[]).length||(o.scan&&!(o.files||[]).length))return false;const a=String(o.addr||'').toLowerCase();return !!a&&!((S.settings||{}).suppliers||[]).some(x=>mailsOf(String(x.email||'').toLowerCase()).includes(a))}
 // meetings, site tours and agreements. A purchase order, or a receipt for one, stays where it was even when it mentions an agreement
 const otMeet=t=>/(^|[^א-ת])[הולבמש]{0,3}(הסכם|הסכמי|הסכמים|חוזה|חוזי|חוזים|פגישה|פגישת|פגישות|פגישתנו|ישיבה|ישיבת|זימון|זום|סיור|סיורים|התקשרות)(?![א-ת])|(^|[^a-z])(agreement|contract|nda|meeting|invitation|teams meeting|zoom)(?![a-z])/i.test(t)&&!/הזמנת ה?רכש|purchase order|(^|[^a-z])PO[ -]?\d|חשבונית|invoice/i.test(t);
+function otFromCust(o){const a=String(o.addr||'').toLowerCase(),d=a.split('@')[1]||'';if(!d||((S.settings||{}).suppliers||[]).some(x=>mailsOf(String(x.email||'').toLowerCase()).some(e=>e===a||!PUBM.test(d)&&e.endsWith('@'+d))))return false;return olCusts(o).length>0}
 function otGuess(o){const t=String(o.title||''),a=String(o.addr||'').toLowerCase(),has=x=>x.test(t);
   if(otScan(o))return 'order';
   if(has(/\(\s*פרסומת\s*\)|^\s*פרסומת/))return 'other';
   if(/(gov\.il|btl\.gov|taxes)/.test(a)||has(/רשות המי?סים|מס הכנסה|ביטוח לאומי|מע["״]מ|ניכוי מס|ניהול ספרים|רואה חשבון|עירי(?:י)?ת|תצהיר/))return 'auth';
   if(has(/לתשלום|לשלם|תשלום|חוב(?:ות)?(?![א-ת])|שובר|כרטסת|יתרה|פיגור|payment due|overdue|past due/i)||has(/החשבון שלך/))return 'pay';
   if(otMeet(t))return 'meet';
-  const ours=has(/מאת מ\.?מ\.?מ/)||(has(/הצע|חשבוני/)&&has(/(?:^|[^\dA-Za-z])1\d{4}(?!\d)/)); // מספרי ההצעות והחשבוניות שלנו
-  if(has(/(?:^|[^א-ת])ה?הזמנ(?:ה|ת)(?![א-ת])|הזמנות ה?(?:רכש|עבודה)|בהזמנה \d{5}|purchase order|(?:^|[^A-Za-z])PO[ -]?\d/i)&&!has(/מאת מ\.?מ\.?מ/))return 'order';
+  const ours=has(/(?:מאת|\|) מ\.?מ\.?מ/)||(has(/הצע|חשבוני/)&&has(/(?:^|[^\dA-Za-z])1\d{4}(?!\d)/)); // מספרי ההצעות והחשבוניות שלנו
+  if(has(/(?:^|[^א-ת])ה?הזמנ(?:ה|ת)(?![א-ת])|הזמנות ה?(?:רכש|עבודה)|בהזמנה \d{5}|purchase order|(?:^|[^A-Za-z])PO[ -]?\d/i)&&!has(/(?:מאת|\|) מ\.?מ\.?מ/))return 'order';
   if(ours)return 'cust';
   if(has(/(?:בקש(?:ה|ת)|מבקש(?:ים|ת)?|נא|לקבל(?:ת)?|קבלת|לתת|להכין) ?(?:ל|את )?ה?הצעת? מחיר|הצעת מחיר ל(?!איש)|\brfq\b.*(?:from|request)/i)&&!has(/לאישור/))return 'rfq';
   if(has(/תעוד(?:ה|ת|ות) משלוח|משלוח|מוביל|הובלה|fedex|\bups\b|\bdhl\b|shipment|tracking|bill of lading|לקבל את/i)||/(fedex|ups|dhl)\./.test(a))return 'ship';
   if(has(/חשבונית|חשבוניות|קבלה(?![א-ת])|invoice|receipt/i))return 'supinv';
-  if(has(/הצעת מחיר|הצעה|quot(?:e|ation)|\brfq\b|offer/i))return 'supq';
+  if(has(/הצעת מחיר|הצעה|quot(?:e|ation)|\brfq\b|offer/i))return otFromCust(o)?'rfq':'supq'; // a customer does not send us quotes, he asks for them
   if(has(/^(?:re|fw|fwd|השב)\s*:|לענות|לעדכן|לאשר|סיכום/i))return 'cust';
   return o.po?'order':'other'} // an order number inside the mail or its files
 function otCat(o){return OT_CAT.some(c=>c[0]===o.cat)?o.cat:otGuess(o)}
@@ -5966,6 +5967,8 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('change',async e=>{const t=e.target;if(!t.matches||!t.matches('[data-cqup]')||!S.draft)return;e.stopPropagation();const id=S.draft.id,had=new Set((S.draft.docs||[]).map(f=>f.id)),F=[...t.files];if(!F.length)return;flushSave();await attachFiles(F,'equip',id);if(!S.draft||S.draft.id!==id||!$('#cqpk'))return;const nw=(S.draft.docs||[]).filter(f=>!had.has(f.id)&&isImgF(f)).map(f=>f.id);cqSet([...new Set([...cqSel(S.draft),...nw])])},true);
 /* ---------- the quote by mail, from the app: the server sends it (functions/quotes.js) and writes what came back to quoteMail ---------- */
 // delivery and read receipts of our quotes: not a bounce and not a task for the office
+// a quote that the app sent and that came back to our own mailbox (we were one of the addressees). It is not a supplier's quote and nobody has to handle it
+const otEcho=o=>/מ\.?מ\.?מ/.test(o.from||'')&&/^הצעת מחיר\s[^|]{1,20}\|/.test(String(o.title||'').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim());
 const isRcpt=t=>/^(delivered|read|נמסר[הו]?|נקרא[הו]?)\s*:.*הצעת מחיר/i.test(String(t||'').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim());
 const qReal=q=>q.bounceAt&&(S.mlist||[]).some(m=>m.at===q.bounceAt&&isRcpt(m.title))?Object.assign({},q,{bounceAt:'',dlvAt:q.dlvAt||q.bounceAt}):q;
 function qmOf(j){return j?(S.qmail||[]).filter(q=>q.job===j.id).map(qReal).sort((a,b)=>String(b.sentAt).localeCompare(String(a.sentAt))):[]}
@@ -7685,6 +7688,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798441370"></script>
+<script type="module" src="fb.js?v=1798442153"></script>
 </body>
 </html>

@@ -73,3 +73,8 @@ test('live tasks are scanned once, imported ones too; files are copied only on r
   const n = w.calls.length; await w.m.run(); assert.ok(!w.calls.slice(n).some(c => c[1].includes('attachments')));
   const r = await w.m.files({ taskId: t.id }); assert.deepEqual(r.files.map(f => [f.id, f.name]), [['f1', 'po.pdf']]); await assert.rejects(w.m.files({ taskId: '../x' }));
 });
+test('a copy of our own quote and a receipt do not become tasks, a mail we sent ourselves and an answer do', async () => {
+  const w = world(); await w.connect(); const own = w.get('meta/mailAuth').account; assert.ok(own);
+  w.inbox = [M({ from: adr(own), subject: 'הצעת מחיר 1415 | חברה | לקוח' }), M({ subject: '\u200fנמסרה: הצעת מחיר 1415 | חברה' }), M({ from: adr(own), subject: 'הזמנה סרוקה' }), M({ subject: 'RE: הצעת מחיר 1415 | חברה | לקוח' })];
+  await w.m.run(); assert.deepEqual(w.tasks().map(t => t.title).sort(), ['RE: הצעת מחיר 1415 | חברה | לקוח', 'הזמנה סרוקה'].sort());
+});

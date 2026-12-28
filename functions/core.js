@@ -86,7 +86,7 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
     const was = (await seen(key).get()).data()?.kind, have = (await listed(key).get()).data();
     // what the office sees in "all mail"; a mail in the private folder is shown without sender and subject
     const show = (kind, why) => listed(key).set({ id: key, day, at: m.receivedDateTime, kind, why, title: priv ? 'מייל פרטי' : String(m.subject || '').trim().slice(0, 300) || '(מייל ללא נושא)', from: priv ? '' : (name && name.toLowerCase() !== addr ? name + ' ' : '').slice(0, 120) + (addr ? `(${addr})` : ''), addr: priv ? '' : addr, mailUrl: priv ? '' : String(m.webLink || '').slice(0, 900), conv: priv ? '' : m.conversationId || '', mid: m.id, private: priv });
-    const why = f === ctx.junk ? 'דואר זבל' : f === ctx.deleted ? 'נמחק' : priv ? 'פרטי' : ctx.irr.has(f) ? 'תיקיית לא רלוונטי' : addr === 'noreply@misradit.com' ? 'העתק ממשרדית' : ctx.rcpt.has(m.id) ? 'אישור מסירה או קריאה של הצעת מחיר' : ctx.skip.has(addr) ? 'שולח שמדלגים עליו' : '';
+    const why = f === ctx.junk ? 'דואר זבל' : f === ctx.deleted ? 'נמחק' : priv ? 'פרטי' : ctx.irr.has(f) ? 'תיקיית לא רלוונטי' : addr === 'noreply@misradit.com' ? 'העתק ממשרדית' : ctx.rcpt.has(m.id) ? 'אישור מסירה או קריאה של הצעת מחיר' : ctx.skip.has(addr) ? 'שולח שמדלגים עליו' : addr && addr === ctx.own && /^הצעת מחיר\s[^|]{1,20}\|/.test(String(m.subject || '').trim()) ? 'העתק של הצעה ששלחנו' : /^(delivered|read|נמסר[הו]?|נקרא[הו]?)\s*:/i.test(String(m.subject || '').replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim()) ? 'אישור מסירה או קריאה' : '';
     if (was && priv && !have?.private) { // moved to the private folder after it was recorded: take its details out of the app
       const r = db.doc('officeTasks/mail-' + key), t = (await r.get()).data();
       if (t && t.status === 'sug') { await r.update({ title: 'מייל פרטי', from: '', addr: '', mailUrl: '', mid: '', conv: '', qn: [], inn: [], po: '', files: [], status: 'drop', updatedAt: now().toISOString() }); }
@@ -178,7 +178,7 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
       const inc = (await list(tok, '/me/messages', 'receivedDateTime', since)).filter(m => !m.isDraft && m.parentFolderId !== sentId && m.parentFolderId !== draftId);
       const out = await list(tok, '/me/mailFolders/sentitems/messages', 'sentDateTime', since);
       let rcpt = new Set(); try { rcpt = await quoteTrack(tok, inc.filter(m => !priv.has(m.parentFolderId)), out, a.account); } catch (e) { console.error('quote tracking failed', e.message); }
-      let fail = 0; const ctx = { junk, deleted, priv, irr, skip, rcpt };
+      let fail = 0; const ctx = { junk, deleted, priv, irr, skip, rcpt, own: String(a.account || '').toLowerCase() };
       // a mail that was taken out of junk on a later day is handled like a new one
       const inJunk = new Set((await list(tok, '/me/mailFolders/junkemail/messages', 'receivedDateTime', new Date(began - 31 * 864e5).toISOString())).map(m => hash(m.internetMessageId || m.id))), here = new Set(inc.map(m => hash(m.internetMessageId || m.id)));
       for (const d of (await db.collection('mailList').where('kind', '==', 'unsure').get()).docs) {

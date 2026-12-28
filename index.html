@@ -144,6 +144,7 @@ details.wofold{margin:14px 0 4px;border:1px solid var(--line,#ddd);border-radius
 @media (max-width:760px){.wogrid{grid-template-columns:1fr}}
 .mo{display:none}@media (max-width:760px){.hm{display:none}.mo{display:block}.pad .toolbar input[type=search]{flex:1 1 100%;min-width:0;max-width:none;width:100%;order:-1}table.invt{min-width:0!important;width:100%}}
 @media (max-width:760px){details.moreacts[open] .amenu{position:fixed;left:12px;right:12px;top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));min-width:0;max-height:62vh;overflow:auto;z-index:60}details.moreacts[open]::before{content:'';position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:59}}
+.gbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 28px 8px}@media (max-width:760px){.gbar{padding:0 16px 8px}}.grow>td{background:var(--paper2);padding:4px 10px}.ghead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;position:sticky;inset-inline-start:10px;max-width:calc(100vw - 60px)}.gtog{border:0;background:none;color:inherit;font:inherit;font-size:16px;cursor:pointer;min-height:44px;text-align:start;display:inline-flex;gap:10px;align-items:center}
 .otsec{margin:14px 0 6px;font-size:18px}.otsec .num{margin-inline-start:8px;font-size:14px;color:var(--muted)}
 .aldisc{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}.aldisc input{width:64px!important;flex:0 0 64px;text-align:center}.aldi{display:inline-flex;gap:6px;align-items:center}.aldisc select{width:auto!important;flex:0 0 auto;min-height:36px;padding:4px 8px;border:1px solid var(--line,#ddd);border-radius:8px;background:#fff}
 .lgclip{display:inline-block;padding:6px 8px;text-decoration:none}
@@ -755,7 +756,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 09:33</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 09:43</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1477,6 +1478,9 @@ function primaryViews(){return vfAdd(S.me.role==='worker'?(canMaint()?['mine','l
 function resetFilters(){S.custSel=null;S.fStage=null;S.fAs='';S.fKind='';S.fUrg='';S.fLate=false;['#fAs','#fKind','#fUrg'].forEach(x=>{const e=$(x);if(e)e.value=''})}
 function noOrdJobs(){return S.jobs.filter(j=>!j.perOnly&&!['closed','rejected'].includes(j.stage)&&!String(j.invoiceNo||'').trim()&&!closeChecks(j).order)}
 function noOrdEq(j){const sp=(j.supplied||[]).filter(r=>String(r.desc||'').trim()).map(r=>esc(r.desc)+(num(r.qty)>1?' × '+esc(r.qty):''));const e=String(eqLine(j)||'').trim();return [e?esc(e):'',...sp].filter(Boolean).join('<br>')||(j.tag?esc(j.tag):'')}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-grpc],[data-grpt],[data-grpall]');if(!t)return;e.stopPropagation();const d=t.dataset;
+  if(d.grpc!=null){S.grpC=d.grpc==='1'}else if(d.grpt!=null){S.grpO=Object.assign({},S.grpO,{[d.grpt]:t.getAttribute('aria-expanded')!=='true'})}else{S.grpO={};(S._grpK||[]).forEach(k=>S.grpO[k]=d.grpall==='1')}
+  renderMain();if(d.grpt!=null){const b=[...document.querySelectorAll('[data-grpt]')].find(x=>x.dataset.grpt===d.grpt);if(b)b.focus({preventScroll:true})}},true);
 function noOrdCust(j){const c=custOf(j);return String((c&&c.name)||j.customer||'').trim()||'ללא לקוח'}
 /* ---------- report: open jobs of one customer ---------- */
 const orOpen=j=>!j.perOnly&&!['closed','rejected'].includes(j.stage);
@@ -2373,11 +2377,16 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
     list.sort((a,b)=>{const x=val(a),y=val(b);return (typeof x==='string'?x.localeCompare(y,'he'):(x<y?-1:x>y?1:0))*dir})}
   const sh=(k,l)=>`<th class="sortable" data-sort="${k}" title="מיון">${l}${S.sortBy&&S.sortBy.k===k?(S.sortBy.dir>0?' ▲':' ▼'):''}</th>`;
   const fl=S.fStage?(S.fStage.shop?'עבודות בבית מלאכה':S.fStage.label?S.fStage.label:S.fStage.supplyall?'אספקת ציוד חדש':ST[S.fStage.stage].label):'';
-  main.innerHTML=`${fl?`<div class="alerts"><button class="alert info" data-view="mine">↩ חזרה ל״המשימות שלי״</button><button class="alert info" data-clearstage>הצג את כל העבודות ✕</button></div>`:''}<div class="tablewrap"><table><thead><tr>${sh('no','מס׳')}${sh('cust','לקוח')}${m?'<th>טופס</th>':''}<th>ציוד</th><th>סוג</th>${sh('urg','דחיפות')}<th>אחראי</th><th>שלב</th>${m?'<th>הצעה</th>':''}${sh('dlv','סופק')}${sh('received','התקבל')}${sh('inv','חשבונית')}</tr></thead><tbody>
-  ${list.map(j=>`<tr data-open="${esc(j.id)}"><td class="num"><b>${esc(j.no)}</b></td><td>${esc(custLine(j))}</td>${m?`<td><button class="btn small" data-inspdoc="${esc(j.id)}">${j.kind==='supply'?'טופס אספקה':'טופס בדיקה'}</button></td>`:''}<td>${esc(eqLine(j))}</td><td>${esc(KIND[j.kind]||'')}</td>
+  // by customer: a row for each customer with how many jobs and how much, and its jobs under it
+  const grp=S.grpC!=null?S.grpC:list.length>1&&list.every(j=>j.stage==='quote_sent'),GR=[];if(grp){const M=new Map();list.forEach(j=>{const n=noOrdCust(j),k=lgK(n);if(!M.has(k))M.set(k,{n,k,L:[]});M.get(k).L.push(j)});GR.push(...[...M.values()].sort((a,b)=>a.n.localeCompare(b.n,'he')));}
+  const auto=!!S.q||GR.length<2||list.length<=12,isO=g=>{const v=(S.grpO||{})[g.k];return v!=null?v:auto},gHead=g=>{const sum=g.L.reduce((a,j)=>a+sumQuote(j),0),no=g.L.filter(j=>!sumQuote(j)).length,o=isO(g);
+    return `<tr class="grow"><td colspan="14"><div class="ghead"><button class="gtog" data-grpt="${esc(g.k)}" aria-expanded="${o}"><span aria-hidden="true">${o?'▼':'◀'}</span> <b>${esc(g.n)}</b> <span class="num pill none">${g.L.length===1?'עבודה אחת':g.L.length+' עבודות'}</span></button>${m?`<span class="gsum">${sum?`<b class="num">${money(sum)}</b> <span class="note">לפני מע״מ</span>`:''}${no?` <span class="note">${no===1?'עבודה אחת':no+' עבודות'} בלי מחיר</span>`:''}</span>${g.L.some(orOpen)&&g.n!=='ללא לקוח'?`<button class="btn small" data-openrep="${esc(g.n)}">דוח ללקוח</button>`:''}`:''}</div></td></tr>`};
+  const gBar=list.length>1?`<div class="gbar"><button class="btn small ${grp?'primary':''}" data-grpc="${grp?0:1}" aria-pressed="${grp}">לפי לקוחות</button>${grp&&GR.length>1?`<button class="btn small" data-grpall="1">פתח הכול</button><button class="btn small" data-grpall="0">סגור הכול</button><span class="note">${GR.length} לקוחות, ${list.length} עבודות${m&&list.some(sumQuote)?', סה״כ '+money(list.reduce((a,j)=>a+sumQuote(j),0))+' לפני מע״מ':''}</span>`:''}</div>`:'';S._grpK=GR.map(g=>g.k);
+  main.innerHTML=`${fl?`<div class="alerts"><button class="alert info" data-view="mine">↩ חזרה ל״המשימות שלי״</button><button class="alert info" data-clearstage>הצג את כל העבודות ✕</button></div>`:''}${gBar}<div class="tablewrap"><table><thead><tr>${sh('no','מס׳')}${sh('cust','לקוח')}${m?'<th>טופס</th>':''}<th>ציוד</th><th>סוג</th>${sh('urg','דחיפות')}<th>אחראי</th><th>שלב</th>${m?'<th>הצעה</th>':''}${sh('dlv','סופק')}${sh('received','התקבל')}${sh('inv','חשבונית')}</tr></thead><tbody>
+  ${(R=>grp?GR.map(g=>gHead(g)+(isO(g)?g.L.map(R).join(''):'')).join(''):list.map(R).join(''))(j=>`<tr data-open="${esc(j.id)}"><td class="num"><b>${esc(j.no)}</b></td><td>${esc(grp&&j.site?j.site:custLine(j))}</td>${m?`<td><button class="btn small" data-inspdoc="${esc(j.id)}">${j.kind==='supply'?'טופס אספקה':'טופס בדיקה'}</button></td>`:''}<td>${esc(eqLine(j))}</td><td>${esc(KIND[j.kind]||'')}</td>
     <td>${j.urgency&&j.urgency!=='normal'?`<span class="pill ${effUrg(j)==='normal'?'none':j.urgency}">${URG[j.urgency].label}${effUrg(j)==='normal'?' (סופק)':''}</span>`:'רגיל'}</td>
     <td>${esc(techsTxt(j))}</td><td>${esc(j.perOnly?'מעקב תקופתי בלבד':ST[j.stage].label)}</td>${m?`<td class="num">${sumQuote(j)?money(sumQuote(j)):''}${String((j.quote||{}).extNo||'').trim()?`<div class="note" style="font-size:12px">הצעה ${esc(ISO(j.quote.extNo))}</div>`:qnOk(j,'q')?`<div><button class="btn small qn" data-qn="q:${esc(j.id)}">+ מס׳ הצעה</button></div>`:''}</td>`:''}<td>${dnList(j).length?`<span class="pill ok">✓ סופק</span><div class="note" style="font-size:12px">${dnList(j).map(d=>esc(d.no)).join(', ')}${dnList(j)[0].date?' | '+fmtD(dnList(j)[dnList(j).length-1].date):''}</div>`:qnOk(j,'dn')?`<button class="btn small qn" data-qn="dn:${esc(j.id)}">+ תעודת משלוח</button>`:'<span class="note">–</span>'}</td><td class="num">${fmtD(j.received)}</td>
-    <td>${String(j.invoiceNo||'').trim()?`<span class="pill inv">✓ סגור – יצאה חשבונית</span><div class="note" style="font-size:12px">${esc(ISO(j.invoiceNo))}${j.invoiceDate?' | '+fmtD(j.invoiceDate):''}</div>`:qnOk(j,'inv')?`<button class="btn small qn" data-qn="inv:${esc(j.id)}">+ חשבונית</button>`:'<span class="note">–</span>'}</td></tr>`).join('')
+    <td>${String(j.invoiceNo||'').trim()?`<span class="pill inv">✓ סגור – יצאה חשבונית</span><div class="note" style="font-size:12px">${esc(ISO(j.invoiceNo))}${j.invoiceDate?' | '+fmtD(j.invoiceDate):''}</div>`:qnOk(j,'inv')?`<button class="btn small qn" data-qn="inv:${esc(j.id)}">+ חשבונית</button>`:'<span class="note">–</span>'}</td></tr>`)
     ||'<tr><td colspan="14" class="note">לא נמצאו עבודות.</td></tr>'}
   </tbody></table></div>`;
 }
@@ -7695,6 +7704,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798443208"></script>
+<script type="module" src="fb.js?v=1798443784"></script>
 </body>
 </html>

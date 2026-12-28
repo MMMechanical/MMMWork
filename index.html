@@ -145,6 +145,7 @@ details.wofold{margin:14px 0 4px;border:1px solid var(--line,#ddd);border-radius
 .mo{display:none}@media (max-width:760px){.hm{display:none}.mo{display:block}.pad .toolbar input[type=search]{flex:1 1 100%;min-width:0;max-width:none;width:100%;order:-1}table.invt{min-width:0!important;width:100%}}
 @media (max-width:760px){details.moreacts[open] .amenu{position:fixed;left:12px;right:12px;top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));min-width:0;max-height:62vh;overflow:auto;z-index:60}details.moreacts[open]::before{content:'';position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:59}}
 @media (max-width:760px){.drawer.wk .dtop .galb{display:none}}
+.supoff{margin:10px 0}.supoff .btn{margin-top:6px}.supx{padding:3px 0}.supx s{color:var(--muted)}.toggle.supck{display:flex;width:100%;box-sizing:border-box;margin:0 0 8px;border-radius:12px}.supw{display:block;color:var(--red)}
 .oab{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}.oar{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}.oar>input{margin-top:3px;width:20px;height:20px;flex:0 0 20px}.oat{min-width:0;flex:1}.oat select{max-width:100%;margin-top:4px;min-height:38px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:15px}.oaw{color:var(--red);font-size:14px;margin-top:3px}.oas{font-weight:600}
 .gbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 28px 8px}@media (max-width:760px){.gbar{padding:0 16px 8px}}.grow>td{background:var(--paper2);padding:4px 10px}.ghead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;position:sticky;inset-inline-start:10px;max-width:calc(100vw - 60px)}.gtog{border:0;background:none;color:inherit;font:inherit;font-size:16px;cursor:pointer;min-height:44px;text-align:start;display:inline-flex;gap:10px;align-items:center}
 .otsec{margin:14px 0 6px;font-size:18px}.otsec .num{margin-inline-start:8px;font-size:14px;color:var(--muted)}
@@ -758,7 +759,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 13:26</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 28.12 16:14</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2880,6 +2881,34 @@ function syncSupplyPurch(j,noSave){if(!j||!(j.kind==='supply'||(j.supplied||[]).
     if(ch){savePurchase(p);n++}});
   if(idAdded&&!noSave){if(S.draft&&S.draft.id===j.id){schedSave()}else saveJob(clone(j))}
   return n}
+/* new equipment: the customer did not order everything. A cancelled row leaves j.supplied and waits in j.supOff, so the quote, purchasing, delivery note and cost all go on without it, and it can come back with its price.
+   Quote lines are tied to a row by its place (s:0, s:1…), so whoever moves rows must move the quote lines too */
+const supHas=r=>!!String((r||{}).desc||'').trim();
+function supMove(j,next){const old=j.supplied||[],KP=kitPairs(j);Object.entries(KP).forEach(([m,p])=>{const M=old[num(m)],P=old[num(p)];if(!M.kit||M.kit!==P.kit){const k=uid();M.kit=k;M.kitRole='motor';P.kit=k;P.kitRole='pump'}});
+  const Q=j.quote=j.quote||{};Q.items=(Q.items||[]).filter(i=>{const m=/^s:(\d+)$/.exec(String(i.pid||''));if(!m)return true;const n=next.indexOf(old[num(m[1])]);if(n<0)return false;i.pid='s:'+n;return true});j.supplied=next}
+function supMate(L,r){return r.kit?L.find(x=>x!==r&&x.kit===r.kit):null}
+function supCancel(j,r){const S0=j.supplied||[],ix=S0.indexOf(r);if(ix<0)return;const it=i=>(j.quote.items||[]).find(x=>x.pid==='s:'+i),own=it(ix);const KP=kitPairs(j),mi=ix in KP?num(KP[ix]):Object.keys(KP).map(Number).find(m=>num(KP[m])===ix);
+  const pair=mi!=null?it(ix in KP?mi:ix):null,mate=mi!=null?S0[mi]:null,kp=pair?{price:pair.price,manual:!!pair.manual}:null;if(!r.id)r.id=uid();
+  if(r.invTaken&&r.invId&&adjustStock(r.invId,num(r.invTaken),'בוטל בעבודה '+j.no)!==false)delete r.invTaken;
+  supMove(j,S0.filter(x=>x!==r));j.supOff=(j.supOff||[]).concat({id:r.id,row:r,ix,q:mate?null:own?{price:own.price,manual:!!own.manual}:null,kp,t:new Date().toISOString(),by:who()});
+  if(mate){const n=j.supplied.indexOf(mate),pid='s:'+n,u=String(mate.cost??'').trim()?num(mate.cost)*entRate(mate,expCur(mate)):null,L=j.quote.items;let x=L.find(i=>i.pid===pid);if(!x){x={pid,sec:defSec(j),desc:mate.desc,qty:num(mate.qty)||1};L.push(x)}x.manual=false;x.price=u!=null?String(Math.round(u*(1+costCalc(j).mk))):''}
+  S.purchases.filter(p=>p.jobId===j.id&&p.woKey==='s:'+r.id&&['requested','quoted'].includes(p.status)).forEach(p0=>{const p=clone(p0);p.supWas=p.status;p.status='cancelled';p.notes=[p.notes,'בוטל: הלקוח לא הזמין'].filter(Boolean).join(' | ');savePurchase(p)});return mate}
+function supBack(j,id){const o=(j.supOff||[]).find(x=>x.id===id);if(!o)return;j.supOff=j.supOff.filter(x=>x!==o);const r=o.row,L=(j.supplied||[]).slice();L.splice(Math.min(o.ix,L.length),0,r);supMove(j,L);const mate=supMate(L,r),v=mate?o.kp:o.q;
+  if(v){const pr=mate&&r.kitRole==='motor'?mate:r,pid='s:'+L.indexOf(pr);let x=j.quote.items.find(i=>i.pid===pid);if(!x){x={pid,sec:defSec(j),desc:pr.desc,qty:num(pr.qty)||1};j.quote.items.push(x)}x.price=v.price;x.manual=v.manual}
+  S.purchases.filter(p=>p.jobId===j.id&&p.woKey==='s:'+r.id&&p.status==='cancelled'&&p.supWas).forEach(p0=>{const p=clone(p0);p.status=p.supWas;delete p.supWas;p.notes=String(p.notes||'').replace(/\s*\|?\s*בוטל: הלקוח לא הזמין/,'');savePurchase(p)})}
+const supOrd=(j,r)=>S.purchases.find(p=>p.jobId===j.id&&r.id&&p.woKey==='s:'+r.id&&['ordered','received'].includes(p.status));
+function supOffBox(j){if(j.kind!=='supply'||S.me.role==='worker')return '';const O=j.supOff||[],n=(j.supplied||[]).filter(supHas).length,can=j.stage!=='closed';if(!O.length&&(!n||!can))return '';
+  return `<div class="supoff">${O.length?`<b>בוטלו, הלקוח לא הזמין (${O.length})</b>${O.map(o=>`<div class="supx"><s>${bd(o.row.desc)}${num(o.row.qty)>1?' × '+esc(o.row.qty):''}</s> <span class="note">${fmtD(o.t)}${o.by?', '+esc(o.by):''}</span></div>`).join('')}`:''}${can?`<button class="btn small" type="button" data-supoff>${O.length?'שנה מה הוזמן':'הלקוח לא הזמין הכול'}</button>`:''}</div>`}
+function openSupOff(){const j=S.draft;const A=(j.supplied||[]).filter(supHas);A.forEach(r=>{if(!r.id)r.id=uid()});const row=(id,r,on)=>{const p=on&&supOrd(j,r);return `<label class="toggle supck"><input type="checkbox" data-supck="${esc(id)}" ${on?'checked':''}><span>${bd(r.desc)}${num(r.qty)>1?' × '+esc(r.qty):''}${p?`<small class="supw">${p.status==='received'?'כבר הגיע מהספק':'כבר הוזמן מהספק'}${pSupplier(p)?' ('+esc(pSupplier(p))+')':''}. אם מבטלים, צריך לבטל גם מולו.</small>`:''}</span></label>`};
+  const h=document.createElement('div');h.className='modal';h.style.zIndex=35;h.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-labelledby="sot"><h2 id="sot">מה הלקוח הזמין?</h2><p class="note">מורידים את הסימון ממה שלא הוזמן. מה שבוטל יורד מההצעה, מהרכש ומתעודת המשלוח, ואפשר להחזיר אותו.</p>${A.map(r=>row(r.id,r,true)).join('')}${(j.supOff||[]).map(o=>row(o.id,o.row,false)).join('')}<div class="foot"><button class="btn primary" type="button" data-supoffok>שמור</button><button class="btn" type="button" data-supoffx>חזור</button></div></div>`;
+  h.addEventListener('click',e=>{if(e.target===h||e.target.closest('[data-supoffx]')){h.remove();return}if(!e.target.closest('[data-supoffok]'))return;const D=S.draft;if(!D||D.id!==j.id){h.remove();return}const on=new Set([...h.querySelectorAll('[data-supck]:checked')].map(x=>x.dataset.supck));
+    if(!on.size){toast('לא נשאר אף פריט. אם הלקוח לא הזמין כלום, סגור את העבודה כ"לא אושר"');return}
+    const off=(D.supplied||[]).filter(r=>supHas(r)&&!on.has(r.id)),back=(D.supOff||[]).filter(o=>on.has(o.id));h.remove();if(!off.length&&!back.length)return;
+    clearTimeout(S._supT);const was=qTot(D).net,ordd=off.filter(r=>supOrd(D,r));let kit=0;back.forEach(o=>supBack(D,o.id));off.forEach(r=>{const m=supCancel(D,r);if(m&&!off.includes(m))kit++});syncPriceItems(D);{const L=D.quote.items,at=[],X=[];L.forEach((i,n)=>{if(/^s:\d+$/.test(String(i.pid||''))){at.push(n);X.push(i)}});X.sort((x,y)=>num(x.pid.slice(2))-num(y.pid.slice(2)));at.forEach((n,k)=>{L[n]=X[k]})}const now=qTot(D).net,nm=L=>L.map(r=>r.desc+(num(r.qty)>1?' × '+r.qty:'')).join(', ');
+    if(off.length)addHist(D,'הלקוח לא הזמין, בוטל: '+nm(off));if(back.length)addHist(D,'הוחזר להזמנה: '+nm(back.map(o=>o.row)));if(was!==now)addHist(D,'סכום ההצעה לפני מע״מ השתנה: '+money(was)+' ← '+money(now));
+    clearTimeout(saveTimer);saveTimer=null;saveJob(clone(D));renderDrawer(true);toast(ordd.length?'נשמר. '+(ordd.length===1?'פריט אחד כבר הוזמן':ordd.length+' פריטים כבר הוזמנו')+' מהספק, צריך לבטל מולו':kit?'נשמר. חלק מקיט בוטל, בדוק את המחיר של מה שנשאר':'נשמר')});
+  document.body.appendChild(h)}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-supoff]')&&S.draft)openSupOff()});
 function kitMk(j){const v=j.quote&&j.quote.kitMarkup;return num(v!==''&&v!=null?v:(S.settings.kitMarkup!=null&&S.settings.kitMarkup!==''?S.settings.kitMarkup:75))}
 function kitPairs(j){const S0=j.supplied||[];const out={};const used=new Set();
   S0.forEach((r,i)=>{if(r.kitRole==='motor'&&r.kit){const pi=S0.findIndex(x=>x.kit===r.kit&&x.kitRole==='pump');if(pi>=0){out[i]=pi;used.add(pi)}}});
@@ -3103,7 +3132,7 @@ ${customersDL()}
     ${S.sample&&m?'<p><button class="btn small" data-import="supplied">קרא חשבונית / הצעת ספק מקובץ</button></p>':''}
     <datalist id="supdl5">${(S.settings.suppliers||[]).map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>
     ${catalogDL()}${lines('supplied',[{k:'desc',label:'פריט / ציוד',list:isTouch()?'':'dl_cat'},{k:'supplier',label:'ספק',list:'supdl5',w:'130px'},{k:'qty',label:'כמות',type:'number',w:'70px'},{k:'cost',label:'עלות ליח׳',type:'number',w:'110px'},{k:'cur',label:'מטבע',w:'96px',options:CUR_OPTS,def:expCur},{k:'ref',label:'מס׳ מסמך',w:'100px'}],'הוסף פריט')}
-    <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-supmot>+ מנוע חשמלי</button><button class="btn small" data-suppump>+ משאבה EN733</button><button class="btn small" data-supinv>+ מהמלאי</button></p><div class="total"><span>סה״כ עלות</span><b class="num" id="supTotal">${money(sumSupplied(j))}</b></div>${m?(()=>{const mk=j.quote.markup!==''&&j.quote.markup!=null?j.quote.markup:S.settings.markup;const sp=(j.quote.items||[]).filter(i=>String(i.pid||'').startsWith('s:')).reduce((a,i)=>a+(num(i.qty)||1)*num(i.price),0);
+    <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-supmot>+ מנוע חשמלי</button><button class="btn small" data-suppump>+ משאבה EN733</button><button class="btn small" data-supinv>+ מהמלאי</button></p>${supOffBox(j)}<div class="total"><span>סה״כ עלות</span><b class="num" id="supTotal">${money(sumSupplied(j))}</b></div>${m?(()=>{const mk=j.quote.markup!==''&&j.quote.markup!=null?j.quote.markup:S.settings.markup;const sp=(j.quote.items||[]).filter(i=>String(i.pid||'').startsWith('s:')).reduce((a,i)=>a+(num(i.qty)||1)*num(i.price),0);
       return `<div class="supmk"><label for="f_mk">אחוז רווח${Object.keys(kitPairs(j)).length?' (שאר הציוד)':''}</label><span class="fpin"><input id="f_mk" data-f="quote.markup" inputmode="decimal" value="${esc(mk||'')}" style="width:70px"><span class="note">%</span></span>${Object.keys(kitPairs(j)).length?`<label for="f_kmk">רווח לקיט משאבה+מנוע</label><span class="fpin"><input id="f_kmk" data-f="quote.kitMarkup" inputmode="decimal" value="${esc(String(kitMk(j)))}" style="width:70px"><span class="note">%</span></span>`:''}<span class="supmk-t">מחיר ללקוח לציוד: <b class="num">${money(sp)}</b> <span class="note">(לפני מע״מ)</span></span></div>`})():''}<div id="phPanel">${m?priceHistPanel(j):''}</div>
     ${S.me.role==='office'&&m?''
       :`<p><button class="btn primary" data-act="sendToOffice">שלח למשרד להצעת מחיר</button> <span class="note">המשרד יקבל את הרשימה, ישלים עלויות, יבנה הצעה וישלח ללקוח.</span></p>${j.sentToOffice?`<p class="note">נשלח למשרד ${fmtDT(j.sentToOffice)}</p>`:''}`}`;
@@ -3123,7 +3152,7 @@ ${customersDL()}
   if(S.tab==='quote'){
     const c=costCalc(j);
     return `${j.kind!=='supply'?'<p class="pdfrow" style="display:flex;justify-content:flex-end;margin:0 0 8px"><button class="btn small" data-act="inspDoc">טופס בדיקה להדפסה / PDF</button></p>':''}${estFields(j)}${partsPanel(j)}<h3>תמחור: עלות ומחיר ללקוח</h3>
-    ${priceTable(j,c)}${lmJobBox(j)}${similarBox(j)}
+    ${priceTable(j,c)}${supOffBox(j)}${lmJobBox(j)}${similarBox(j)}
     <div class="grid" style="margin-top:12px">
       ${fld('שעות עבודה משוערות','quote.estHours',{dec:true})}
       ${fld('רווח על חלקים (%)','quote.markup',{dec:true})}
@@ -6692,7 +6721,7 @@ if(d.perremind){S.tab='repair';openDrawer(d.perremind);openMsg('periodic');retur
     const ins=document.querySelectorAll(`[data-arr="${d.add}"][data-i="${arr.length-1}"]`);const f=[...ins].find(i=>!i.value)||ins[0];f&&f.focus();return}
   if(d.rm){const arr=getP(S.draft,d.rm)||[];const row=arr[num(d.i)];
     if(row&&row.fromStock&&row.invId){if(!await ask('להחזיר את '+row.desc+' × '+row.qty+' למלאי?'))return;adjustStock(row.invId,num(row.qty),'הוחזר מעבודה '+S.draft.no);addHist(S.draft,'הוחזר למלאי: '+row.desc+' × '+row.qty)}
-    arr.splice(num(d.i),1);schedSave();renderDrawer(true);return}
+    if(d.rm==='supplied'){supMove(S.draft,arr.filter(x=>x!==row));syncPriceItems(S.draft)}else arr.splice(num(d.i),1);schedSave();renderDrawer(true);return}
   if(d.rmteam!=null){S.settings.team.splice(num(d.rmteam),1);saveSettings();openSettings();return}
   if(d.rmsup!=null){const x=S.settings.suppliers[num(d.rmsup)];if(!x||!(await ask('להסיר את הספק '+x.name+'?','הסר')))return;S.settings.suppliers.splice(num(d.rmsup),1);saveSettings();return}
   if(t.hasAttribute('data-padd')){S.pd.quotes=S.pd.quotes||[];S.pd.quotes.push({supplier:'',price:'',lead:'',ref:''});renderPurchase();const r=document.querySelectorAll('[data-pq]');const last=[...r].filter(x=>x.dataset.pq==String(S.pd.quotes.length-1))[0];last&&last.focus();return}
@@ -7776,6 +7805,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798457209"></script>
+<script type="module" src="fb.js?v=1798467242"></script>
 </body>
 </html>

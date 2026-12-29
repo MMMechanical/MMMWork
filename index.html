@@ -760,7 +760,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 30.12 00:10</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 30.12 01:51</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -1248,10 +1248,28 @@ function ask(msg,ok,cancel){return new Promise(res=>{
 function techsOf(j){return j?[...new Set([j.assignee,...((j.plan&&j.plan.techs)||[])].map(x=>String(x||'').trim()).filter(Boolean))]:[]}
 function techsTxt(j){return techsOf(j).join(', ')}
 function mineT(j){return techsOf(j).some(isMe)}
+/* the manager gives a job to a technician from the list. A job that is still to be done gets the usual technicians and date.
+   A job whose equipment was already delivered gets a separate task (j.task), so that who did the repair and when stays as it was */
+const asgLate=j=>techDone(j);
+const tkOn=j=>!!(j.task&&!j.task.done&&ACTIVE.includes(j.stage));
+const tkMine=j=>tkOn(j)&&(j.task.techs||[]).some(isMe);
+const tkTxt=t=>[t.date&&fmtD(t.date),(t.techs||[]).join(', '),t.note].filter(Boolean).join(' | ');
+function tkPill(j){if(!j.task)return '';if(j.task.done)return `<span class="pill ok">✓ בוצע ${esc(fmtD(String(j.task.done).slice(0,10)))}${j.task.doneBy?', '+esc(j.task.doneBy):''}</span>`;return `<span class="pill ${j.task.date&&j.task.date<locISO()?'late':''}">📅 ${esc(tkTxt(j.task))}</span>`}
+const asgCan=j=>S.me.role==='manager'&&ACTIVE.includes(j.stage)&&j.stage!=='intake';
+const asgHas=j=>asgLate(j)?tkOn(j):!!(techsOf(j).length||planD(j));
+async function asgOpen(id){const j0=S.jobs.find(x=>x.id===id);if(!j0||S.me.role!=='manager')return;const late=asgLate(j0),t=late&&tkOn(j0)?j0.task:null,seed=late?{plan:{techs:(t&&t.techs)||[],start:(t&&t.date)||''}}:j0;
+  const v=await pickTechs(seed,`שיוך עבודה ${j0.no} | ${custLine(j0)}`,'שמור',true,late?{note:(t&&t.note)||''}:null);if(!v)return;const c=S.jobs.find(x=>x.id===id);if(!c)return;const j=clone(c);
+  if(late){const old=tkOn(j)?tkTxt(j.task):'';if(!v.techs.length&&!v.date){if(!old){toast('לא נבחרו טכנאי או תאריך');return}j.task=null;addHist(j,'בוטל שיוך: '+old)}else{j.task={techs:v.techs,date:v.date||'',note:v.note||'',t:new Date().toISOString(),by:who(),done:''};if(tkTxt(j.task)===old)return;addHist(j,'שיוך: '+tkTxt(j.task))}}
+  else{const a=techsTxt(j)+'|'+planD(j);applyPick(j,v);if(techsTxt(j)+'|'+planD(j)===a)return;if(!techsOf(j).length&&!planD(j))addHist(j,'בוטל שיוך');j.plan.set=new Date().toISOString()}
+  saveJob(j);toast(v.techs.length||v.date?'נשמר: '+[v.date&&fmtD(v.date),v.techs.join(', ')].filter(Boolean).join(' | '):'השיוך בוטל')}
+async function tkDone(id){const j0=S.jobs.find(x=>x.id===id);if(!j0||!tkOn(j0))return;if(!await ask(`לסמן שהמשימה בעבודה ${j0.no} בוצעה?`,'כן, בוצע','חזור'))return;const c=S.jobs.find(x=>x.id===id);if(!c||!tkOn(c))return;const j=clone(c);j.task.done=new Date().toISOString();j.task.doneBy=who();addHist(j,'בוצע: '+tkTxt(j.task));saveJob(j);toast('סומן כבוצע')}
+function tkCard(j){return `<article class="tcard tcmini"><div class="tcb"><b><span class="num">${esc(j.no)}</span> ${esc(custLine(j))}</b><span>${esc(eqLine(j)||KIND[j.kind]||'')}</span>${j.task.note?`<span style="color:var(--accent2,#185FA5)">${esc(j.task.note)}</span>`:''}<span class="note">${j.task.date?'לתאריך '+fmtD(j.task.date)+(j.task.date<locISO()?' (עבר)':''):'בלי תאריך'}</span>${fieldLinks(j)}</div>
+    <div class="tca"><button class="btn primary big" data-tkdone="${esc(j.id)}">בוצע</button><button class="btn" data-open="${esc(j.id)}">פתח עבודה</button></div></article>`}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-asg],[data-tkdone]');if(!t)return;t.dataset.asg?asgOpen(t.dataset.asg):tkDone(t.dataset.tkdone)});
 function setTechs(j,L){L=[...new Set(L.filter(Boolean))];j.plan=j.plan||{};j.plan.techs=L;j.assignee=L[0]||''}
 // a job that was given to this technician although it is not in a workshop stage: new equipment to deliver, or a date that was set after the job came to this stage
-function workerDo(j){if(!mineT(j)||j.delivered||dnList(j).length)return false;if(j.stage==='supply')return true;if(!['approval','ready','quote_prep','quote_sent'].includes(j.stage))return false;
-  const d=planD(j),t=String(((j.stageLog||[]).slice(-1)[0]||{}).t||'').slice(0,10);return !!d&&(j.stage==='approval'||d>t)}
+function workerDo(j){if(tkMine(j))return true;if(!mineT(j)||j.delivered||dnList(j).length)return false;if(j.stage==='supply')return true;if(!['approval','ready','quote_prep','quote_sent'].includes(j.stage))return false;
+  const d=planD(j),t=String(((j.stageLog||[]).slice(-1)[0]||{}).t||'').slice(0,10);return !!d&&(j.stage==='approval'||d>t||String((j.plan||{}).set||'')>String(((j.stageLog||[]).slice(-1)[0]||{}).t||''))}
 // given to him, still open, and with the office, the manager or the customer
 function workerRest(shown){return S.jobs.filter(j=>mineT(j)&&!shown.has(j.id)&&ACTIVE.includes(j.stage)&&!['invoice','post_quote'].includes(j.stage)&&!j.delivered&&!dnList(j).length).sort(sortJobs)}
 const wWait=j=>({intake:'עוד לא נשלחה לביצוע',approval:'יש אישור, המנהל עוד לא שלח לביצוע',quote_prep:closeChecks(j).order?'במשרד':'ממתינה להצעת מחיר',quote_sent:closeChecks(j).order?'יש הזמנה, במשרד':'ממתינה להזמנת הלקוח',ready:'מוכנה: להפיק תעודת משלוח ולמסור ללקוח'})[j.stage]||'';
@@ -1262,13 +1280,13 @@ function techChips(j,attr){const T=techsOf(j);return techNames(j).map(n=>`<label
 function regDoers(j,to){if(!['in_work','field'].includes(j.stage)||['intake','inspect','in_work','field'].includes(to))return;const T=techsOf(j),st=((j.stageLog||[]).filter(x=>['in_work','field'].includes(x.stage)).pop()||{}).t||'',add=[];
   if(S.me.role==='worker'&&S.me.name&&!mineT(j))add.push(S.me.name);(j.labor||[]).forEach(l=>{const n=String(l.tech||'').trim();if(n&&num(l.hours)>0&&String(l.date||'')>=st.slice(0,10)&&!T.includes(n)&&!add.includes(n))add.push(n)});
   if(add.length){setTechs(j,[...T,...add]);addHist(j,'נרשם כמבצע: '+add.join(', '))}}
-function pickTechs(j,title,ok,date){return new Promise(res=>{const h=document.createElement('div');h.className='modal ask';
+function pickTechs(j,title,ok,date,ex){return new Promise(res=>{const h=document.createElement('div');h.className='modal ask';
   h.innerHTML=`<div class="box" role="alertdialog" aria-modal="true"><p style="font-size:17px;font-weight:600;margin:0 0 10px">${esc(title)}</p>
     ${date?`<div class="field" style="margin-bottom:10px"><label for="pt_d">תאריך לביצוע (לא חובה)</label><input id="pt_d" type="date" value="${esc(planD(j))}"></div>`:''}
-    <div class="field"><label>${date?'טכנאי אחד או יותר (לא חובה)':'אפשר לסמן כמה (לא חובה)'}</label><div class="kinds">${techChips(j,'class="pt_c"')}</div></div>
+    <div class="field"><label>${date?'טכנאי אחד או יותר (לא חובה)':'אפשר לסמן כמה (לא חובה)'}</label><div class="kinds">${techChips(j,'class="pt_c"')}</div></div>${ex?`<div class="field" style="margin-top:10px"><label for="pt_n">מה צריך לעשות (לא חובה)</label><input id="pt_n" maxlength="200" value="${esc(ex.note||'')}"></div>`:''}
     <div class="foot"><button class="btn primary ptok">${esc(ok)}</button><button class="btn ptno">ביטול</button></div></div>`;
   S._hold=true;const done=v=>{S._hold=false;h.remove();res(v)};
-  h.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target.closest('.ptok'))done({date:date?h.querySelector('#pt_d').value:planD(j),techs:[...h.querySelectorAll('.pt_c:checked')].map(x=>x.value)});else if(ev.target.closest('.ptno')||ev.target===h)done(null)});
+  h.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target.closest('.ptok'))done({note:ex?h.querySelector('#pt_n').value.trim():'',date:date?h.querySelector('#pt_d').value:planD(j),techs:[...h.querySelectorAll('.pt_c:checked')].map(x=>x.value)});else if(ev.target.closest('.ptno')||ev.target===h)done(null)});
   document.body.appendChild(h)})}
 function applyPick(j,v){const a=techsTxt(j)+'|'+planD(j);setTechs(j,v.techs);j.plan.start=v.date||'';if(techsTxt(j)+'|'+planD(j)!==a&&(techsTxt(j)||planD(j)))addHist(j,'ביצוע: '+[planD(j)&&fmtD(planD(j)),techsTxt(j)].filter(Boolean).join(' | '))}
 function toast(msg){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3600)}
@@ -1679,9 +1697,9 @@ function eqSpecLine(j){
   const U=[j].concat(j.units||[]);return U.map(u=>[u.maker&&!eqLine(j).includes(u.maker)?u.maker:'',u.model&&!eqLine(j).includes(u.model)?u.model:'',u.kw?(/^[\d.]+$/.test(String(u.kw).trim())?u.kw+'kW':u.kw):'',u.rpm?u.rpm+' סל״ד':'',u.serial?'מס״ד '+u.serial:''].filter(Boolean).map(x=>'\u2068'+x+'\u2069').join(' | ')).filter(Boolean).join(' • ')}
 function taskRow(j){
   const c=ctaFor(j)||'פתח';const eu=effUrg(j);const u=eu!=='normal'?`<span class="pill ${eu}">${URG[eu].label}</span> `:'';
-  const tags=[noTech(j)&&S.me.role!=='worker'?'<span class="pill late">⚠ חסר טכנאי</span>':'',j.delivered&&['quote_prep','quote_sent'].includes(j.stage)?'<span class="pill ok">כבר סופק ללקוח</span>':'',S.me.role!=='worker'?checksLine(j):'',j.extraWork&&String(j.extraWork).trim()&&S.me.role!=='worker'?'<span class="pill late">עבודה נוספת</span>':''].join('');
+  const tags=[S.me.role!=='worker'?tkPill(j):'',S.me.role==='manager'&&!techDone(j)&&planD(j)?`<span class="pill">📅 ${fmtD(planD(j))}</span>`:'',noTech(j)&&S.me.role!=='worker'?'<span class="pill late">⚠ חסר טכנאי</span>':'',j.delivered&&['quote_prep','quote_sent'].includes(j.stage)?'<span class="pill ok">כבר סופק ללקוח</span>':'',S.me.role!=='worker'?checksLine(j):'',j.extraWork&&String(j.extraWork).trim()&&S.me.role!=='worker'?'<span class="pill late">עבודה נוספת</span>':''].join('');
   return `<div class="formrow trow u-${esc(effUrg(j))}"><div>${u}<b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(eqLine(j)||KIND[j.kind]||'')}${tagLine(j)?` | <b>מיקום: ${bd(tagLine(j))}</b>`:''} | ${esc(ST[j.stage].label)}${techsOf(j).length?' | '+esc(techsTxt(j)):''}${j.received?' | התקבלה '+esc(fmtD(j.received)):''}</div>${['quote_prep','quote_sent'].includes(j.stage)&&eqSpecLine(j)?`<div class="eqspec">${esc(eqSpecLine(j))}</div>`:''}${tags?`<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">${tags}</div>`:''}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small primary" data-open="${esc(j.id)}" data-opentab="${stageTab(j)}">${esc(c)}</button>${j.stage==='quote_sent'&&S.me.role!=='worker'?`<button class="btn small" data-jcancel="${esc(j.id)}">העבודה בוטלה</button>`:''}</div></div>`;
+    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small primary" data-open="${esc(j.id)}" data-opentab="${stageTab(j)}">${esc(c)}</button>${j.stage==='quote_sent'&&S.me.role!=='worker'?`<button class="btn small" data-jcancel="${esc(j.id)}">העבודה בוטלה</button>`:''}${asgCan(j)?`<button class="btn small" data-asg="${esc(j.id)}">📅 ${asgHas(j)?'שנה שיוך':'שיוך ותאריך'}</button>`:''}</div></div>`;
 }
 async function cancelJob(id){const j0=S.jobs.find(x=>x.id===id);if(!j0)return;
   if(!(await ask(`לסמן את עבודה ${j0.no} (${custLine(j0)}) כבוטלה? העבודה תיסגר ותישמר בתוכנה, ואפשר לפתוח אותה מחדש בכל רגע.`,'כן, העבודה בוטלה','לא')))return;
@@ -2330,7 +2348,7 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
       const grp=(k,t,n,arr,cust)=>arr.length?`<details class="group gfold" data-gk="${k}" ${S.gOpen[k]?'open':''}><summary><h2>${t}<span class="num">${arr.length}</span></h2><span class="gfold-hint">${S.gOpen[k]?'סגור ▲':'פתח ▼'}</span></summary>${n?`<p class="note">${n}</p>`:''}${cust?byCust(k,arr):`<div class="formlist">${arr.map(taskRow).join('')}</div>`}</details>`:'';
       h+=quoteStaleHtml();h+=grp('qa','הצעת מחיר','ממתינות להצעה ולאישור הלקוח לפני ביצוע.',gA)+grp('qb','הצעות מחיר – העבודה כבר בוצעה / סופקה','הציוד כבר אצל הלקוח. צריך להוציא הצעה ולקבל הזמנה כדי לסגור.',gB)+grp('wa','ממתין להזמנת לקוח','ההצעה נשלחה. כשמגיעה הזמנה, לוחצים "רשום הזמנת לקוח", והעבודה עוברת לביצוע.',gW,true)+grp('wb','ממתין להזמנת לקוח – אחרי ביצוע עבודה','הציוד כבר אצל הלקוח. כשמגיעה הזמנה, העבודה עוברת לסגירה.',gW2,true)+grp('sup','אספקה ללקוח – אחרי הזמנת לקוח','הלקוח אישר. מזמינים את הציוד מהספק, וכשהוא מגיע – מוסרים ללקוח ורושמים תעודת משלוח.',gS,true)+grp('rdy','מוכן למשלוח','העבודה הסתיימה. מתאמים משלוח ורושמים תעודה.',gR)+grp('itk','ממתינות לשיבוץ','עבודות שנרשמו ועוד לא נקבעו להן תאריך וטכנאי.',gI)+grp('oth','משימות נוספות','',gC)}
     else if(S.me.role==='manager')h+=mgrGrid(mine);
-    else if(S.me.role==='worker'){const hot=mine.filter(j=>effUrg(j)==='critical'),hotS=workerSoon().filter(j=>effUrg(j)==='critical'),rest=mine.filter(j=>effUrg(j)!=='critical');
+    else if(S.me.role==='worker'){const tks=mine.filter(tkMine).sort((a,b)=>String(a.task.date||'9').localeCompare(String(b.task.date||'9')));if(tks.length)h+=`<section class="group todaysec"><h2>משימות שנקבעו לך<span class="num">${tks.length}</span></h2><div class="tcards">${tks.map(tkCard).join('')}</div></section>`;const hot=mine.filter(j=>!tkMine(j)&&effUrg(j)==='critical'),hotS=workerSoon().filter(j=>effUrg(j)==='critical'),rest=mine.filter(j=>!tkMine(j)&&effUrg(j)!=='critical');
       if(hot.length||hotS.length)h+=`<section class="group urgsec"><h2>עבודה דחופה<span class="num">${hot.length+hotS.length}</span></h2>${hot.length?`<div class="tcards">${hot.map(techCard).join('')}</div>`:''}${hotS.length?`${hot.length?'':''}<div class="cards">${hotS.map(j=>card(j,true,false)).join('')}</div><p class="note">${hotS.length===1?'העבודה עוד לא נשלחה לביצוע (ממתינה לציוד או לשיבוץ).':'חלק מהעבודות עוד לא נשלחו לביצוע.'}</p>`:''}</section>`;
       {const pd=j=>(j.plan&&j.plan.start)||'',tdy=locISO(),free=rest.filter(j=>!techsOf(j).length),own=rest.filter(j=>techsOf(j).length),rT=own.filter(j=>pd(j)&&pd(j)<=tdy).sort((a,b)=>pd(a).localeCompare(pd(b))),rF=own.filter(j=>pd(j)>tdy).sort((a,b)=>pd(a).localeCompare(pd(b))),rN=own.filter(j=>!pd(j));
       if(!rT.length)h+=`<section class="group todaysec"><h2>להיום</h2><p class="note">לא נקבעו לך עבודות להיום.${rN.length?' אפשר להמשיך בעבודות שלך למטה.':''}</p></section>`;
@@ -2340,7 +2358,7 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
       if(free.length)h+=`<section class="group"><h2>עבודות פנויות<span class="num">${free.length}</span></h2><p class="note">כל טכנאי יכול לעבוד עליהן. מי שעושה את השיפוץ נרשם לבד כמבצע.</p><div class="tcards">${free.sort((a,b)=>(pd(a)||'9').localeCompare(pd(b)||'9')||sortJobs(a,b)).map(techCard).join('')}</div></section>`;
       const pool=S.jobs.filter(j=>j.stage==='intake'&&j.kind==='shop'&&!String(j.assignee||'').trim()&&cm(j)).sort(sortJobs);
       if(pool.length)h+=`<section class="group"><h2>ממתינות לפירוק ובדיקה<span class="num">${pool.length}</span></h2><p class="note">עבודות שהגיעו לסדנה ועוד לא התחילו לבדוק אותן.</p><div class="formlist">${pool.map(j=>`<div class="formrow trow"><div><b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(eqLine(j)||KIND[j.kind]||'')}${j.received?' | התקבלה '+esc(fmtD(j.received)):''}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small primary" data-wtake="${esc(j.id)}">התחל פירוק ובדיקה</button><button class="btn small" data-open="${esc(j.id)}">פתח</button></div></div>`).join('')}</div></section>`;
-      if(!rest.length&&!hot.length&&!hotS.length&&!pool.length)h+='<div class="callout"><h2>אין עבודות שממתינות לך כרגע</h2></div>'}}
+      if(!tks.length&&!rest.length&&!hot.length&&!hotS.length&&!pool.length)h+='<div class="callout"><h2>אין עבודות שממתינות לך כרגע</h2></div>'}}
     else h+=mine.length?`<section class="group"><h2>מה צריך לעשות עכשיו<span class="num">${mine.length}</span></h2><div class="formlist">${mine.map(taskRow).join('')}</div></section>`:'';
     if(S.me.role==='worker'){const soon=workerSoon().filter(j=>effUrg(j)!=='critical'&&cm(j)),oth=workerRest(new Set([...myJobs(),...workerSoon()].map(j=>j.id))).filter(cm);
       if(soon.length)h+=`<section class="group"><h2>בקרוב אצלך<span class="num">${soon.length}</span></h2><p class="note">עבודות שמשויכות אליך ושיש להן אישור, או ציוד לאספקה שבדרך. הן יעברו אליך לביצוע כשהמנהל ישלח אותן. </p><div class="cards">${soon.map(j=>card(j,true,false)).join('')}</div></section>`;
@@ -5644,7 +5662,7 @@ function renderWeek(){const off=S.schedOff||0;const t=locISO();const d0=new Date
   const on=(j,d)=>{const a=planD(j),e=j.plan&&j.plan.end&&j.plan.end>=a?j.plan.end:a;return d>=a&&d<=e};
   const un=S.jobs.filter(j=>ACTIVE.includes(j.stage)&&!techDone(j)&&!planD(j)&&['approval','inspect','in_work','field'].includes(j.stage)).length;
   return `<div class="toolbar flush" style="margin-bottom:10px"><button class="btn small" data-schedoff="-1">‹ שבוע קודם</button><button class="btn small" data-schedoff="0">השבוע</button><button class="btn small" data-schedoff="1">שבוע הבא ›</button><b style="margin-inline-start:8px">${fmtD(days[0])} – ${fmtD(days[6])}</b></div>
-  <div class="wcal">${days.map((d,i)=>{const js=J.filter(j=>on(j,d)).sort(sortJobs);return `<div class="wday ${d===t?'today':''}"><h3>${DN[i]} <span class="note">${fmtD(d)}</span></h3>${js.map(j=>{const w=planWarn(j);return `<button class="sitem u-${esc(j.urgency||'normal')}" data-open="${esc(j.id)}"><span class="rhead"><b class="num">${esc(j.no)}</b>${w.length?`<span class="pill late" title="${esc(w.join(' | '))}">⚠ ${w.length}</span>`:techDone(j)?'<span class="pill ok">✓ בוצעה</span>':''}</span><span>${esc(j.customer||'')}</span><span class="note">${esc(eqLine(j))}</span><span class="row">${techsOf(j).length?techsOf(j).map(n=>`<span class="pill">${esc(n)}</span>`).join(''):'<span class="pill none">בלי טכנאי</span>'}</span></button>`}).join('')||'<p class="note">—</p>'}</div>`}).join('')}</div>${un?`<p class="note">${un} עבודות אצל טכנאים בלי תאריך לביצוע – הן לא מופיעות ביומן.</p>`:''}`}
+  <div class="wcal">${days.map((d,i)=>{const js=J.filter(j=>on(j,d)).sort(sortJobs),tk=S.jobs.filter(j=>tkOn(j)&&j.task.date===d);return `<div class="wday ${d===t?'today':''}"><h3>${DN[i]} <span class="note">${fmtD(d)}</span></h3>${js.map(j=>{const w=planWarn(j);return `<button class="sitem u-${esc(j.urgency||'normal')}" data-open="${esc(j.id)}"><span class="rhead"><b class="num">${esc(j.no)}</b>${w.length?`<span class="pill late" title="${esc(w.join(' | '))}">⚠ ${w.length}</span>`:techDone(j)?'<span class="pill ok">✓ בוצעה</span>':''}</span><span>${esc(j.customer||'')}</span><span class="note">${esc(eqLine(j))}</span><span class="row">${techsOf(j).length?techsOf(j).map(n=>`<span class="pill">${esc(n)}</span>`).join(''):'<span class="pill none">בלי טכנאי</span>'}</span></button>`}).join('')+tk.map(j=>`<button class="sitem" data-open="${esc(j.id)}"><span class="rhead"><b class="num">${esc(j.no)}</b><span class="note">משימה</span></span><span>${esc(j.customer||'')}</span><span class="note">${esc(j.task.note||eqLine(j))}</span><span class="row">${(j.task.techs||[]).map(n=>`<span class="pill">${esc(n)}</span>`).join('')||'<span class="pill none">בלי טכנאי</span>'}</span></button>`).join('')||'<p class="note">—</p>'}</div>`}).join('')}</div>${un?`<p class="note">${un} עבודות אצל טכנאים בלי תאריך לביצוע – הן לא מופיעות ביומן.</p>`:''}`}
 
 /* ---------- rate price list (מחירון שיפוצים) by equipment type & kind ---------- */
 const RP_ADDL={mseal1:'החלפת אטם מכני',balance:'איזון דינמי',newMotor:'החלפת מנוע חדש',laserAlign:'שיוור בלייזר',bear1:'החלפת מיסבים',impreg:'ייבוש סטטור כולל אימפרגנציה בלכה'};
@@ -5784,8 +5802,8 @@ function renderSched(main){
   main.innerHTML=`<div class="pad">${modeBar}
     ${waiting.length?`<section class="group"><h2>ממתינות לשיפוץ<span class="num">${waiting.length}</span></h2><p class="note">עבודות לביצוע שעוד לא נקבע להן מי ומתי. פתח עבודה, ובלשונית "קבלה" בחר תאריך וטכנאים.</p><div class="cards">${waiting.map(item).join('')}</div></section>`:''}
     <section class="group"><h2>סידור עבודה לפי טכנאי</h2>
-    ${cols.length?`<div class="sched">${cols.map(t=>{const js=jobs.filter(j=>techsOf(j).includes(t)&&j.stage!=='approval').sort(sortP);
-      return `<div class="scol"><h3>${esc(t)}<span class="note"> ${js.length}</span></h3>${js.map(item).join('')||'<p class="note">פנוי</p>'}</div>`}).join('')}</div>`
+    ${cols.length?`<div class="sched">${cols.map(t=>{const js=jobs.filter(j=>techsOf(j).includes(t)&&j.stage!=='approval').sort(sortP),tk=S.jobs.filter(j=>tkOn(j)&&(j.task.techs||[]).includes(t)).sort((a,b)=>String(a.task.date||'9').localeCompare(String(b.task.date||'9')));
+      return `<div class="scol"><h3>${esc(t)}<span class="note"> ${js.length+tk.length}</span></h3>${js.map(item).join('')+tk.map(j=>`<button class="sitem" data-open="${esc(j.id)}"><span class="rhead"><b class="num">${esc(j.no)}</b><span class="note">משימה</span></span><span>${esc(j.customer||'')}</span><span class="note">${esc(j.task.note||eqLine(j))}</span><span class="row">${j.task.date?`<span class="pill">${fmtD(j.task.date)}</span>`:'<span class="pill none">לא תוזמן</span>'}</span></button>`).join('')||'<p class="note">פנוי</p>'}</div>`}).join('')}</div>`
       :'<p class="note">הוסף טכנאים (תפקיד "עובד") ב"צוות והגדרות".</p>'}</section></div>`;
 }
 function stageTimeline(j){
@@ -7840,6 +7858,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798582229"></script>
+<script type="module" src="fb.js?v=1798588270"></script>
 </body>
 </html>

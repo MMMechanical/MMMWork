@@ -146,7 +146,8 @@ details.wofold{margin:14px 0 4px;border:1px solid var(--line,#ddd);border-radius
 @media (max-width:760px){details.moreacts[open] .amenu{position:fixed;left:12px;right:12px;top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));min-width:0;max-height:62vh;overflow:auto;z-index:60}details.moreacts[open]::before{content:'';position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:59}}
 @media (max-width:760px){.drawer.wk .dtop .galb{display:none}}
 .supoff{margin:10px 0}.supoff .btn{margin-top:6px}.supx{padding:3px 0}.supx s{color:var(--muted)}.toggle.supck{display:flex;width:100%;box-sizing:border-box;margin:0 0 8px;border-radius:12px}.supw{display:block;color:var(--red)}
-.oab{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}.oar{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}.oar>input{margin-top:3px;width:20px;height:20px;flex:0 0 20px}.oat{min-width:0;flex:1}.oat select{max-width:100%;margin-top:4px;min-height:38px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:15px}.oaw{color:var(--red);font-size:14px;margin-top:3px}.oas{font-weight:600}
+.oab{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}.oar{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}.oar>input{margin-top:3px;width:20px;height:20px;flex:0 0 20px}.oat{min-width:0;flex:1}.oat select{max-width:100%;margin-top:4px;min-height:38px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:15px}.otmr{margin:8px 0;padding:8px 12px;border-inline-start:3px solid var(--line);font-size:14px;line-height:1.7}
+.oaw{color:var(--red);font-size:14px;margin-top:3px}.oas{font-weight:600}
 .gbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 28px 8px}@media (max-width:760px){.gbar{padding:0 16px 8px}}.grow>td{background:var(--paper2);padding:4px 10px}.ghead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;position:sticky;inset-inline-start:10px;max-width:calc(100vw - 60px)}.gtog{border:0;background:none;color:inherit;font:inherit;font-size:16px;cursor:pointer;min-height:44px;text-align:start;display:inline-flex;gap:10px;align-items:center}
 .otsec{margin:14px 0 6px;font-size:18px}.otsec .num{margin-inline-start:8px;font-size:14px;color:var(--muted)}
 .aldisc{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}.aldisc input{width:64px!important;flex:0 0 64px;text-align:center}.aldi{display:inline-flex;gap:6px;align-items:center}.aldisc select{width:auto!important;flex:0 0 auto;min-height:36px;padding:4px 8px;border:1px solid var(--line,#ddd);border-radius:8px;background:#fff}
@@ -759,7 +760,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 29.12 15:26</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 30.12 00:01</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -4575,10 +4576,14 @@ function otMail(o){return /^https:\/\/outlook\.(live|office|office365)\.com\//.t
 // new ones: what is late first, then the latest mail on top
 function otSortN(a,b){return (otLate(b)-otLate(a))||String(b.at||b.createdAt||'').localeCompare(String(a.at||a.createdAt||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||''))}
 function otSort(a,b){return (otLate(b)-otLate(a))||String(a.due||'9').localeCompare(String(b.due||'9'))||String(a.createdAt||'').localeCompare(String(b.createdAt||''))}
+// one conversation is one task. The mails that came after the first are listed on it, newest first
+function otMore(o){if(!o.conv||!otLive(o))return '';const own=String(o.id).replace(/^mail-/,''),M=(S.mlist||[]).filter(m=>m.conv===o.conv&&m.id!==own&&m.kind==='task'&&!m.private).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))),sent=(o.log||[]).find(l=>l.text==='נשלחה תשובה במייל');
+  if(!M.length&&!sent)return '';const auto=m=>/^\s*(automatic reply|auto(matic)?[- ]?reply|autoreply|out of office|מענה אוטומטי|תשובה אוטומטית)/i.test(m.title||'');
+  return `<div class="otmr">${M.length?`<b>${M.length===1?'מייל נוסף אחד':'עוד '+M.length+' מיילים'} באותה שיחה</b>${M.slice(0,5).map(m=>`<div>${fmtDT(m.at)}${auto(m)?' | מענה אוטומטי':m.from?' | <bdi>'+esc(String(m.from).replace(/\s*\([^)]*\)\s*$/,'')||m.from)+'</bdi>':''}${otMail(m)?' | '+otMail(m):''}</div>`).join('')}${M.length>5?`<div class="note">ועוד ${M.length-5}, ב"כל המיילים"</div>`:''}${o.ai&&o.ai.sum&&M.some(m=>!auto(m))?'<div class="note">התקציר למעלה נכתב לפי המייל הראשון.</div>':''}`:''}${sent?`<div class="note">נשלחה מכם תשובה, ${fmtD(sent.t)}</div>`:''}</div>`}
 function otCard(o){const st=o.status||'open',late=otLate(o),id=esc(o.id);const jb=o.jobId&&S.jobs.find(j=>j.id===o.jobId);
   const links=[otMail(o),jb?`<button class="linkbtn" data-open="${esc(jb.id)}">עבודה ${esc(jb.no)}</button>`:''].filter(Boolean).join(' | ');
   return `<div class="otc${late?' late':''}"><div class="otm"><button class="linkbtn ott" data-otopen="${id}">${esc(o.title||'ללא תיאור')}</button>
-    <div class="note">${[o.from,o.src,o.at?'התקבל '+fmtD(o.at):''].filter(Boolean).map(esc).join(' | ')}</div>${o.ai&&o.ai.sum&&otLive(o)?`<div class="otn oas">${esc(o.ai.sum)}${o.ai.due&&!o.due&&String(o.ai.due)>String(o.at||'').slice(0,10)?` <b>עד ${fmtD(o.ai.due)}</b>`:''}</div>`:''}${o.note?`<div class="otn">${esc(o.note)}</div>`:''}${links?`<div class="otl">${links}</div>`:''}${otLive(o)?`<label class="otcl">קובייה ${otCatSel(o,`data-otcat="${id}"`)}</label>${olHint(o)}`:''}${lgTaskBtn(o)}${ixTaskBtn(o)}</div>
+    <div class="note">${[o.from,o.src,o.at?'התקבל '+fmtD(o.at):''].filter(Boolean).map(esc).join(' | ')}</div>${o.ai&&o.ai.sum&&otLive(o)?`<div class="otn oas">${esc(o.ai.sum)}${o.ai.due&&!o.due&&String(o.ai.due)>String(o.at||'').slice(0,10)?` <b>עד ${fmtD(o.ai.due)}</b>`:''}</div>`:''}${o.note?`<div class="otn">${esc(o.note)}</div>`:''}${links?`<div class="otl">${links}</div>`:''}${otMore(o)}${otLive(o)?`<label class="otcl">קובייה ${otCatSel(o,`data-otcat="${id}"`)}</label>${olHint(o)}`:''}${lgTaskBtn(o)}${ixTaskBtn(o)}</div>
     <div class="ota">${st==='sug'?`<label>אחראי<select data-otown="${id}">${otTeam(o.owner||'')}</select></label><label>עד מתי<input type="date" data-otdue="${id}" value="${esc(o.due||'')}"></label>`
       :`<span class="otw">${esc(o.owner||'ללא אחראי')}</span>${o.due?`<span class="pill ${late?'late':''}">${late?'באיחור: ':'עד '}${fmtD(o.due)}</span>`:'<span class="pill none">ללא תאריך</span>'}${st==='drop'?'<span class="pill none">לא רלוונטי</span>':''}`}
     <div class="otb">${st==='sug'?`<button class="btn small primary" data-otset="${id}|open">אשר</button><button class="btn small" data-otset="${id}|drop">לא רלוונטי</button>${o.addr?`<button class="btn small" data-omskip="${id}">תמיד לדלג על השולח</button>`:''}`
@@ -7835,6 +7840,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798550763"></script>
+<script type="module" src="fb.js?v=1798581694"></script>
 </body>
 </html>

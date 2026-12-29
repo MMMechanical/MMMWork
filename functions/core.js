@@ -80,6 +80,7 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
   async function all(tok, url) { const out = []; while (url) { const p = await graph(tok, url); out.push(...(p.value || [])); url = p['@odata.nextLink']; } return out; }
   const list = (tok, path, field, since) => all(tok, `${GRAPH}${path}?$filter=${encodeURIComponent(`${field} ge ${since}`)}&$orderby=${field}&$top=100&$select=id,internetMessageId,conversationId,subject,from,${field},webLink,parentFolderId,isDraft`);
 
+  const clean1 = x => String(x || '').replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim(), AUTO = /^(automatic reply|auto(matic)?[- ]?reply|autoreply|out of office|מענה אוטומטי|תשובה אוטומטית)/i;
   // Put one incoming mail somewhere: a task, a filed record, or "unsure" (junk folder).
   async function place(m, ctx) {
     const key = hash(m.internetMessageId || m.id), addr = String(m.from?.emailAddress?.address || '').toLowerCase(), name = String(m.from?.emailAddress?.name || '');
@@ -91,6 +92,8 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
     if (was && priv && !have?.private) { // moved to the private folder after it was recorded: take its details out of the app
       const r = db.doc('officeTasks/mail-' + key), t = (await r.get()).data();
       if (t && t.status === 'sug') { await r.update({ title: 'מייל פרטי', from: '', addr: '', mailUrl: '', mid: '', conv: '', qn: [], inn: [], po: '', files: [], status: 'drop', updatedAt: now().toISOString() }); }
+      // a mail that was added to another task: nothing of it stays there
+      if (have?.conv) for (const d of (await db.collection('officeTasks').where('conv', '==', have.conv).get()).docs) { const o = d.data(); if (d.id !== 'mail-' + key && (o.mids || []).includes(m.id)) await d.ref.update({ mids: o.mids.filter(x => x !== m.id), scan: '', ...(o.aiMid === m.id ? { aiMid: '' } : {}), ...(o.ai && o.ai.mid === m.id ? { ai: { ...o.ai, sum: '', due: '', orders: [], mid: '' } } : {}), updatedAt: now().toISOString() }); }
       await show(was, why); return;
     }
     if (have?.kind === 'task' && was && was !== 'task') { await seen(key).set(rec('task')); return; } // a person turned it into a task
@@ -103,13 +106,15 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
       if (live) {
         const cur = await t.get(live.ref), o = cur.exists && cur.data();
         if (o && ['sug', 'open', 'wait'].includes(o.status)) {
-          const back = o.status === 'wait';
-          t.update(live.ref, { status: back ? 'open' : o.status, updatedAt: now().toISOString(), log: [log((back ? 'הגיעה תשובה במייל מ-' : 'הגיע מייל נוסף מ-') + (name || addr)), ...(o.log || [])] });
+          // an automatic answer does not end the waiting and is not read. Every other mail is added: its files and numbers are scanned and Claude reads it
+          const auto = AUTO.test(clean1(m.subject)), back = o.status === 'wait' && !auto;
+          t.update(live.ref, { status: back ? 'open' : o.status, updatedAt: now().toISOString(), log: [log((auto ? 'הגיע מענה אוטומטי מ-' : back ? 'הגיעה תשובה במייל מ-' : 'הגיע מייל נוסף מ-') + (name || addr)), ...(o.log || [])],
+            ...(auto || !(o.mids || o.mid) ? {} : { mids: [...(o.mids || [o.mid]).filter(x => x !== m.id), m.id].slice(-10), scan: '', aiMid: m.id, aiTry: 0 }) });
           t.set(seen(key), rec('task')); return;
         }
       }
       const at = now().toISOString();
-      t.set(db.doc('officeTasks/mail-' + key), { id: 'mail-' + key, status: 'sug', title: String(m.subject || '').trim().slice(0, 300) || '(מייל ללא נושא)', from: (name && name.toLowerCase() !== addr ? name + ' ' : '') .slice(0, 120) + (addr ? `(${addr})` : ''), addr, src: 'מייל', owner: '', due: '', at: day, note: '', mailUrl: String(m.webLink || '').slice(0, 900), mid: m.id, conv, createdAt: at, updatedAt: at, log: [log('נקלט מהמייל')] });
+      t.set(db.doc('officeTasks/mail-' + key), { id: 'mail-' + key, status: 'sug', title: String(m.subject || '').trim().slice(0, 300) || '(מייל ללא נושא)', from: (name && name.toLowerCase() !== addr ? name + ' ' : '') .slice(0, 120) + (addr ? `(${addr})` : ''), addr, src: 'מייל', owner: '', due: '', at: day, note: '', mailUrl: String(m.webLink || '').slice(0, 900), mid: m.id, mids: [m.id], conv, createdAt: at, updatedAt: at, log: [log('נקלט מהמייל')] });
       t.set(seen(key), rec('task'));
     });
     await show('task', '');
@@ -132,19 +137,27 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
     return out;
   }
   const isPdf = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+  const midsOf = o => { if (Array.isArray(o.mids) && o.mids.length) return o.mids; const id = itemId(o); return id ? [id] : []; };
+  // the files of all the mails of the task, each file once
+  const uniqF = L => { const k = new Set(); return L.filter(f => { const x = f.name + '|' + f.buf.length; return !k.has(x) && k.add(x); }); };
   async function scan(tok, ref, o) {
-    const id = itemId(o); let r = { quotes: [], invoices: [], po: '' }, names = [];
-    if (id) try {
+    const uni = L => [...new Set(L)], r = { quotes: [], invoices: [], po: '' }; let F = [];
+    for (const id of midsOf(o)) try {
       const m = await graph(tok, `${GRAPH}/me/messages/${encodeURIComponent(id)}?$select=subject,body,hasAttachments`, !o.mid), files = m.hasAttachments ? await filesOf(tok, id, !o.mid) : [];
       for (const f of files) f.text = isPdf(f) ? await readPdf(f.buf) : '';
-      names = files.map(f => f.name); r = find({ subject: m.subject, body: m.body && m.body.content, files });
+      const x = find({ subject: m.subject, body: m.body && m.body.content, files }); F.push(...files); r.quotes = uni([...r.quotes, ...x.quotes]); r.invoices = uni([...r.invoices, ...x.invoices]); r.po = x.po || r.po;
     } catch (e) { if (e.message !== 'graph 404' && e.message !== 'graph 400') throw e; }
-    await ref.update({ scan: now().toISOString(), qn: r.quotes, inn: r.invoices, po: r.po, files: names });
+    await ref.update({ scan: now().toISOString(), qn: r.quotes, inn: r.invoices, po: r.po, files: uniqF(F).map(f => f.name) });
   }
   async function scanNew(tok) {
     let n = 0;
     for (const st of ['sug', 'open', 'wait']) for (const d of (await db.collection('officeTasks').where('status', '==', st).get()).docs) {
-      const o = d.data(); if (o.scan || !o.mailUrl || n >= 25) continue; n++;
+      let o = d.data();
+      if (o.mid && o.conv && !o.mids) { // once for a task from before: find the mails that were added to its conversation
+        const L = (await db.collection('mailList').where('conv', '==', o.conv).get()).docs.map(x => x.data()).filter(x => x.kind === 'task' && !x.private && x.mid && x.mid !== o.mid && !AUTO.test(clean1(x.title))).sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-9), up = { mids: [o.mid, ...L.map(x => x.mid)], ...(L.length ? { scan: '', aiMid: L[L.length - 1].mid, aiTry: 0 } : {}) };
+        await d.ref.update(up); o = { ...o, ...up };
+      }
+      if (o.scan || !o.mailUrl || n >= 25) continue; n++;
       try { await scan(tok, d.ref, o); } catch (e) { console.error('scan failed', e.message); }
     }
   }
@@ -154,19 +167,19 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
     const set = (await db.doc('settings/ai').get()).data() || {}, key = String(set.key || '').trim(); if (!key || set.mail === false) return;
     const day = dayIL(now()), uref = db.doc('mailState/ai'), old = (await uref.get()).data() || {}, mon = day.slice(0, 7);
     const u = { day, n: old.day === day ? old.n || 0 : 0, month: mon, mn: old.month === mon ? old.mn || 0 : 0, usd: old.month === mon ? old.usd || 0 : 0, err: '', at: now().toISOString() };
-    const T = (await db.collection('officeTasks').where('status', '==', 'sug').get()).docs.concat((await db.collection('officeTasks').where('status', '==', 'open').get()).docs.filter(d => !d.data().jobId)).filter(d => { const o = d.data(); return o.mid && o.scan && !o.aiAt && (o.aiTry || 0) < 3; }).sort((a, b) => String(b.data().createdAt || '').localeCompare(String(a.data().createdAt || '')));
+    const T = (await db.collection('officeTasks').where('status', '==', 'sug').get()).docs.concat((await db.collection('officeTasks').where('status', '==', 'open').get()).docs.filter(d => !d.data().jobId || d.data().aiMid)).filter(d => { const o = d.data(); return o.mid && o.scan && (!o.aiAt || o.aiMid) && (o.aiTry || 0) < 3; }).sort((a, b) => String(b.data().createdAt || '').localeCompare(String(a.data().createdAt || '')));
     if (!T.length && !old.err) return;
     const app = (await db.doc('settings/app').get()).data() || {}; let stop = false, did = 0;
     const one = async d => {
-      const o = d.data();
+      const o = d.data(), id = o.aiMid || o.mid, seenIt = { aiAt: now().toISOString(), aiMid: '' }; // a later mail of the conversation is read by itself
       try {
-        let m; try { m = await graph(tok, `${GRAPH}/me/messages/${encodeURIComponent(o.mid)}?$select=subject,from,body,hasAttachments,parentFolderId`); } catch (e) { if (e.message !== 'graph 404' && e.message !== 'graph 400') throw e; await d.ref.update({ aiAt: now().toISOString() }); return; }
-        if (ctx.priv.has(m.parentFolderId) || m.parentFolderId === ctx.junk || m.parentFolderId === ctx.deleted) { await d.ref.update({ aiAt: now().toISOString() }); return; }
-        const files = m.hasAttachments ? await filesOf(tok, o.mid) : []; for (const f of files) f.text = isPdf(f) ? await readPdf(f.buf) : '';
+        let m; try { m = await graph(tok, `${GRAPH}/me/messages/${encodeURIComponent(id)}?$select=subject,from,body,hasAttachments,parentFolderId`); } catch (e) { if (e.message !== 'graph 404' && e.message !== 'graph 400') throw e; await d.ref.update(seenIt); return; }
+        if (ctx.priv.has(m.parentFolderId) || m.parentFolderId === ctx.junk || m.parentFolderId === ctx.deleted) { await d.ref.update(seenIt); return; }
+        const files = m.hasAttachments ? await filesOf(tok, id) : []; for (const f of files) f.text = isPdf(f) ? await readPdf(f.buf) : '';
         const from = m.from && m.from.emailAddress ? `${m.from.emailAddress.name || ''} <${m.from.emailAddress.address || ''}>` : '';
         const x = await AI.readMail({ fetch, key, company: String(app.company || 'מ.מ.מ הנדסה מכנית'), day, subject: m.subject, from, body: strip(m.body && m.body.content), files });
         u.n++; u.mn++; u.usd = Math.round((u.usd + x.usd) * 1e6) / 1e6; did++;
-        await d.ref.update({ aiAt: now().toISOString(), ...(x.ai ? { ai: x.ai } : {}) });
+        await d.ref.update({ ...seenIt, ...(x.ai ? { ai: { ...AI.join(o.aiMid ? o.ai : null, x.ai), mid: id } } : {}) });
       } catch (e) {
         console.error('ai failed', e.message); u.err = e instanceof AI.AiError ? e.message : 'הקריאה נכשלה';
         if (e.stop) { stop = true; return; } // the account or the service, not this mail
@@ -180,8 +193,9 @@ function make({ db, fetch, save, readPdf = pdfText, now = () => new Date() }) {
   async function files({ taskId }) {
     if (!/^[\w-]{3,60}$/.test(taskId || '')) throw new UserError('המשימה לא נמצאה.');
     const a = (await auth().get()).data(), o = (await db.doc('officeTasks/' + taskId).get()).data(); if (!a) throw new UserError('המייל לא מחובר.');
-    const id = o && itemId(o); if (!id) throw new UserError('למשימה הזאת אין מייל.');
-    const out = []; for (const f of await filesOf(await token(a), id, !o.mid)) out.push({ ...(await save(f)), name: f.name, type: f.type, size: f.buf.length });
+    const ids = o ? midsOf(o) : []; if (!ids.length) throw new UserError('למשימה הזאת אין מייל.');
+    const tok = await token(a), F = [], out = []; for (const id of ids) try { F.push(...await filesOf(tok, id, !o.mid)); } catch (e) { if (ids.length < 2 || e.message !== 'graph 404') throw e; }
+    for (const f of uniqF(F)) out.push({ ...(await save(f)), name: f.name, type: f.type, size: f.buf.length });
     return { files: out };
   }
   async function lock() {

@@ -760,7 +760,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 30.12 00:04</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 30.12 00:10</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -4579,7 +4579,7 @@ function otSort(a,b){return (otLate(b)-otLate(a))||String(a.due||'9').localeComp
 // one conversation is one task. The mails that came after the first are listed on it, newest first
 function otMore(o){if(!o.conv||!otLive(o))return '';const own=String(o.id).replace(/^mail-/,''),M=(S.mlist||[]).filter(m=>m.conv===o.conv&&m.id!==own&&m.kind==='task'&&!m.private).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))),sent=(o.log||[]).find(l=>l.text==='נשלחה תשובה במייל');
   if(!M.length&&!sent)return '';const auto=m=>/^\s*(automatic reply|auto(matic)?[- ]?reply|autoreply|out of office|מענה אוטומטי|תשובה אוטומטית)/i.test(m.title||'');
-  return `<div class="otmr">${M.length?`<b>${M.length===1?'מייל נוסף אחד':'עוד '+M.length+' מיילים'} באותה שיחה</b>${M.slice(0,5).map(m=>`<div>${fmtDT(m.at)}${auto(m)?' | מענה אוטומטי':m.from?' | <bdi>'+esc(String(m.from).replace(/\s*\([^)]*\)\s*$/,'')||m.from)+'</bdi>':''}${otMail(m)?' | '+otMail(m):''}</div>`).join('')}${M.length>5?`<div class="note">ועוד ${M.length-5}, ב"כל המיילים"</div>`:''}${o.ai&&o.ai.sum&&M.some(m=>!auto(m))?'<div class="note">התקציר למעלה נכתב לפי המייל הראשון.</div>':''}`:''}${sent?`<div class="note">נשלחה מכם תשובה, ${fmtD(sent.t)}</div>`:''}</div>`}
+  return `<div class="otmr">${M.length?`<b>${M.length===1?'מייל נוסף אחד':'עוד '+M.length+' מיילים'} באותה שיחה</b>${M.slice(0,5).map(m=>`<div>${fmtDT(m.at)}${auto(m)?' | מענה אוטומטי':m.from?' | <bdi>'+esc(String(m.from).replace(/\s*\([^)]*\)\s*$/,'')||m.from)+'</bdi>':''}${otMail(m)?' | '+otMail(m):''}</div>`).join('')}${M.length>5?`<div class="note">ועוד ${M.length-5}, ב"כל המיילים"</div>`:''}${o.ai&&o.ai.sum&&(M.find(m=>!auto(m))||{mid:o.ai.mid}).mid!==o.ai.mid?'<div class="note">התקציר למעלה עוד לא כולל את המייל האחרון.</div>':''}`:''}${sent?`<div class="note">נשלחה מכם תשובה, ${fmtD(sent.t)}</div>`:''}</div>`}
 function otCard(o){const st=o.status||'open',late=otLate(o),id=esc(o.id);const jb=o.jobId&&S.jobs.find(j=>j.id===o.jobId);
   const links=[otMail(o),jb?`<button class="linkbtn" data-open="${esc(jb.id)}">עבודה ${esc(jb.no)}</button>`:''].filter(Boolean).join(' | ');
   return `<div class="otc${late?' late':''}"><div class="otm"><button class="linkbtn ott" data-otopen="${id}">${esc(o.title||'ללא תיאור')}</button>
@@ -7840,6 +7840,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798581896"></script>
+<script type="module" src="fb.js?v=1798582229"></script>
 </body>
 </html>

@@ -13,6 +13,7 @@ order = a customer sends us a purchase order or written approval to do the work.
 supinv = a supplier's invoice, credit note or receipt to us. supq = a supplier's price quote to us. pay = a demand or reminder that we must pay, a statement of account from a supplier. ship = delivery, shipping, customs, a supplier's notice that goods are ready.
 meet = a meeting, a site tour or its summary, an agreement or a contract. auth = tax authorities, municipality, national insurance, accountant. other = advertising, newsletters, system notices and everything else.
 A forwarded mail is judged by what was forwarded. The company that issued a document decides: an order issued TO us is order, our own quote that comes back is cust.
+The newest mail is at the top; older mails may be quoted under it. Judge and sum up the newest one, and use the older ones only to understand it.
 summary: one short sentence in Hebrew, up to 14 words, only what the mail says. due: only a date by which we must act or supply, if it is written; else "".
 orders: only for category order. One entry for EACH order document, so a scan with seven orders has seven entries. number = the customer's order number exactly as printed. quotes = our quote numbers that this order names (4 or 5 digits, printed next to "הצעת מחיר"), else []. net = total before VAT, 0 if not printed. page = the page of the file where it starts, 1 if there is no file. Never guess a number: leave it empty if it cannot be read.`;
 class AiError extends Error { constructor(m, stop) { super(m); this.stop = stop; } } // stop: no use trying the next mail now
@@ -23,6 +24,13 @@ function tidy(v, day) {
   const orders = (v.category === 'order' && Array.isArray(v.orders) ? v.orders : []).slice(0, 40).map(o => ({ po: clean(o && o.number, 30).replace(/[^0-9A-Za-z/_-]/g, ''), q: [...new Set((Array.isArray(o && o.quotes) ? o.quotes : []).map(x => String(x).replace(/\D/g, '')).filter(x => /^\d{4,5}$/.test(x)))].slice(0, 6), net: Math.max(0, Math.round((Number(o && o.net) || 0) * 100) / 100), what: clean(o && o.what, 90), page: Math.max(1, Math.min(200, parseInt(o && o.page, 10) || 1)) })).filter(o => o.po || o.q.length);
   const due = /^20\d\d-\d\d-\d\d$/.test(v.due || '') && !isNaN(new Date(v.due)) && v.due >= day ? v.due : '';
   return { cat: v.category, sum: clean(v.summary, 160), due, orders };
+}
+// A later mail of the same conversation: the summary is of the new mail, and nothing that still waits (an order, an invoice, a payment) is lost
+const DOC = ['order', 'supinv', 'pay'];
+function join(was, x) {
+  if (!was) return x; const old = was.orders || [], has = new Set(old.map(o => o.po).filter(Boolean));
+  const orders = [...old, ...x.orders.filter(o => !o.po || !has.has(o.po))].slice(0, 40), keep = x.cat === 'other' || (DOC.includes(was.cat) && !DOC.includes(x.cat));
+  return { cat: keep ? was.cat || x.cat : x.cat, sum: x.sum || was.sum || '', due: x.due || was.due || '', orders };
 }
 const kindOf = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf' ? 'pdf' : /^image\/(jpeg|png|webp|gif)$/.test(f.type) ? f.type : /\.jpe?g$/i.test(f.name) ? 'image/jpeg' : /\.png$/i.test(f.name) ? 'image/png' : '';
 async function readMail({ fetch, key, company, day, subject, from, body, files = [] }) {
@@ -50,4 +58,4 @@ async function readMail({ fetch, key, company, day, subject, from, body, files =
   let v = null; try { v = JSON.parse((d.content || []).map(c => c.text || '').join('').match(/\{[\s\S]*\}/)[0]); } catch (e) { /* handled below */ }
   return { ai: d.stop_reason === 'refusal' ? null : tidy(v, day), usd };
 }
-module.exports = { readMail, tidy, AiError, CATS };
+module.exports = { readMail, tidy, join, AiError, CATS };

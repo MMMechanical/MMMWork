@@ -78,3 +78,22 @@ test('a copy of our own quote and a receipt do not become tasks, a mail we sent 
   w.inbox = [M({ from: adr(own), subject: 'הצעת מחיר 1415 | חברה | לקוח' }), M({ subject: '\u200fנמסרה: הצעת מחיר 1415 | חברה' }), M({ from: adr(own), subject: 'הזמנה סרוקה' }), M({ subject: 'RE: הצעת מחיר 1415 | חברה | לקוח' })];
   await w.m.run(); assert.deepEqual(w.tasks().map(t => t.title).sort(), ['RE: הצעת מחיר 1415 | חברה | לקוח', 'הזמנה סרוקה'].sort());
 });
+
+test('a later mail of a conversation is read too: summary, files, orders; an automatic answer is not', async () => {
+  const w = world(); await w.connect(); await w.db.doc('settings/ai').set({ key: 'k' });
+  w.aiAns = b => { const t = JSON.stringify(b.messages); return t.includes('SECOND') ? { category: 'order', summary: 'שני', due: '', orders: [{ number: 'PO777', quotes: ['1434'], net: 100, what: 'x', page: 1 }] } : t.includes('THIRD') ? { category: 'cust', summary: 'שלישי', due: '', orders: [] } : { category: 'rfq', summary: 'ראשון', due: '', orders: [] }; };
+  const a = M({ conversationId: 'T', body: { content: 'FIRST' }, hasAttachments: true, files: [{ name: 'a.pdf', text: 'a' }] }); w.inbox = [a]; await w.m.run(); await w.m.run();
+  const id = w.tasks()[0].id, T = () => w.get('officeTasks/' + id); assert.deepEqual([T().ai.sum, T().ai.cat, T().ai.mid, w.ai.length], ['ראשון', 'rfq', a.id, 1]);
+  await w.db.doc('officeTasks/' + id).update({ status: 'wait', jobId: 'J' });
+  w.inbox.push(M({ conversationId: 'T', subject: 'Automatic reply: x', body: { content: 'AUTO' } })); await w.m.run(); await w.m.run(); assert.deepEqual([T().status, w.ai.length, T().mids.length], ['wait', 1, 1]);
+  const b = M({ conversationId: 'T', body: { content: 'SECOND' }, hasAttachments: true, files: [{ name: 'a.pdf', text: 'a' }, { name: 'PO777.pdf', text: 'b' }] }); w.inbox.push(b); await w.m.run(); await w.m.run();
+  assert.deepEqual([T().status, T().ai.sum, T().ai.cat, T().ai.mid, T().aiMid, T().files.join(), T().jobId, w.ai.length], ['open', 'שני', 'order', b.id, '', 'a.pdf,PO777.pdf', 'J', 2]);
+  const c = M({ conversationId: 'T', body: { content: 'THIRD' } }); w.inbox.push(c); await w.m.run(); await w.m.run(); assert.deepEqual([T().ai.sum, T().ai.cat, T().ai.orders.length, w.ai.length], ['שלישי', 'order', 1, 3]);
+  assert.equal((await w.m.files({ taskId: id })).files.length, 2); assert.equal(w.tasks().length, 1);
+  c.parentFolderId = 'P'; await w.m.run(); assert.deepEqual([T().ai.sum, T().mids.length], ['', 2]);
+});
+test('tasks from before: mails that were already added are found once', async () => {
+  const w = world(); await w.connect(); await w.db.doc('settings/ai').set({ key: 'k' }); const a = M({ conversationId: 'T' }), b = M({ conversationId: 'T' }); w.inbox = [a, b]; await w.m.run(); await w.m.run();
+  const id = w.tasks()[0].id, t = w.get('officeTasks/' + id); delete t.mids; delete t.ai.mid; w.db.D.set('officeTasks/' + id, t); const n = w.ai.length; await w.m.run(); await w.m.run(); await w.m.run();
+  assert.deepEqual([w.get('officeTasks/' + id).mids, w.get('officeTasks/' + id).ai.mid, w.ai.length], [[a.id, b.id], b.id, n + 1]);
+});

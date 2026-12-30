@@ -761,7 +761,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 30.12 11:23</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 30.12 12:45</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -994,7 +994,7 @@ async function printFile(html,fname){if(window.FILE_BASE){try{const f=document.c
   if(downloads){try{await downloads.save({filename:name,data:withPrint});toast('הקובץ ירד. פתח אותו, וחלון ההדפסה ייפתח. שם אפשר לבחור "שמירה כ-PDF".');return true}catch(e){if(e&&e.code==='declined')return false}}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([withPrint],{type:'text/html'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('הקובץ ירד. פתח אותו והדפס או שמור כ-PDF.');return true}
 // Windows hands a shared file to WhatsApp with a Hebrew name turned into gibberish, so there the name goes out in English
-const FN_EN=[['בקשת-הצעת-מחיר','Price-Request'],['הזמנת-עבודה-תמחור','Work-Order'],['הזמנת-רכש','Purchase-Order'],['הצעת-מחיר','Quote'],['תעודת-משלוח','Delivery-Note'],['טופס-תיקון','Repair-Form'],['טופס-בדיקה','Inspection-Form'],['טופס-אספקה','Supply-Form'],['כרטיס-עבודה','Job-Card'],['הודעת-תשלום','Payment-Notice'],['כרטסת','Ledger'],['דוח-אחזקה','Maintenance-Report'],['דוח-חודשי','Monthly-Report'],['עבודות-ללא-הזמנה','Jobs-Without-Order'],['ציוד','Equipment']];
+const FN_EN=[['הזמנה-ותעודה','Order-and-Delivery-Note'],['חשבונית-הזמנה-ותעודה','Invoice-Order-and-Delivery-Note'],['בקשת-הצעת-מחיר','Price-Request'],['הזמנת-עבודה-תמחור','Work-Order'],['הזמנת-רכש','Purchase-Order'],['הצעת-מחיר','Quote'],['תעודת-משלוח','Delivery-Note'],['טופס-תיקון','Repair-Form'],['טופס-בדיקה','Inspection-Form'],['טופס-אספקה','Supply-Form'],['כרטיס-עבודה','Job-Card'],['הודעת-תשלום','Payment-Notice'],['כרטסת','Ledger'],['דוח-אחזקה','Maintenance-Report'],['דוח-חודשי','Monthly-Report'],['עבודות-ללא-הזמנה','Jobs-Without-Order'],['ציוד','Equipment']];
 function shareName(n){if(!/Windows/.test(navigator.userAgent)||!/[\u0590-\u05FF]/.test(n))return n;const e=FN_EN.find(x=>n.replace(/ /g,'-').startsWith(x[0]));const rest=(e?n.slice(e[0].length):n).replace(/\.pdf$/,'').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');return [e?e[1]:'Document',rest].filter(Boolean).join('-')+'.pdf'}
 async function sharePdf(html,fname,caption){
   if(/<img data-nc /.test(html)){toast('עוד אין הרשאה להכניס את התמונות ל-PDF ישיר. נפתח חלון הדפסה: בחרו "שמירה כ-PDF", והתמונות יהיו בפנים.');await printFile(html,fname);return}
@@ -3225,6 +3225,7 @@ ${customersDL()}
       <div class="clrow ${cc.dn?'ok':''}"><span>${cc.dn?'✓':'✗'} תעודת משלוח</span><span class="note">${cc.dn?dnList(j).map(d=>esc(d.no)).join(', '):''}</span>${cc.dn?'<button class="btn small" data-tab="ship">לתעודות</button>':'<button class="btn small" data-act="extDn">רשום תעודה</button>'}</div>
       <div class="clrow ${cc.inv?'ok':''}"><span>${cc.inv?'✓':'✗'} חשבונית</span>${cc.inv?`<span class="note">${esc(j.invoiceNo)}</span>`:`<input id="cl_inv" placeholder="מספר חשבונית מהמשרדית" aria-label="מספר חשבונית"><button class="btn small" data-act="setInv">שמור</button>`}</div>
       </div>`:''}
+    <p style="margin:12px 0"><button class="btn primary" type="button" data-pkopen>📎 הכן PDF לשליחה: הזמנה + תעודת משלוח</button></p>
     ${m?`<h3>חשבונית (מופקת במשרדית)</h3>${exportPanel(j,true)}<div class="grid" style="margin-top:12px">${fld('מספר חשבונית במשרדית','invoiceNo')}${fld('תאריך חשבונית','invoiceDate',{type:'date'})}${fld('סכום לחיוב (₪)','invoiceAmount',{dec:true})}</div>
     <div style="margin-top:8px">${docsList(j,['invoice'],'לא צורף קובץ החשבונית')}${upBtn('invoice','צרף את החשבונית מהמשרדית (PDF)')}</div>
     ${lmHas(j)?lmJobBox(j):`<div class="summary">${quoteSummary(j,true)}</div>`}`:''}`;
@@ -6163,6 +6164,33 @@ async function qmPdf(j,html,a,b,pages){if(!pages.length)return htmlToPdf(html,a,
   for(const x of pages){if(x.html){await htmlToPdf(dnDoc(j,x.html),a,b,pdf,true);continue}
     for(const cv of x.cv){pdf.addPage();const W=194,H=281,k=Math.min(W/cv.width,H/cv.height),w=cv.width*k,h=cv.height*k;pdf.addImage(cv.toDataURL('image/jpeg',b),'JPEG',(210-w)/2,8,w,h)}}
   return pdf.output('blob')}
+/* one PDF for the customer's bookkeeping: his order, the signed delivery note, and the invoice if a person wants it in the same file */
+function pkItems(j){const po=olNums([j.custRef,(j.quote||{}).po].join(' ')).map(x=>x.toUpperCase()),D=(x,sib)=>qmDns(x).map(d=>({...d,g:'dn',j:x,k:x.id+'|'+d.k,t:d.t+(sib?' (עבודה '+x.no+')':''),on:d.ok&&!sib}));
+  const F=(c,g,t)=>(j.docs||[]).filter(f=>f.cat===c).map(f=>({g,j,k:g+'|'+f.id,t,w:f.name,f,ok:true,on:g==='ord'}));
+  const sib=po.length?S.jobs.filter(x=>x.id!==j.id&&!x.perOnly&&olNums([x.custRef,(x.quote||{}).po].join(' ')).some(n=>po.includes(n.toUpperCase()))&&(!j.customerId||x.customerId===j.customerId)):[];
+  return [...F('invoice','inv','חשבונית'),...F('order','ord','הזמנת לקוח'),...D(j),...sib.flatMap(x=>D(x,true))]}
+function pkOpen(){const j=S.draft;if(!j)return;flushSave();S.pk={job:j.id,sel:new Set(pkItems(j).filter(x=>x.on).map(x=>x.k)),busy:'',err:'',file:null};pkRender()}
+function pkRender(){const X=S.pk,j=S.draft;let h=$('#pkbox');if(!X||!j||j.id!==X.job){if(h)h.remove();S.pk=null;return}if(!h){h=document.createElement('div');h.id='pkbox';h.className='modal';h.style.zIndex=34;document.body.appendChild(h)}
+  const L=pkItems(j),G=(g,t,no)=>{const A=L.filter(x=>x.g===g);return `<div class="field"><label>${t}</label>${A.map(x=>`<label class="qmto"><input type="checkbox" data-pk="${esc(x.k)}" ${X.sel.has(x.k)?'checked':''} ${x.ok&&!X.busy?'':'disabled'}> ${esc(x.t)}${x.date?' | '+fmtD(x.date):''}${x.w?` <span class="${x.w==='לא חתומה'?'oaw':'note'}"><bdi>${esc(x.w)}</bdi></span>`:''}</label>`).join('')||`<span class="oaw">${no}</span>`}</div>`},inv=L.some(x=>x.g==='inv');
+  let sh=false;try{sh=!!(X.file&&navigator.canShare&&navigator.canShare({files:[X.file]}))}catch(e){}
+  h.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-labelledby="pkT"><h2 id="pkT">קובץ לשליחה ללקוח – עבודה ${esc(j.no)}</h2>${X.file?`<p><b>הקובץ מוכן.</b> ${X.pages===1?'עמוד אחד':X.pages+' עמודים'}: ${esc(X.what)}</p><div class="sendbtns" style="flex-wrap:wrap">${sh?'<button class="btn primary" data-pkdo="share">שתף (וואטסאפ / מייל)</button>':''}<button class="btn ${sh?'':'primary'}" data-pkdo="dl">הורד PDF</button><button class="btn" data-pkdo="back">חזור לבחירה</button><button class="btn" data-pkdo="close">סגור</button></div>`
+  :`<p class="note">הכול נכנס לקובץ PDF אחד, לפי הסדר כאן.</p>${inv?G('inv','חשבונית','')+'<p class="note">אם החשבונית חתומה דיגיטלית, עדיף לשלוח את הקובץ המקורי שלה בנפרד. בתוך הקובץ המאוחד היא עותק בלבד.</p>':''}${G('ord','הזמנת לקוח','לא צורף קובץ הזמנה לעבודה')}${G('dn','תעודת משלוח','אין תעודת משלוח בעבודה')}${X.err?`<p class="lgtw" role="alert">${esc(X.err)}</p>`:''}
+  <div class="sendbtns"><button class="btn primary" data-pkdo="go" ${X.busy?'disabled':''}>${esc(X.busy||'הכן PDF')}</button><button class="btn" data-pkdo="close">ביטול</button></div>`}</div>`}
+async function pkGo(){const X=S.pk,j=S.draft;if(!X||X.busy)return;const L=pkItems(j).filter(x=>x.ok&&X.sel.has(x.k));if(!L.length){X.err='סמן מה להכניס לקובץ.';pkRender();return}X.busy='מכין את הקובץ…';X.err='';pkRender();
+  try{const P=await qmDnPages(L),{jsPDF}=await getPdfLibs();let bl=null,n=0;
+    for(const [a,b] of [[2,.88],[2,.7],[1.5,.55]]){const pdf=new jsPDF({unit:'mm',format:'a4'});
+      for(let i=0;i<P.length;i++){if(P[i].html){await htmlToPdf(dnDoc(L[i].j,P[i].html),a,b,pdf,true);continue}
+        for(const cv of P[i].cv){const wide=cv.width>cv.height,pw=wide?297:210,ph=wide?210:297;pdf.addPage('a4',wide?'l':'p');const k=Math.min((pw-12)/cv.width,(ph-12)/cv.height),w=cv.width*k,q=cv.height*k;pdf.addImage(cv.toDataURL('image/jpeg',b),'JPEG',(pw-w)/2,6,w,q)}}
+      pdf.deletePage(1);n=pdf.getNumberOfPages();bl=pdf.output('blob');if(bl.size<8e6)break}
+    const inv=L.some(x=>x.g==='inv'),po=olNums(j.custRef)[0]||'',name=[inv?'חשבונית-הזמנה-ותעודה':'הזמנה-ותעודה',(inv&&j.invoiceNo)||po,'עבודה-'+j.no].filter(Boolean).join('-').replace(/[\\/:*?"<>|\s]+/g,'-')+'.pdf';
+    X.name=name;X.file=new File([bl],shareName(name),{type:'application/pdf'});X.pages=n;X.what=L.map(x=>x.t).join(', ')}
+  catch(e){console.warn(e);X.err=e&&e.message&&/[\u05d0-\u05ea]/.test(e.message)?e.message:'יצירת הקובץ נכשלה. בדוק את החיבור ונסה שוב.'}X.busy='';if(S.pk===X)pkRender()}
+function pkSent(X){if(X.done||!S.draft||S.draft.id!==X.job)return;X.done=true;addHist(S.draft,'הוכן קובץ לשליחה ללקוח: '+X.what);clearTimeout(saveTimer);saveTimer=null;saveJob(clone(S.draft))}
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-pkopen],[data-pkdo]');if(!t)return;e.stopPropagation();if(t.dataset.pkopen!=null){pkOpen();return}const X=S.pk,v=t.dataset.pkdo;if(!X)return;
+  if(v==='close'){S.pk=null;pkRender()}else if(v==='go')pkGo();else if(v==='back'){X.file=null;pkRender()}
+  else if(v==='share'){try{await navigator.share({files:[X.file]});pkSent(X)}catch(err){if(err&&err.name!=='AbortError')toast('השיתוף לא עבד. אפשר להוריד את הקובץ ולצרף אותו.')}}
+  else if(v==='dl'){if(downloads){try{await downloads.save({filename:X.name,data:X.file})}catch(err){return}}else{const a=document.createElement('a');a.href=URL.createObjectURL(X.file);a.download=X.name;document.body.appendChild(a);a.click();a.remove()}toast('ה-PDF ירד. אפשר לצרף אותו למייל או לוואטסאפ.');pkSent(X)}},true);
+document.addEventListener('change',e=>{const k=(e.target.dataset||{}).pk;if(k==null||!S.pk)return;S.pk.sel[e.target.checked?'add':'delete'](k)});
 const qmHi=nm=>`שלום${nm?' '+nm:''},`;
 function qmGreet(){const X=S.qm,N=[...new Set(X.R.filter(r=>r.on||r.wa).map(r=>r.nm))];if(!N.length)return;const h=qmHi(N.length===1&&!X.more.trim()?N[0]:'');if(X.text.split('\n')[0]===X.hi){X.text=h+X.text.slice(X.hi.length);X.hi=h}}
 function qmOpen(){const j=S.draft;if(!j)return;flushSave();const m=MSG.quote(j),text=m.text.replace(sig(),'').trim();
@@ -7864,6 +7892,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798622630"></script>
+<script type="module" src="fb.js?v=1798627526"></script>
 </body>
 </html>

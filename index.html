@@ -761,7 +761,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 30.12 17:58</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 30.12 18:00</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -5247,7 +5247,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('change',e=>{const d=e.target.dataset||{},k=d.oaon||d.oajob;if(!k)return;const [id,i]=k.split('|'),X=OAI[id]=OAI[id]||{},x=X[i]=X[i]||{};if(d.oaon)x.on=e.target.checked;else{x.jid=e.target.value;delete x.on}renderMain()});
 // an order mail that Claude did not read (it was linked to a job before): the mark comes from the job itself
 function olReg(o){if(otCat(o)!=='order')return '';return [...new Set([o.jobId,...(o.jobIds||[])])].map(id=>id&&S.jobs.find(j=>j.id===id)).filter(Boolean).map(j=>{const n=String(j.custRef||(j.quote||{}).po||'').trim(),t=ordTxt(j),f=olHasOrd(j);
-  return `<div class="olrg" style="margin:6px 0 0">${n?`<span class="pill ok">✓ בעבודה ${esc(j.no)} רשומה הזמנה <bdi dir="ltr">${esc(n)}</bdi></span>`:t?`<span class="pill ok">✓ עבודה ${esc(j.no)}: ${esc(t)}</span>`:`<span class="pill late">בעבודה ${esc(j.no)} לא רשום מספר הזמנה${f?', רק הקובץ מצורף':''}</span>`} <button class="linkbtn" data-open="${esc(j.id)}" data-opentab="order">פתח</button></div>`}).join('')}
+  return `<div class="olrg" style="margin:6px 0 0">${n?`<span class="pill ok">✓ בעבודה ${esc(j.no)} רשומה הזמנה&nbsp;<bdi dir="ltr">${esc(n)}</bdi></span>`:t?`<span class="pill ok">✓ עבודה ${esc(j.no)}: ${esc(t)}</span>`:`<span class="pill late">בעבודה ${esc(j.no)} לא רשום מספר הזמנה${f?', רק הקובץ מצורף':''}</span>`} <button class="linkbtn" data-open="${esc(j.id)}" data-opentab="order">פתח</button></div>`}).join('')}
 function olHint(o){const bx=oaBox(o);if(bx)return bx;const P=olPos(o);return olReg(o)+(P.length>1&&otCat(o)==='order'?`<p class="lgtw" style="margin:6px 0 0">במייל ${P.length} הזמנות: <bdi dir="ltr">${esc(P.join(', '))}</bdi></p>`:'')+olHint0(o)}
 // the mail came from a customer whose quotes wait for an order: a scanned order has no text to read, so a person picks the job
 const PUBM=/^(gmail|walla|hotmail|outlook|live|windowslive|yahoo|icloud|bezeqint|netvision|012|013)\./;
@@ -7906,6 +7906,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798646299"></script>
+<script type="module" src="fb.js?v=1798646407"></script>
 </body>
 </html>

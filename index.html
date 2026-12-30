@@ -761,7 +761,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 30.12 17:31</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 30.12 17:50</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2856,6 +2856,7 @@ function renderDrawer(keepScroll){if(S.tab==='repair')S.tab='inspect';
     if(i!==gi&&(l==='שיפוץ'||l==='אספקה')&&j.delivered)cls='done';
     if(j.kind==='field'&&i!==gi&&l==='בדיקה ופירוק'&&(inspected(j)||j.delivered))cls='done';
     if(j.kind==='field'&&i<gi&&l==='שיפוץ'&&!j.delivered&&cls==='skip')cls='done';
+    if(j.kind==='field'&&i<gi&&l==='ביצוע'&&(dnList(j).length||j.delivered||j.workDone))cls='done';
     if(i!==gi&&l==='פירוק ובדיקה'&&j.kind!=='field'&&inspected(j)&&(i<gi||cls===''))cls='done';
     if(l==='הצעת מחיר'&&quotedOk(j))cls='done';
     if(l==='הצעת מחיר והזמנה'&&i!==gi)cls=quotedOk(j)&&closeChecks(j).order?'done':(i<gi&&!hasLog?'done':cls);
@@ -7902,6 +7903,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798644697"></script>
+<script type="module" src="fb.js?v=1798645849"></script>
 </body>
 </html>

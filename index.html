@@ -761,7 +761,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 30.12 12:45</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 30.12 17:31</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -4687,7 +4687,8 @@ document.addEventListener('change',async e=>{if(e.target.id!=='otiF'||!e.target.
 /* ---------- supplier invoices: קריאת חשבונית PDF לפי מיקום הטקסט בדף ---------- */
 const spN=s=>/^-?\d[\d,]*(\.\d+)?$/.test(s)?Number(s.replace(/,/g,'')):null;
 const spD=s=>{const m=String(s||'').match(/(\d{1,2})[./](\d{1,2})[./](\d{4}|\d{2})(?!\d)/);if(!m)return '';const y=m[3].length===2?'20'+m[3]:m[3],o=y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');return isNaN(new Date(o))||num(m[2])>12?'':o};
-const spH=s=>String(s).replace(/[\u0000-\u001f\u007f-\u009f\ue000-\uf8ff\ufffd]/g,/[\u0590-\u05FF]/.test(s)?'נ':'').trim();
+// some suppliers print the shekel sign next to every price
+const spH=s=>/^\s*₪?\s*-?\d[\d,]*(\.\d+)?\s*₪?\s*$/.test(s)?String(s).replace(/₪/g,'').trim():String(s).replace(/[\u0000-\u001f\u007f-\u009f\ue000-\uf8ff\ufffd]/g,/[\u0590-\u05FF]/.test(s)?'נ':'').trim();
 function spRows(items){ // [page,x,y,width,str] -> rows of words, right to left
   const R=[];items.filter(i=>String(i[4]).trim()).sort((a,b)=>a[0]-b[0]||b[2]-a[2]).forEach(i=>{const l=R[R.length-1];if(l&&l.p===i[0]&&Math.abs(l.y-i[2])<=2.6)l.it.push(i);else R.push({p:i[0],y:i[2],it:[i]})});
   R.forEach(r=>{r.it.sort((a,b)=>(b[1]+b[3])-(a[1]+a[3]));r.w=[];let c=null;
@@ -4705,12 +4706,15 @@ function spParse(items,vatPct,ownIds){
   let best=null;for(const t of M)for(const v of M){if(!(v.v<t.v*.2&&v.v>t.v*.1))continue;if(Math.abs((t.v-v.v)*q-v.v)>.11)continue;if(!M.some(n=>Math.abs(n.v+v.v-t.v)<=.6&&n.v!==t.v))continue;if(!best||t.v>best.t)best={t:t.v,v:v.v,ri:Math.min(t.ri,v.ri)}}
   if(best){out.total=best.t;out.vat=best.v;out.net=Math.round((best.t-best.v)*100)/100}
   const rowsOf=[];R.forEach((r,ri)=>{const N=r.w.map((c,i)=>({i,x:c.x,r:c.r,v:spN(c.s),s:c.s})).filter(n=>n.v!=null);if(N.length<3)return;const L=N.filter(n=>/\.\d{2}$/.test(n.s)),t=L[L.length-1];if(!t||!(t.v>0))return;
-    let hit=null;for(const a of N)for(const b of N){if(a.i>=b.i||b.i>=t.i||b.i===a.i)continue;if(!/\.\d{2,3}$/.test(b.s)&&!/\.\d{2,3}$/.test(a.s))continue;if(Math.abs(a.v*b.v-t.v)<=Math.max(.02,t.v*.0002)&&(!hit||a.i>hit.a.i))hit={a,b}}
+    let hit=null;for(const a of N)for(const b of N){if(a.i>=b.i||b.i>=t.i||b.i===a.i)continue;if(!/\.\d{2,3}$/.test(b.s)&&!/\.\d{2,3}$/.test(a.s))continue;if(Math.abs(a.v*b.v-t.v)<=Math.max(.02,t.v*.0002,a.v*.0051)&&(!hit||a.i>hit.a.i))hit={a,b}}
     if(hit)rowsOf.push({ri,p:r.p,y:r.y,qty:hit.a.v,price:hit.b.v,sum:t.v,qx:hit.a.r,w:r.w.slice(0,hit.a.i)})});
   const heb=s=>/[\u0590-\u05FF]/.test(s);
   rowsOf.forEach(l=>{const k=l.w.findIndex(c=>heb(c.s)),pre=(k<0?l.w:l.w.slice(0,k)).map(c=>c.s);const ref=pre.find(s=>/^[A-Z]{2}\d{5,}$/.test(s))||'';if(/^\d{1,3}$/.test(pre[0]||'')&&pre.length>1)pre.shift();
-    const pn=pre.filter(s=>s!==ref).pop()||'';l.ref=ref;l.pn=/^0+$/.test(pn)?'':pn;l.d=[[l.y,(k<0?[]:l.w.slice(k)).map(c=>c.s).join(' ')]]});
-  if(rowsOf.length)R.forEach((r,ri)=>{if(rowsOf.some(l=>l.ri===ri))return;const near=rowsOf.filter(l=>l.p===r.p).map(l=>({l,d:Math.abs(l.y-r.y)})).sort((a,b)=>a.d-b.d)[0];if(!near||near.d>22)return;const W=r.w.filter(c=>c.r>near.l.qx+20);if(W.length>1&&/^\d{1,2}$/.test(W[0].s)&&W[0].x-W[1].r>20)W.shift();const t=W.map(c=>c.s).join(' ');if(!t||!/[\u0590-\u05FFA-Za-z]/.test(t)||/(?:מק["״]ט|ת[יא]?א?ור|כמות|סה["״]כ|מחיר|ת\.משלוח|ברקוד|מע["״]מ|הנחה|לתשלום)/.test(t))return;near.l.d.push([r.y,t])});
+    const cand=pre.filter(s=>s!==ref);let pn=cand[cand.length-1]||'',more='';// "AB-001.5 2P-3  ALUMINUM": the number is the word with digits, and the rest belongs to the description
+    if(k<0&&cand.length>1&&!/\d/.test(pn)&&/\d/.test(cand[0])&&/[A-Za-z]/.test(cand[0])){more=cand.slice(1).join(' ');pn=cand[0]}l.ref=ref;l.pn=/^0+$/.test(pn)?'':pn;l.d=[[l.y,(k<0?[more]:l.w.slice(k).map(c=>c.s)).join(' ')]]});
+  // "by delivery note no. 1234" is a row by itself, under the items of that note
+  const DN=[];R.forEach((r,ri)=>{const m=r.t.match(/לפי תעודת משלוח (?:מס['׳]?|מספר)?\s*:?\s*(\d{4,})/);if(m)DN.push({ri,no:m[1]})});if(DN.length)rowsOf.forEach(l=>{if(!l.ref){const d=DN.find(x=>x.ri>l.ri);if(d)l.ref=d.no}});
+  if(rowsOf.length)R.forEach((r,ri)=>{if(rowsOf.some(l=>l.ri===ri))return;const near=rowsOf.filter(l=>l.p===r.p).map(l=>({l,d:Math.abs(l.y-r.y)})).sort((a,b)=>a.d-b.d)[0];if(!near||near.d>22)return;const W=r.w.filter(c=>c.r>near.l.qx+20);if(W.length>1&&/^\d{1,2}$/.test(W[0].s)&&W[0].x-W[1].r>20)W.shift();const t=W.map(c=>c.s).join(' ');if(!t||!/[\u0590-\u05FFA-Za-z]/.test(t)||/(?:לפי תעודת|SAP Business|מק["״]ט|ת[יא]?א?ור|כמות|סה["״]כ|מחיר|ת\.משלוח|ברקוד|מע["״]מ|הנחה|לתשלום)/.test(t))return;near.l.d.push([r.y,t])});
   out.lines=rowsOf.map(l=>({desc:l.d.sort((a,b)=>b[0]-a[0]).map(x=>x[1]).filter(Boolean).join(' ').replace(/\s+/g,' ').trim().replace(/ יח['׳]?$/,''),pn:l.pn,ref:l.ref,qty:l.qty,price:l.price,sum:l.sum}));
   const s=out.lines.reduce((a,l)=>a+l.sum,0);if(out.net&&out.lines.length&&Math.abs(s-out.net)>1)out.warn='סכום השורות ('+money(s)+') לא שווה לסכום החשבונית לפני מע״מ ('+money(out.net)+'). לבדוק מול המסמך.';
   if(!out.lines.length&&out.total)out.warn='לא זוהו שורות פריטים. אפשר להוסיף אותן ידנית.';
@@ -4836,7 +4840,7 @@ function lgDocModal(){const D=S.lsd,sp=lgSupOf(D.supplier),v=k=>esc(D[k]??''),dn
     return `<select data-lsl="${i}" data-k="to" aria-label="לאן">${lgOpts([['stock','על המדף – למלאי'],['job','כבר יצא לעבודה'],['none','לא פריט מלאי']],l.to)}</select>${l.to==='job'?` <input data-lsl="${i}" data-k="jobNo" inputmode="numeric" placeholder="מס׳ עבודה" value="${esc(l.jobNo||'')}" style="width:110px" aria-label="מספר עבודה">`:''}
     ${l.twice?`<div class="lgtw">${esc(l.twice)}. אם קולטים שוב, הכמות תיספר פעמיים.</div>`:''}${l.to==='none'?'':`<div class="note">${it?'במלאי: <b>'+esc(invName(it))+'</b> (יש '+esc(it.qty??0)+')':'ייפתח פריט חדש'} <button class="linkbtn" data-lspick="${i}">${it?'החלף':'בחר פריט קיים'}</button>${it?` <button class="linkbtn" data-lsnew="${i}">פריט חדש</button>`:''}</div>${G.length?`<div class="note">אולי זה: ${G.map(g=>`<button class="linkbtn" data-lsuse="${i}|${esc(g.id)}">${esc(invName(g))} (יש ${esc(g.qty??0)})</button>`).join(', ')}</div>`:''}`}`};
   $('#modalHost').innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="lsh"><div class="box wide"><h2 id="lsh">${D.isNew?'קליטת מסמך ספק':esc(LG_KIND[D.kind]+' '+(D.docNo||'')+' – '+D.supplier)}</h2>
-  ${D.busy?`<p class="reading">${esc(D.busy)}</p>`:''}${D.msg?`<p class="lgtw">${esc(D.msg)}</p>`:''}${paid?`<p><span class="pill ok">שולם ${money(paid)}</span></p>`:''}
+  ${D.busy?`<p class="reading">${esc(D.busy)}</p>`:''}${D.msg?`<p class="lgtw">${esc(D.msg)}</p>`:''}${lgWhere(D)?`<p><b>${esc(lgWhere(D))}</b></p>`:''}${paid?`<p><span class="pill ok">שולם ${money(paid)}</span></p>`:''}
   ${mt&&(D.draft||D.isNew)&&(num(D.total)||D.lines.length)?`<div class="lmck">${lmChecks(D).map(c=>`<span class="pill ${c[0]?'ok':'late'}">${c[0]?'✓':'✗'} ${esc(c[1])}</span>`).join('')}</div>`:''}${lmSupLike(D.supplier).length?`<p class="lgtw">הספק "${esc(D.supplier)}" לא ברשימה. אולי זה: ${lmSupLike(D.supplier).map(x=>`<button class="btn small" data-lmsup="${esc(x.name)}">${esc(x.name)}</button>`).join(' ')}</p>`:''}
   ${lgFiles(D.files,'doc')}${lgUp('doc',(D.files||[]).length?'צלם עוד עמוד':'צלם מסמך')}${(D.files||[]).length&&!D.busy&&!D.lines.some(l=>lmLock(l))?`<p><button class="btn small" data-lgai>${(D.files||[]).length>1?'קרא את כל העמודים עם Claude':'קרא שוב עם Claude'}</button> <span class="note">מתאים לצילום, או כשהפריטים נקראו לא נכון.</span></p>`:''}
   <div class="grid"><div class="field"><label for="ls_k">סוג מסמך</label><select id="ls_k" data-ls="kind">${lgOpts(Object.entries(LG_KIND),D.kind)}</select></div>
@@ -4864,12 +4868,18 @@ Rules: supplier = who issued the document, never us. supplierIds = the supplier'
   let R=null;for(const m of AI_MODELS){R=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:m,max_tokens:8000,messages:[{role:'user',content:C}]})});if(R.status!==404)break}
   if(!R.ok){const t=await R.text().catch(()=>'');throw new Error(R.status===401?'מפתח Claude לא תקין.':/credit/i.test(t)?'נגמרה היתרה בחשבון Claude.':R.status===429||R.status>=500?'Claude עמוס כרגע. נסה שוב בעוד דקה.':'הקריאה נכשלה ('+R.status+').')}
   const d=await R.json(),x=(d.content||[]).map(c=>c.text||'').join('').match(/\{[\s\S]*\}/);let v=null;try{v=JSON.parse(x[0])}catch(e){throw new Error(d.stop_reason==='max_tokens'?'במסמך יותר מדי שורות לקריאה אחת.':'לא הצלחתי לקרוא את המסמך. נסה צילום ישר וברור יותר.')}
-  const dt=t=>/^20\d{2}-\d{2}-\d{2}$/.test(t||'')&&!isNaN(new Date(t))?t:'',nm=t=>lgR(num(String(t??'').replace(/[^\d.\-]/g,''))),k=v.pricesIncludeVat?1+vatR()/100:1,L=(Array.isArray(v.lines)?v.lines:[]).filter(l=>l&&String(l.desc||'').trim()).map(l=>({desc:String(l.desc).trim().slice(0,200),pn:String(l.pn||''),ref:String(l.ref||''),qty:nm(l.qty)||1,price:lgR(nm(l.price)/k)}));
+  const dt=t=>/^20\d{2}-\d{2}-\d{2}$/.test(t||'')&&!isNaN(new Date(t))?t:'',nm=t=>lgR(num(String(t??'').replace(/[^\d.\-]/g,''))),k=v.pricesIncludeVat?1+vatR()/100:1,L=(Array.isArray(v.lines)?v.lines:[]).filter(l=>l&&String(l.desc||l.pn||'').trim()).map(l=>({desc:String(l.desc||l.pn).trim().slice(0,200),pn:String(l.pn||''),ref:String(l.ref||''),qty:nm(l.qty)||1,price:lgR(nm(l.price)/k)}));
   let net=Math.abs(nm(v.net)),vat=Math.abs(nm(v.vat)),total=Math.abs(nm(v.total));if(!total&&net)total=lgR(net+vat);if(!net&&total)net=lgR(total-vat);const un=(Array.isArray(v.unclear)?v.unclear:[]).map(t=>String(t).slice(0,60)).filter(Boolean).slice(0,6);
   if(!total&&!L.length&&!v.docNo)throw new Error('לא נמצאו פרטי חשבונית בצילום. נסה צילום ישר וברור יותר.');
-  return {kind:{credit:'credit',delivery:'dn'}[v.kind]||'inv',supplier:String(v.supplier||'').replace(/\s*בע["״]?מ\.?$/,'').trim(),ids:[...new Set((Array.isArray(v.supplierIds)?v.supplierIds:[]).map(i=>String(i).replace(/\D/g,'')))].filter(i=>i.length===9&&i!==own),text:String(v.supplier||'').replace(/\s*בע["״]?מ\.?$/,''),docNo:String(v.docNo||'').trim(),date:dt(v.date),due:dt(v.due),net,vat,total,lines:L,warn:'Claude קרא את המסמך מהצילום. לבדוק מול המסמך לפני האישור.'+(un.length?' לא היה ברור: '+un.join(', ')+'.':'')}}
+  return {kind:{credit:'credit',delivery:'dn'}[v.kind]||'inv',supplier:String(v.supplier||'').replace(/\s*בע["״]?מ\.?$/,'').trim(),ids:[...new Set((Array.isArray(v.supplierIds)?v.supplierIds:[]).map(i=>String(i).replace(/\D/g,'')))].filter(i=>i.length===9&&i!==own),text:String(v.supplier||'').replace(/\s*בע["״]?מ\.?$/,''),docNo:String(v.docNo||'').trim(),date:dt(v.date),due:dt(v.due),net,vat,total,lines:L,warn:'Claude קרא את המסמך'+(L.length?' ומצא '+(L.length===1?'פריט אחד':L.length+' פריטים'):', אבל לא מצא פריטים')+'. לבדוק מול המסמך לפני האישור.'+(un.length?' לא היה ברור: '+un.join(', ')+'.':'')}}
 function lgFillAi(D,o,from){if(D.kind!=='open')D.kind=o.kind;lgFill(D,o,from);if(!D.supplier&&o.supplier)D.supplier=o.supplier}
-async function lgAiAll(D,from){const F=[];for(const f of(D.files||[]).filter(f=>/pdf|^image\//i.test(f.type)||/\.(pdf|jpe?g|png|webp)$/i.test(f.name||''))){const pdf=/pdf/i.test(f.type)||/\.pdf$/i.test(f.name||'');F.push({type:pdf?'application/pdf':'image/jpeg',blob:await (await fileFetch(f.id)).blob()})}if(!F.length)throw new Error('אין קובץ לקריאה.');lgFillAi(D,await aiInvoice(F),from)}
+async function lgAiAll(D,from){const F=[];for(const f of(D.files||[]).filter(f=>/pdf|^image\//i.test(f.type)||/\.(pdf|jpe?g|png|webp)$/i.test(f.name||''))){const pdf=/pdf/i.test(f.type)||/\.pdf$/i.test(f.name||'');F.push({type:pdf?'application/pdf':'image/jpeg',blob:await (await fileFetch(f.id)).blob()})}if(!F.length)throw new Error('אין קובץ לקריאה.');const o=await aiInvoice(F);
+  // no items from Claude: a PDF that has text can still be read by the parser
+  if(!o.lines.length)for(const f of F.filter(f=>f.type==='application/pdf')){try{const it=await lgPdfItems(f.blob),x=it.length<15?null:spParse(it,vatR(),[String(S.settings.taxId||'')]);if(x&&x.lines.length){o.lines=x.lines;o.warn=x.warn||(x.lines.length===1?'נקרא פריט אחד':'נקראו '+x.lines.length+' פריטים')+' מהקובץ. לבדוק מול המסמך.';break}}catch(e){}}
+  lgFillAi(D,o,from)}
+/* an approved invoice: where its items stand, because an invoice by itself does not change the stock */
+function lgWhere(D){if(!['inv','credit'].includes(D.kind)||D.isNew||D.draft||D.busy)return '';const L=(D.lines||[]).filter(l=>String(l.desc||'').trim()),n=L.length,w=L.filter(l=>lmLeft(l)>0).length;
+  return !n?'אין פריטים בחשבונית הזאת. אפשר ללחוץ "קרא שוב עם Claude" או להוסיף ידנית.':!w?'כל הפריטים שודכו.':(n===1?'פריט אחד נקרא ושמור בחשבונית. ':n+' פריטים נקראו ושמורים בחשבונית. ')+(String(D.date)<lmStart()?(n===1?'הוא לא נכנס':'הם לא נכנסו')+' למלאי ולא לעבודה, כי השידוך מתחיל ב-'+fmtD(lmStart())+'.':(w===n?(n===1?'מחכה':'מחכים'):w+' מהם מחכים')+' ב"שידוך חשבוניות". שם בוחרים אם זה למלאי או לעבודה.')}
 async function lgAddFile(k,file,rec,from){const o=k==='pay'?S.lpd:S.lsd;if(!o)return;const show=()=>{if(k==='pay'?S.lpd===o:S.lsd===o)k==='pay'?lgPayModal():lgDocModal()};
   try{o.busy='שומר את הקובץ…';if(k==='doc')show();if(!rec){const r=await uploadFile(file);rec={id:r.id,name:r.name,type:r.type}}o.files=o.files||[];o.files.push(rec)}catch(e){toast(typeof upErr==='function'?upErr(e,file&&file.name||''):'העלאת הקובץ נכשלה')}
   if(k==='doc'){const pdf=/pdf/i.test(rec&&rec.type||'')||/\.pdf$/i.test(rec&&rec.name||file&&file.name||'');
@@ -7892,6 +7902,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798627526"></script>
+<script type="module" src="fb.js?v=1798644697"></script>
 </body>
 </html>

@@ -761,7 +761,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 31.12 02:13</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 31.12 02:21</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -6330,7 +6330,11 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
     if(det){const lv=amt(rest.filter(i=>P(i)==='labor'));if(lv)R.push(cell('un','<b>עבודה – כל הפריטים</b>',lv))}
     if(!det&&!split&&(rem.length||ins.length||cab.length))R.push(`<tr class="un"><td class="d"><b>מחיר ${field?'העבודות':'השיפוץ'} לכל הפריטים</b></td><td class="p">${money(Math.round(amt(ref)))}</td></tr>`)}
   if(ins.length)R.push(row(esc(ins.map(i=>cqClean(i.desc)).join(', ')),amt(ins)||null));
-  if(sup)all0.forEach(i=>{const v=amt([i]),n=num(i.qty)||1,nq=/^(lg:|labor)/.test(P(i));R.push(cell('sup',esc(cqClean(i.desc).replace(/\s*\|\s*כולל\s*/g,', כולל '))+(!det&&n>1?' ('+n+' יח׳)':'')+(T.free&&vat0Item(j,i)?' <span class="uid">(פטור ממע״מ)</span>':''),det?v:null,{q:nq?'':n}))});
+  // new equipment with removal / installation at the customer's place: they are written also when no price was given to them
+  const supHas=re=>all0.some(i=>re.test(cqClean(i.desc))),supRem=sup&&logiOn(j,'fieldRemove')&&!all0.some(isRem)&&!supHas(/^(עבודות? )?פירוק|כולל [^,]*פירוק|פירוק (ו?ב?שטח|והתקנה|והרכבה)/),supIns=sup&&logiOn(j,'fieldInstall')&&!all0.some(isIns)&&!supHas(/^(עבודות? )?(התקנ|הרכב)|כולל [^,]*(התקנה|הרכבה)|(התקנה|הרכבה) בשטח|פירוק ו(התקנה|הרכבה)/);
+  if(supRem)R.push(cell('sup','פירוק בשטח',null));
+  if(sup)[...all0.filter(isRem),...all0.filter(i=>!isRem(i)&&!isIns(i)),...all0.filter(isIns)].forEach(i=>{const v=amt([i]),n=num(i.qty)||1,nq=/^(lg:|labor)/.test(P(i));R.push(cell('sup',esc(cqClean(i.desc).replace(/\s*\|\s*כולל\s*/g,', כולל '))+(!det&&n>1?' ('+n+' יח׳)':'')+(T.free&&vat0Item(j,i)?' <span class="uid">(פטור ממע״מ)</span>':''),det?v:null,{q:nq?'':n}))});
+  if(supIns)R.push(cell('sup','התקנה בשטח, הפעלה ובדיקה בשטח',null));
   if(det){const d=Math.round((T.gross-seen)*100)/100;if(d>0)R.push(row('עבודות נוספות',d))}
   return `<!DOCTYPE html><html lang="he" dir="rtl" data-fit="1"><head><meta charset="utf-8"><title>הצעת מחיר ${esc(no)} – ${esc(j.customer||'')}</title>
   <style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:14px;margin:0 auto;max-width:182mm;line-height:1.55}
@@ -6353,7 +6357,7 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
   <div class="who">לכבוד: <b ${CN}>${esc(j.customer||'')}</b>${j.site?'<br>'+esc(j.site):''}${j.contact?'<br>לידי: '+esc(j.contact):''}</div>
   <div class="mid"><div class="ttl">הצעת מחיר מס׳ ${esc(no)}</div>תאריך: ${dt} &nbsp;|&nbsp; מס׳ טופס עבודה: <b>${esc(j.no)}</b> <span class="sm">(נא לציין מספר זה בהזמנה)</span></div>
   <div class="subj">הנדון: <b>${(()=>{if(sup)return 'אספקת ציוד חדש'+(replOn(j)?' במקום ציוד קיים':'');const t=box.length?eqN:subj.replace(/^[\s;]+|[\s;]+$/g,'');const w=j.kind==='field'?'עבודות בשטח':'שיפוץ';if(unitsOf(j).length>1)return esc(w+' – '+unitsOf(j).map((U,n)=>unitLabel(j,n)+(nmRow(U)?' חדש':'')).join(' + '));if(nmRow(j))return esc(nmName(j)+' במקום המנוע הקיים'+(t&&!box.length?' – '+t:''));return esc(w+(t?' – '+t:(j.site?' – '+j.site:'')))})()}</b></div>${boxH}
-  ${replOn(j)?`<div class="rpb"><div>${esc(replTxt(j))}</div>${np?`<div class="cqnp"><img ${np.startsWith('data:')?'':'data-nc '}src="${esc(np)}" alt=""><div>הציוד הקיים</div></div>`:''}</div>`:''}<p style="margin:8px 0 2px">${sup?'הרינו להגיש את הצעתנו לאספקת הציוד הבא:':(j.kind==='field'?'בהמשך לבדיקת הציוד באתר,':'בהמשך לפירוק ובדיקת הציוד במעבדתנו,')+' הרינו להגיש את הצעתנו לביצוע העבודות הבאות:'}</p>
+  ${replOn(j)?`<div class="rpb"><div>${esc(replTxt(j))}</div>${np?`<div class="cqnp"><img ${np.startsWith('data:')?'':'data-nc '}src="${esc(np)}" alt=""><div>הציוד הקיים</div></div>`:''}</div>`:''}<p style="margin:8px 0 2px">${sup?(logiOn(j,'fieldRemove')||logiOn(j,'fieldInstall')?'הרינו להגיש את הצעתנו לאספקת הציוד ולביצוע העבודות הבאות:':'הרינו להגיש את הצעתנו לאספקת הציוד הבא:'):(j.kind==='field'?'בהמשך לבדיקת הציוד באתר,':'בהמשך לפירוק ובדיקת הציוד במעבדתנו,')+' הרינו להגיש את הצעתנו לביצוע העבודות הבאות:'}</p>
   <table${det?' class="det"':''}>${det?'<thead><tr><th>תיאור</th><th>כמות</th><th>מחיר ליח׳</th><th>סה״כ לפני מע״מ</th></tr></thead>':''}<tbody>${R.join('')}</tbody></table>
   ${(()=>{const nt=unitsOf(j).map((U,n)=>{const t=String((U.wo||{}).notes||'').trim();return t&&multi?'פריט '+(n+1)+': '+t:t}).filter(Boolean).join('\n');return nt?`<div style="margin-top:10px"><b>הערות:</b><div style="white-space:pre-line">${esc(nt)}</div></div>`:''})()}
   <div class="tot"><table>${[...(T.disc?[['סה״כ לפני הנחה',T.gross],...T.dls.map(([l,v])=>[l,-v])]:[]),...(T.free?[['פטור ממע״מ',T.free]]:[]),[T.disc||T.free?'חייב במע״מ':'סה״כ לפני מע״מ',T.base],['מע״מ '+T.p+'%',T.vat],['סה״כ',T.total]].map(([l,v],i,a)=>`<tr class="${i===a.length-1?'last':''}"><td>${l}</td><td><span>₪</span><bdi dir="ltr">${money2(v)}</bdi></td></tr>`).join('')}</table></div>
@@ -7928,6 +7932,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798675992"></script>
+<script type="module" src="fb.js?v=1798676483"></script>
 </body>
 </html>

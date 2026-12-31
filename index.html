@@ -761,7 +761,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 31.12 08:42</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 31.12 09:36</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -6124,7 +6124,9 @@ function cqClean(t){return String(t||'').replace(/\s*\+\s*מושב[^,|]*/g,'').r
 const CQ_T={strip:'פירוק לגורמים, ניקוי ושטיפת כל החלקים',shaft:'בדיקת יושר הציר וליטוש',shaftfill:'מילוי וחריטת הציר באזורי הבלאי',balance:'איזון דינמי לרוטור / מאיץ',housing:'שיפוץ בית מיסב',bush:'חריטות לפי הצורך (תותבים / טבעות)',weld:'שחזור חלקים בריתוך / התזה',ceramic:'ציפוי קרמי לחלקים שחוקים',rewind:'ליפוף מחדש של המנוע',impreg:'ייבוש סטטור כולל אימפרגנציה בלכה',sealhouse:'שיפוץ בית האטם',klinger:'ייצור והתקנת אטם קלינגרית',assembly:['הרכבת היחידה המושלמת','ביצוע בדיקות חשמליות ומכאניות','צביעה'],transport:'הובלה',pro:'שירותי איש מקצוע',laserAlign:'שיוור מנוע–משאבה בלייזר'};
 const CQ_SR='אספקה והחלפה של ';
 const CQ_VB=/^(חריט|ייצור|יצור |תיקון|שיפוץ|ציפוי|ריתוך|התקנת|חילוץ|עיבוד|השחז|איזון|בדיק|כיוון|ניקוי|ניקיון|הובל|החלפ|פירוק|הרכבת|צביע|אספק|ליטוש|יישור|שחזור|שיחזור|מילוי)/;
-function cqVerb(t){t=String(t);const x=t.startsWith(CQ_SR)?t.slice(CQ_SR.length):'';return CQ_VB.test(x)?x:t}
+// a crane truck, a lift or a fork-lift is hired, it is not a part that is supplied and replaced
+const CQ_SV=/^(משאית|מנוף|במת הרמה|מלגז|השכר|שכיר|שינוע|הנפ|נסיע)/;
+function cqVerb(t){t=String(t);const sr=[CQ_SR,'אספקה והתקנה של ','אספקת '].find(p=>t.startsWith(p))||'',x=t.slice(sr.length).replace(/^[\u2066-\u2069]+/,'');return sr&&(CQ_SV.test(x)||sr===CQ_SR&&CQ_VB.test(x))?x:t}
 const CQ_G={bear:'מיסבים',mseal:'אטמים מכניים',oilseal:'מחזירי שמן',oring:'אורינגים'};
 function cqQ(n){return num(n)>1?' ('+num(n)+' יח׳)':''}
 // what was written next to a work in the form goes into its line. Prices, transport, subcontractor and laser values stay inside
@@ -6146,6 +6148,8 @@ function cqItem(j,i){const m=String(i.pid||'').match(/^(?:w|wd|rp):(\d+):(.+)$/)
   const os=/^oring\d$/.test(k)&&d.match(/^(?:סט|set)(?=$|[\s\-–])[\s\-–]*(?:של\s+)?(?:אורינגים|אורינג|או-?רינגים|גומיות)?[\s\-–]*(?:מלא\b|מלא$)?\s*(.*)$/i);if(os)return {t:CQ_SR+'סט אורינגים'+(os[1]?' '+os[1]:'')+(U.equipType==='משאבה'?' לאטימת המשאבה':'')+Q};
   const g=k.match(/^(bear|mseal|oilseal|oring)\d$/);if(g)return {g:g[1],d:(d?'\u2068'+d+'\u2069':'')+Q,t:CQ_SR+(g[1]==='bear'?'מיסב':g[1]==='mseal'?'אטם מכני':g[1]==='oilseal'?'מחזיר שמן':qt>1?'אורינגים':'אורינג')+(d?' '+d:'')+Q};
   if(k==='cable')return {t:CQ_SR+cabTxt(d,qt)};if(k==='oil')return {t:'החלפת שמן'+(d?' ('+d+')':'')};
+  // a crane written next to the transport is part of what the customer gets. It is written once, also when it is a line of its own in the form
+  if((k==='transport'||k==='pro')&&/מנוף/.test(d)&&!/₪|ש["״]ח/.test(d)&&!xpRows(w).some(r=>/מנוף/.test(r.d)))return {t:k==='pro'?(/משאית/.test(d)?'משאית מנוף':'מנוף'):/משאית/.test(d)?'הובלה במשאית מנוף':'הובלה, כולל מנוף'};
   if(CQ_T[k])return {t:cqWork(k,d)};if(/^[px]:/.test(k)){const x=k[0]==='x'?(w.xp||[]).find(x=>'x:'+x.id===k)||{}:null;if(x&&x.t==='כבל')return {t:CQ_SR+cabTxt(x.d,x.q)};return {t:x&&x.nm?'אספקה והרכבה של המנוע החדש':x&&x.t==='הובלה דחופה'?'הובלה דחופה: '+(x.d||''):CQ_SR+(x?[x.t&&x.t!=='אחר'&&!(x.t==='קיט'&&/^קיט/.test(x.d||''))?x.t:'',xpMD(x)].filter(Boolean).join(' '):k.slice(2))+Q}}return {t:cqClean(i.desc)}}
 // which unit and which line of the inspection form a quote line belongs to; ui null = the whole job
 function cqKey(j,i){const p=String(i.pid||''),us=unitsOf(j);let m=p.match(/^(?:w|wd|rp):(\d+):(.+)$/);if(m)return {ui:num(m[1]),k:m[2],form:true};
@@ -7974,6 +7978,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798699343"></script>
+<script type="module" src="fb.js?v=1798702588"></script>
 </body>
 </html>

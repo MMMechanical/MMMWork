@@ -761,7 +761,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 31.12 02:21</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 31.12 02:37</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -3061,6 +3061,13 @@ const priceFoot=(j,tc,tp)=>`<tr><td colspan="3"><b>סה״כ</b></td><td class="n
     ${(a=>a?`<tr><td colspan="5"><b>${alDiscL(j)}</b></td><td class="num"><bdi dir="ltr">−${money(a)}</bdi></td></tr>`:'')(alDisc(j))}
     <tr class="discrow"><td colspan="4"><b>הנחה על כל ההצעה</b> <span class="note">(אופציונלי)</span></td><td>${discIn(j)}</td><td class="num">${genDisc(j)?'<bdi dir="ltr">−'+money(genDisc(j))+'</bdi>':''}</td></tr>
     ${(T=>[...(T.free?[['פטור ממע״מ',T.free]]:[]),['חייב במע״מ',T.base],['מע״מ '+T.p+'%',T.vat],['סה״כ כולל מע״מ',T.total]].map(([l,v])=>`<tr><td colspan="5"><b>${l}</b></td><td class="num"><b>${money(v)}</b></td></tr>`).join(''))(qTot(j,tp))}`;
+/* a purchase request whose line is no longer in the inspection form: it would keep its price in the quote for ever */
+function purGone(j,p){const k=String((p||{}).woKey||'');if(!k||/^(s|ip|q):/.test(k)||j.kind==='supply')return false;try{return !woAllParts(j).some(({x})=>x.key===k)}catch(e){return false}}
+function purOffBtn(j,p0){const p=p0&&S.purchases.find(x=>x.id===p0.id);if(!p||j.kind==='supply'||S.me.role==='worker')return '';const g=purGone(j,p),op=['requested','quoted'].includes(p.status);if(!g&&p.woKey)return '';
+  return `<div style="margin-top:4px">${g?`<span class="pill late">${op?'נמחק מטופס הבדיקה':'נמחק מטופס הבדיקה, אבל כבר הוזמן'}</span> `:''}${op?`<button type="button" class="linkbtn" data-puroff="${esc(p.id)}">הסר מההצעה</button>`:''}</div>`}
+function purOff(p0,why){const p=clone(p0);p.status='cancelled';p.notes=[p.notes,why].filter(Boolean).join(' | ');return savePurchase(p)}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-puroff]');if(!t||!S.draft)return;const id=S.draft.id,p=S.purchases.find(x=>x.id===t.dataset.puroff);if(!p||p.jobId!==id||!['requested','quoted'].includes(p.status))return;
+  if(!await ask('להסיר את "'+p.item+'" מההצעה? בקשת הרכש '+p.no+' תבוטל.','הסר','חזור')||!S.draft||S.draft.id!==id)return;purOff(p,'בוטל: הפריט הוסר מההצעה');const j=S.draft;syncPriceItems(j);addHist(j,'הוסר מההצעה: '+p.item+' (בקשת רכש '+p.no+' בוטלה)');clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));renderDrawer(true);toast('הפריט הוסר מההצעה')});
 function priceTable(j,c){discItem(j);
   try{autoLabor(j)}catch(e){}const L=laborItem(j)||{};
   if(!(j.kind==='supply'?(j.supplied||[]).some(r=>String(r.desc||'').trim()):(c.ps.length||stockRows(j,c).length)))return `<p class="note">אין עדיין פריטים או בקשות רכש לעבודה. בקשות שייפתחו בלשונית "רכש" יופיעו כאן עם מחירי הספקים.</p><div class="tablewrap flush"><table class="lines pricet"><thead><tr><th>פריט</th><th style="width:60px">כמות</th><th style="width:140px">ספק</th><th style="width:150px">עלות ליח׳</th><th style="width:130px">מחיר ללקוח ליח׳</th><th style="width:110px">סה״כ ללקוח</th></tr></thead><tbody>${moreRows(moreItems(j,[]))}${fieldRows(j)}${laborRow(j)}${(t=>t?priceFoot(j,num((laborItem(j)||{}).cost),t):'')((j.quote.items||[]).filter(i=>i.pid!=='disc').reduce((a,i)=>a+(num(i.qty)||1)*num(i.price),0))}</tbody></table></div>`;
@@ -3069,7 +3076,7 @@ function priceTable(j,c){discItem(j);
     ${rows.map(r=>r.kit?`<tr><td>${bd(r.p.item)}</td><td class="num">${esc(r.p.qty)}</td><td class="note">${esc(r.p._sup||'')}</td>
       <td><b class="num">${r.u!=null?money(r.u):'—'}</b><div class="note" style="font-size:12px">משאבה ${r.kit.pu!=null?money(r.kit.pu):'—'}${r.kit.psup?' ('+esc(r.kit.psup)+')':''} + מנוע ${r.kit.mu!=null?money(r.kit.mu):'—'}${r.kit.mq>1?' ×'+r.kit.mq:''}${r.kit.msup?' ('+esc(r.kit.msup)+')':''}<br>עלויות מעדכנים ברשימת "ציוד לאספקה"</div></td>
       <td><input data-cprice="${esc(r.p.id)}" inputmode="decimal" value="${r.cp!=null?esc(r.cp):''}" placeholder="${r.u!=null?'':'מחיר'}" aria-label="מחיר ללקוח" class="${r.manual?'man':''}">${r.manual&&r.u!=null?`<button class="linkbtn" style="font-size:12px" data-cpreset="${esc(r.p.id)}" title="חזור למחיר אוטומטי">↺ אוטומטי</button>`:''}</td>
-      <td class="num">${rowSum(j,r)}</td></tr>`:`<tr><td>${bd(r.p.item)}</td><td class="num">${esc(r.p.qty)}</td><td>${r.stock&&!r.direct?`<span class="note">${esc(r.p._sup||'')}</span>`:''}${r.stock&&!r.direct?'':`<input data-psup="${esc(r.p.id)}" list="supdlq" value="${esc(r.p._sup!=null?r.p._sup:(pSupplier(r.p)||''))}" placeholder="ספק" aria-label="ספק">`}</td>
+      <td class="num">${rowSum(j,r)}</td></tr>`:`<tr><td>${bd(r.p.item)}${purOffBtn(j,r.p)}</td><td class="num">${esc(r.p.qty)}</td><td>${r.stock&&!r.direct?`<span class="note">${esc(r.p._sup||'')}</span>`:''}${r.stock&&!r.direct?'':`<input data-psup="${esc(r.p.id)}" list="supdlq" value="${esc(r.p._sup!=null?r.p._sup:(pSupplier(r.p)||''))}" placeholder="ספק" aria-label="ספק">`}</td>
       <td><div class="curin"><input data-pcost="${esc(r.p.id)}" inputmode="decimal" value="${r.raw!=null?esc(r.raw):''}" placeholder="ממתין להצעה" aria-label="עלות">${(r.p&&S.purchases.some(x=>x.id===r.p.id))||(r.stock&&r.direct)?curSel(`data-pcur="${esc(r.p.id)}" style="width:auto;flex:0 0 auto;padding:4px 2px"`,r.cur||'ILS',true):`<span>${CUR_SYM[r.cur]||'₪'}</span>`}</div>${r.cur&&r.cur!=='ILS'&&r.u!=null?`<div class="note" style="font-size:12px">= ${money(r.u)} | ${esc(rateNote((r.p&&pQuote(r.p))||r.r,r.cur))}</div>`:''}</td>
       <td><input data-cprice="${esc(r.p.id)}" inputmode="decimal" value="${r.cp!=null?esc(r.cp):''}" placeholder="${r.u!=null?'':'מחיר'}" aria-label="מחיר ללקוח" class="${r.manual?'man':''}">${r.manual&&r.u!=null?`<button class="linkbtn" style="font-size:12px" data-cpreset="${esc(r.p.id)}" title="חזור למחיר אוטומטי">↺ אוטומטי</button>`:''}</td>
       <td class="num">${rowSum(j,r)}</td></tr>`).join('')}${moreRows(MI)}${fieldRows(j)}${laborRow(j)}
@@ -6780,7 +6787,8 @@ if(d.perremind){S.tab='repair';openDrawer(d.perremind);openMsg('periodic');retur
   if(d.pernew){const src=S.jobs.find(x=>x.id===d.pernew);if(!src)return;if(!(await ask('לפתוח עבודה חדשה לשיפוץ תקופתי של '+eqLine(src)+' עבור '+custLine(src)+'?','פתח עבודה')))return;const nj=perNewJob(src);S.tab='details';openDrawer(nj.id);toast('נפתחה עבודה '+nj.no);return}
   if(d.perdone){const src=S.jobs.find(x=>x.id===d.perdone);if(!src||!(await ask('להסיר את '+eqLine(src)+' ממעקב השיפוץ התקופתי?','הסר')))return;const x=clone(src);x.periodic.handled=true;addHist(x,'הוסר ממעקב שיפוץ תקופתי');saveJob(x);return}
   if(t.hasAttribute('data-xpadd')&&S.draft){const U=unitObj(S.draft,S.unit);U.wo=U.wo||{};U.wo.xp=U.wo.xp||[];for(let n=0;n<4;n++)U.wo.xp.push({id:uid(),t:'',d:'',q:''});renderDrawer(true);return}
-  if(d.xprm!=null&&S.draft){const U=unitObj(S.draft,S.unit);const i=num(d.xprm);const r=U.wo.xp[i];if(r&&(r.d||r.t)){const key=woKeyOf(S.draft,S.unit,'x:'+r.id);const pur=S.purchases.find(p=>p.jobId===S.draft.id&&p.woKey===key&&p.status!=='cancelled');if(pur&&!(await ask('לשורה הזו כבר נפתחה בקשת רכש '+pur.no+'. לנקות בכל זאת? הבקשה תישאר ברכש.','נקה')))return}
+  if(d.xprm!=null&&S.draft){const U=unitObj(S.draft,S.unit);const i=num(d.xprm);const r=U.wo.xp[i];if(r&&(r.d||r.t)){const key=woKeyOf(S.draft,S.unit,'x:'+r.id);const pur=S.purchases.find(p=>p.jobId===S.draft.id&&p.woKey===key&&p.status!=='cancelled');if(pur){const op=['requested','quoted'].includes(pur.status);if(!(await ask(op?'למחוק את השורה? בקשת הרכש '+pur.no+' תבוטל, והפריט יירד מהצעת המחיר.':'הפריט כבר הוזמן (רכש '+pur.no+'). אם תמחק את השורה, הרכש והמחיר בהצעה יישארו.','מחק','חזור'))||U.wo.xp[i]!==r)return;U.wo.xp.splice(i,1);
+      if(op){purOff(pur,'בוטל: השורה נמחקה מטופס הבדיקה');syncPriceItems(S.draft);addHist(S.draft,'נמחק מטופס הבדיקה: '+pur.item+' (בקשת רכש '+pur.no+' בוטלה)')}clearTimeout(saveTimer);saveTimer=null;saveJob(clone(S.draft));renderDrawer(true);return}}
     U.wo.xp.splice(i,1);clearTimeout(saveTimer);saveTimer=null;saveJob(clone(S.draft));renderDrawer(true);return}
   if(d.woout&&S.draft){const x=woPartInfo(S.draft,d.woout,num(d.ui));if(x.inv)openStockOut(x.inv.id,x.key,x.qty);return}
   if(d.unit!=null&&S.draft){flushSave();S.unit=num(d.unit);renderDrawer(true);return}
@@ -7932,6 +7940,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798676483"></script>
+<script type="module" src="fb.js?v=1798677449"></script>
 </body>
 </html>

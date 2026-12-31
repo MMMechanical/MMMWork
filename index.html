@@ -658,7 +658,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
 .bctype.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
 .bcfault{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
 .bcfault textarea{width:100%;min-height:60px;margin:6px 0}
-.qmp{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.qmp b{min-width:130px}.qmp .qmto{margin:0}.qmw{margin:0 0 10px}
+.dvn{margin:0 0 10px}.dvn .qmto{margin-inline-end:16px}.qmp{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.qmp b{min-width:130px}.qmp .qmto{margin:0}.qmw{margin:0 0 10px}
 .msr{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.msm{flex:1 1 300px;min-width:0;overflow-wrap:anywhere}.mst{opacity:.8}.msb{display:flex;gap:6px;flex-wrap:wrap}
 .olw{margin:8px 0 0}.olw>div{margin-top:6px}
 .cqpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.cqpg button{position:relative;padding:0;border:3px solid transparent;border-radius:10px;overflow:hidden;aspect-ratio:4/3;background:#eee;cursor:pointer}.cqpg img{width:100%;height:100%;object-fit:cover;display:block}.cqpg .ck{display:none;position:absolute;top:6px;inset-inline-start:6px;width:28px;height:28px;border-radius:50%;background:#771514;color:#fff;font-weight:700;align-items:center;justify-content:center}.cqpg [aria-pressed=true]{border-color:#771514}.cqpg [aria-pressed=true] .ck{display:flex}.woquick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.rplp{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));max-width:560px}.baktb{width:100%;min-width:0!important;table-layout:fixed;overflow-wrap:anywhere;border-collapse:collapse;margin:8px 0}.baktb td,.baktb th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}.baktb tr.df td{background:#fdf1e3;font-weight:600}.replbox{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:12px 0;background:#fff}.replhd{display:flex;gap:8px;align-items:center;font-weight:700}.replcu{margin:10px 0 4px;padding:8px 10px;border-radius:8px;background:#f7f3f2;overflow-wrap:anywhere}.qmst:empty{display:none}.qmst{margin:8px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}.qmr{padding:6px 0;overflow-wrap:anywhere}.qmto{display:flex;gap:8px;align-items:center;padding:4px 0;font-weight:400;flex-wrap:wrap}.bcphs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -761,7 +761,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 31.12 08:26</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 31.12 08:42</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -996,26 +996,38 @@ async function printFile(html,fname){if(window.FILE_BASE){try{const f=document.c
 // Windows hands a shared file to WhatsApp with a Hebrew name turned into gibberish, so there the name goes out in English
 const FN_EN=[['הזמנה-ותעודה','Order-and-Delivery-Note'],['חשבונית-הזמנה-ותעודה','Invoice-Order-and-Delivery-Note'],['בקשת-הצעת-מחיר','Price-Request'],['הזמנת-עבודה-תמחור','Work-Order'],['הזמנת-רכש','Purchase-Order'],['הצעת-מחיר','Quote'],['תעודת-משלוח','Delivery-Note'],['טופס-תיקון','Repair-Form'],['טופס-בדיקה','Inspection-Form'],['טופס-אספקה','Supply-Form'],['כרטיס-עבודה','Job-Card'],['הודעת-תשלום','Payment-Notice'],['כרטסת','Ledger'],['דוח-אחזקה','Maintenance-Report'],['דוח-חודשי','Monthly-Report'],['עבודות-ללא-הזמנה','Jobs-Without-Order'],['ציוד','Equipment']];
 function shareName(n){if(!/Windows/.test(navigator.userAgent)||!/[\u0590-\u05FF]/.test(n))return n;const e=FN_EN.find(x=>n.replace(/ /g,'-').startsWith(x[0]));const rest=(e?n.slice(e[0].length):n).replace(/\.pdf$/,'').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');return [e?e[1]:'Document',rest].filter(Boolean).join('-')+'.pdf'}
-async function sharePdf(html,fname,caption){
+async function sharePdf(html,fname,caption,make){
   if(/<img data-nc /.test(html)){toast('עוד אין הרשאה להכניס את התמונות ל-PDF ישיר. נפתח חלון הדפסה: בחרו "שמירה כ-PDF", והתמונות יהיו בפנים.');await printFile(html,fname);return}
-  toast('מכין PDF…');let blob;try{blob=await htmlToPdf(html)}catch(e){console.warn('pdf',e);toast('יצירת PDF ישירה לא זמינה כאן. מוריד קובץ להדפסה / שמירה כ-PDF.');await printFile(html,fname);return}
+  toast('מכין PDF…');let blob;try{blob=await (make?make():htmlToPdf(html))}catch(e){console.warn('pdf',e);toast('יצירת PDF ישירה לא זמינה כאן. מוריד קובץ להדפסה / שמירה כ-PDF.');if(make)toast('הקובץ בלי תעודת המשלוח. צריך לצרף אותה בנפרד.');await printFile(html,fname);return}
   const name=fname.replace(/\.html?$/,'')+'.pdf';const file=new File([blob],shareName(name),{type:'application/pdf'});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:caption||''});return true}}catch(e){if(e&&e.name==='AbortError')return}
   if(downloads){try{await downloads.save({filename:name,data:blob});toast('ה-PDF הורד. צרף אותו בוואטסאפ או במייל.');return true}catch(e){}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('ה-PDF הורד. צרף אותו בוואטסאפ או במייל.');return true}
 }
-function openDocView(title,html,fname,after){html=ltrFix(html);
+/* delivery notes that go together with the quote in the quote's own window: they are shown under it, and printed, saved and shared with it */
+function dvNotes(h,fr,j){const L=qmDns(j);if(!L.length)return null;const A={sel:new Set(L.filter(x=>x.ok&&qmDnOn(j,x)).map(x=>x.k)),pg:new Map(),n:0};
+  const box=document.createElement('div');box.className='dvn';box.innerHTML=`<b>יחד עם ההצעה:</b> ${L.map(x=>`<label class="qmto"><input type="checkbox" data-dvn="${esc(x.k)}" ${A.sel.has(x.k)?'checked':''} ${x.ok?'':'disabled'}> ${esc(x.t)}${x.date?' | '+fmtD(x.date):''}${x.w?` <span class="note">${esc(x.w)}</span>`:''}</label>`).join('')}<p class="lgtw hidden" role="alert"></p>`;fr.before(box);const er=box.querySelector('.lgtw');
+  A.list=()=>L.filter(x=>x.ok&&A.sel.has(x.k));
+  A.pages=async()=>{const R=[];for(const x of A.list()){if(!A.pg.has(x.k))A.pg.set(x.k,(async()=>{const P=(await qmDnPages([x]))[0];return {P,img:null}})().catch(e=>{A.pg.delete(x.k);throw e}));R.push((await A.pg.get(x.k)).P)}return R};
+  // the pages as pictures, for the window and for the printer
+  A.imgs=async()=>{await A.pages();const R=[];for(const x of A.list()){const o=await A.pg.get(x.k);if(!o.img)o.img=(o.P.html?await pdfCanvases(await htmlToPdf(dnDoc(j,o.P.html))):o.P.cv).map(c=>c.toDataURL('image/jpeg',.88));R.push(...o.img)}return R};
+  A.html=I=>I.map(u=>`<div class="dnpg" style="break-before:page;page-break-before:always;text-align:center;margin:0;padding:0"><img src="${u}" alt="תעודת משלוח" style="max-width:100%;max-height:268mm;height:auto;display:inline-block"></div>`).join('');
+  A.show=async()=>{const n=++A.n;er.classList.add('hidden');try{const I=await A.imgs();if(n!==A.n)return A.show.last;const d=fr.contentDocument;d.querySelectorAll('.dnpg').forEach(x=>x.remove());if(I.length)d.body.insertAdjacentHTML('beforeend',A.html(I));await Promise.all([...d.querySelectorAll('.dnpg img')].map(i=>i.decode().catch(()=>0)));return I}
+    catch(e){if(n===A.n){er.textContent=e&&/[\u05d0-\u05ea]/.test(e.message||'')?e.message:'התעודה לא נטענה. בדוק את החיבור ונסה שוב, או בטל את הסימון שלה.';er.classList.remove('hidden')}throw e}};
+  box.addEventListener('change',e=>{const k=e.target.dataset.dvn;if(k==null)return;A.sel[e.target.checked?'add':'delete'](k);A.show().catch(()=>{})});return A}
+function openDocView(title,html,fname,after,dj){html=ltrFix(html);
   const h=document.createElement('div');h.className='modal';h.style.zIndex=35;
   h.innerHTML=`<div class="box wide" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="rhead" style="margin-bottom:10px;flex-wrap:wrap"><h2 style="margin:0">${esc(title)}</h2>
     <span class="sendbtns"><button class="btn small primary" data-v="pdf">PDF לשליחה</button><button class="btn small" data-v="print">${/class="cq(ph|np)"/.test(html)?'הדפס (בלי תמונות)':'הדפס'}</button><button class="btn small" data-v="dl">הורד</button><button class="btn small" data-v="close">סגור</button></span></div>
     <iframe class="docframe" title="${esc(title)}" sandbox="allow-same-origin allow-modals"></iframe>
     <p class="note" style="margin:8px 0 0">לשמירה כ-PDF: "הדפס / שמור PDF", ובחלון ההדפסה לבחור "שמירה כ-PDF". אם ההדפסה חסומה כאן, "הורד", לפתוח את הקובץ ולהדפיס ממנו.</p></div>`;
-  document.body.appendChild(h);const fr=h.querySelector('iframe');fr.onload=()=>{try{if(fr.clientWidth>=700)fitDoc(fr.contentDocument,1000)}catch(e){}};fr.srcdoc=html;
-  h.addEventListener('click',async e=>{e.stopPropagation();const b=e.target.closest('[data-v]');if(!b&&e.target!==h)return;const v=b?b.dataset.v:'close';let html0=html;
+  document.body.appendChild(h);const fr=h.querySelector('iframe');const N=dj?dvNotes(h,fr,dj):null;fr.onload=()=>{try{if(fr.clientWidth>=700)fitDoc(fr.contentDocument,1000)}catch(e){}if(N)N.show().catch(()=>{})};fr.srcdoc=html;
+  h.addEventListener('click',async e=>{e.stopPropagation();const b=e.target.closest('[data-v]');if(!b&&e.target!==h)return;const v=b?b.dataset.v:'close';let html0=html,html1=html,mk=null;
+    if(N&&N.list().length&&['pdf','print','dl'].includes(v)){if(b.disabled)return;b.disabled=true;try{if(v==='pdf'){const P=await N.pages();mk=()=>qmPdf(dj,html,2,.9,P)}else{toast('מכין גם את תעודת המשלוח…');const x=N.html(await N.imgs());await N.show();html1=html.replace('</body>',()=>x+'</body>');html0=html1}}catch(err){b.disabled=false;toast('תעודת המשלוח לא נטענה. נסה שוב, או בטל את הסימון שלה.');return}b.disabled=false}
     if(v==='close'){h.remove();return}
-    if(v==='pdf'){b.disabled=true;const ok=await sharePdf(html,fname,title);b.disabled=false;if(ok&&after)after(()=>h.remove());return}
-    if(v==='print'){const np=/class="cq(ph|np)"/.test(html);if(np){fr.contentDocument.documentElement.classList.add('noph');const back=()=>{try{fr.contentDocument.documentElement.classList.remove('noph')}catch(e){}};fr.contentWindow.addEventListener('afterprint',()=>setTimeout(back,300),{once:true});setTimeout(back,60000);html0=html.replace('<html ','<html class="noph" ');toast('מדפיס בלי התמונות. עם תמונות: "PDF לשליחה".')}if(window.FILE_BASE){try{fr.contentWindow.focus();fr.contentWindow.print();return}catch(err){}}await printFile(html0,fname||'מסמך.html');return}
-    if(v==='dl'){const withPrint=html.replace('</body>','<script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body>');
+    if(v==='pdf'){b.disabled=true;const ok=await sharePdf(html,fname,title,mk);b.disabled=false;if(ok&&after)after(()=>h.remove());return}
+    if(v==='print'){const np=/class="cq(ph|np)"/.test(html);if(np){fr.contentDocument.documentElement.classList.add('noph');const back=()=>{try{fr.contentDocument.documentElement.classList.remove('noph')}catch(e){}};fr.contentWindow.addEventListener('afterprint',()=>setTimeout(back,300),{once:true});setTimeout(back,60000);html0=html1.replace('<html ','<html class="noph" ');toast('מדפיס בלי התמונות. עם תמונות: "PDF לשליחה".')}if(window.FILE_BASE){try{fr.contentWindow.focus();fr.contentWindow.print();return}catch(err){}}await printFile(html0,fname||'מסמך.html');return}
+    if(v==='dl'){const withPrint=html1.replace('</body>','<script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body>');
       if(downloads){try{await downloads.save({filename:fname,data:withPrint})}catch(err){}}else{const w=window.open('','_blank');if(w){w.document.write(withPrint);w.document.close()}}}
   });
 }
@@ -3344,7 +3356,7 @@ async function doAct(a){
       if(!(await ask(`להחזיר את עבודה ${j.no} מ"${ST[cur].label}" ל"${ST[prev].label}"?`+(autoP.length?` ${autoP.length} בקשות רכש שנפתחו אוטומטית יבוטלו.`:''),'החזר')))return;
       autoP.forEach(p0=>{const p=clone(p0);p.status='cancelled';p.notes=[p.notes,'בוטל בהחזרת שלב'].filter(Boolean).join(' | ');savePurchase(p)});
       j.stageLog=log.slice(0,-1);j.stage=prev;addHist(j,`הוחזר מ"${ST[cur].label}" ל"${ST[prev].label}"`);clearTimeout(saveTimer);saveTimer=null;saveJob(clone(j));S.tab=stageTab(j);renderDrawer();toast('העבודה הוחזרה לשלב הקודם');break;}
-    case 'custQuote':flushSave();try{syncPriceItems(j)}catch(e){}if(!(qTot(j).total>0))setTimeout(()=>toast('שים לב: אין מחיר בהצעה, הסה״כ הוא 0'),900);if(cqPhotos(j).length)toast('טוען תמונות…');Promise.all([logoData(),cqPhotoData(j)]).then(([lg,ph])=>{openDocView('הצעת מחיר ללקוח – עבודה '+j.no,custQuoteDoc(j,lg,ph.src,ph.np),'הצעת-מחיר-'+(j.quote&&j.quote.extNo||j.no)+'.html',shut=>cqSent(j.id,shut))});break;
+    case 'custQuote':flushSave();try{syncPriceItems(j)}catch(e){}if(!(qTot(j).total>0))setTimeout(()=>toast('שים לב: אין מחיר בהצעה, הסה״כ הוא 0'),900);if(cqPhotos(j).length)toast('טוען תמונות…');Promise.all([logoData(),cqPhotoData(j)]).then(([lg,ph])=>{openDocView('הצעת מחיר ללקוח – עבודה '+j.no,custQuoteDoc(j,lg,ph.src,ph.np),'הצעת-מחיר-'+(j.quote&&j.quote.extNo||j.no)+'.html',shut=>cqSent(j.id,shut),j)});break;
     case 'fullDoc':flushSave();openDocView('טופס תיקון – עבודה '+j.no,fullDoc(j),'טופס-תיקון-'+j.no+'.html');break;
     case 'inspDoc':flushSave();openDocView('טופס בדיקה – עבודה '+j.no,inspDoc(withPrices(j)),'טופס-בדיקה-'+j.no+'.html');break;
     case 'extDn':openExtDn();break;
@@ -6209,6 +6221,9 @@ function qmPeople(j){const c=custOf(j)||{},ct=(c.contacts||[])[0]||{},st=siteOf(
 function qmDns(j){const L=dnList(j),used=new Set(L.map(d=>d.fileId).filter(Boolean)),nm=d=>(!d.ext&&j.kind==='field'?'דוח שירות ':'תעודת משלוח ')+d.no;
   return [...L.map(d=>({k:'n:'+d.no,d,no:String(d.no),t:nm(d),date:d.date,ok:!d.ext||!!d.fileId,f:d.ext?{id:d.fileId,type:d.fileType,name:''}:null,w:d.ext&&!d.fileId?'בלי צילום, אי אפשר לצרף':!d.ext&&!d.sig?'לא חתומה':''})),
     ...(j.docs||[]).filter(f=>f.cat==='dn'&&!used.has(f.id)).map(f=>({k:'f:'+f.id,no:'',t:'תעודת משלוח (קובץ מצורף)',date:'',ok:true,f,w:f.name}))]}
+// a note goes with the quote when the work was supplied before the quote went out
+const qmDnOn=(j,x)=>{const q=j.quote||{},s=String(q.sentAt||q.extDate||'').slice(0,10);return s?!x.date||x.date<=s:!(String(q.extNo||'').trim()&&closeChecks(j).order)};
+async function pdfCanvases(bl){const lib=await getPdfjs(),pdf=await lib.getDocument({data:new Uint8Array(await bl.arrayBuffer()),isEvalSupported:false}).promise,P=[];for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(3,1654/v0.width)}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:cx,viewport:vp}).promise;P.push(cv)}return P}
 const qmDnSel=(j,X)=>qmDns(j).filter(x=>x.ok&&X.dn&&X.dn.has(x.k));
 // the letter says what is attached. The line follows the ticks, and what a person typed stays
 function qmDnText(){const X=S.qm,j=S.draft;if(!X||!j)return;const L=qmDnSel(j,X),no=L.map(x=>x.no).filter(Boolean),sv=j.kind==='field'&&L.some(x=>x.d&&!x.d.ext),n=!L.length?'':L.length===1?'מצורפת גם '.replace('ת גם',sv?' גם':'ת גם')+(no.length?L[0].t:'תעודת המשלוח')+'.':(sv?'מצורפים גם דוח שירות ותעודות משלוח':'מצורפות גם תעודות המשלוח')+(no.length?' '+no.join(', '):'')+'.';
@@ -6216,7 +6231,7 @@ function qmDnText(){const X=S.qm,j=S.draft;if(!X||!j)return;const L=qmDnSel(j,X)
   else if(n&&!X.dnl){const P=X.text.split('\n\n');P.splice(Math.min(2,P.length),0,n);X.text=P.join('\n\n')}
   X.dnl=n}
 async function qmDnPages(L){const out=[];for(const x of L){if(!x.f){out.push({html:x.d});continue}const bad=new Error('הקובץ של '+x.t+' לא נטען. בדוק את החיבור ונסה שוב, או בטל את הסימון שלו.');let bl;try{const r=await fileFetch(x.f.id);if(!r.ok)throw 0;bl=await r.blob()}catch(e){throw bad}
-  const P=[];try{if(/pdf/i.test(x.f.type||bl.type)||/\.pdf$/i.test(x.f.name||'')){const lib=await getPdfjs(),pdf=await lib.getDocument({data:new Uint8Array(await bl.arrayBuffer()),isEvalSupported:false}).promise;for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(3,1654/v0.width)}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:cx,viewport:vp}).promise;P.push(cv)}}
+  const P=[];try{if(/pdf/i.test(x.f.type||bl.type)||/\.pdf$/i.test(x.f.name||''))P.push(...await pdfCanvases(bl));
     else{const u=URL.createObjectURL(bl);try{const im=new Image();im.src=u;await im.decode();const k=Math.min(1,1700/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);P.push(cv)}finally{URL.revokeObjectURL(u)}}}catch(e){throw bad}
   out.push({cv:P})}return out}
 async function qmPdf(j,html,a,b,pages){if(!pages.length)return htmlToPdf(html,a,b);const pdf=await htmlToPdf(html,a,b,null,true);
@@ -6255,7 +6270,7 @@ function qmGreet(){const X=S.qm,N=[...new Set(X.R.filter(r=>r.on||r.wa).map(r=>r
 function qmOpen(){const j=S.draft;if(!j)return;flushSave();const m=MSG.quote(j),text=m.text.replace(sig(),'').trim();
   S.qm={job:j.id,R:qmPeople(j),more:'',subject:m.subject,text,hi:text.split('\n')[0],busy:'',err:''};
   // ticked at the start only when the work was done before the quote
-  const sent=(j.quote||{}).sentAt||'';S.qm.dn=new Set(qmDns(j).filter(x=>x.ok&&!closeChecks(j).order&&(!sent||!x.date||x.date<=String(sent).slice(0,10))).map(x=>x.k));qmDnText();qmGreet();qmRender()}
+  S.qm.dn=new Set(qmDns(j).filter(x=>x.ok&&qmDnOn(j,x)).map(x=>x.k));qmDnText();qmGreet();qmRender()}
 function qmTo(){const X=S.qm;return [...X.R.filter(r=>r.on&&r.e).map(r=>r.e),...X.more.split(/[,;\s]+/).filter(Boolean)]}
 function qmWaText(r){const X=S.qm,t=X.text.split('\n')[0]===X.hi?qmHi(r.nm)+X.text.slice(X.hi.length):X.text;return [t,'לצפייה בהצעה (PDF):\n'+X.link,sig()].join('\n\n')}
 function qmRender(){const X=S.qm,j=S.draft;let h=$('#qmbox');if(!X||!j||j.id!==X.job){if(h)h.remove();if(X&&(!j||j.id!==X.job))S.qm=null;return}if(!h){h=document.createElement('div');h.id='qmbox';h.className='modal';h.style.zIndex=34;document.body.appendChild(h)}
@@ -7959,6 +7974,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798698407"></script>
+<script type="module" src="fb.js?v=1798699343"></script>
 </body>
 </html>

@@ -761,7 +761,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 30.12 18:06</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 31.12 02:13</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -6297,12 +6297,14 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
   const li=(t,v,o)=>cell('sub','• '+esc(cqVerb(t)),v,o);
   const isPrt=i=>!/^(w|wd|rp|lg):/.test(P(i))&&P(i)!=='labor'&&((j.parts||[]).some(p=>p.id===P(i))||/^s:/.test(P(i))||!i.manual||S.purchases.some(p=>p.id===P(i)));
   // the lines of one unit: a part that the form marks for replacement is one line, "supply and replace", and not two
+  // the special works come before the first line that supplies something new, and always before the assembly
+  const spIn=(A,sp)=>{if(!sp.length)return A;const x=A.findIndex(o=>Array.isArray(o.t)||o.g||o.k==='newMotor'||/^(אספקה|אספקת|החלפת מנוע חדש)(\s|$)/.test(o.t));return x<0?[...A,...sp]:[...A.slice(0,x),...sp,...A.slice(x)]};
   const lines=(L,ui)=>{const K=new Map(L.map(i=>[i,cqKey(j,i)])),form=new Set(L.filter(i=>K.get(i).form).map(i=>K.get(i).k)),work=[],parts=[];
     L.forEach(i=>{const nx=String(K.get(i).k||'').startsWith('x:')&&((us[ui||0].wo||{}).xp||[]).some(x=>x.nm&&'x:'+x.id===K.get(i).k);if(!isPrt(i)&&!nx){work.push(isCab(i)?Object.assign(cqItem(j,i),{price:amt([i])||null}):cqItem(j,i));return}
       const k=K.get(i).k;if(k&&(form.has(k)&&!(nx&&!isPrt(i))||k==='rewind'))return;let t=cqClean(i.desc);if(multi&&ui!=null)t=t.replace(' ('+unitLabel(j,ui)+')','').trim();
       if(k.startsWith('x:')){const r=((us[ui||0].wo||{}).xp||[]).find(x=>'x:'+x.id===k)||{};if(r.t==='הובלה דחופה'){parts.push({t:'הובלה דחופה: '+r.d});return}if(r.nm){parts.push({t:'אספקה והרכבה של המנוע החדש'+(T.free&&vat0Item(j,i)?' (פטור ממע״מ)':'')});return}if(r.t==='כבל'){parts.push({t:CQ_SR+cabTxt(r.d,i.qty)});return}if(r.t==='מנוע חשמלי'&&form.has('newMotor')){const n=L.find(x=>K.get(x).k==='newMotor'),w=work.find(x=>x.t===cqItem(j,n).t);if(w){w.t=CQ_SR+t+cqQ(i.qty);return}}}
       parts.push({t:(k?CQ_SR:field?'אספקה והתקנה של ':'אספקת ')+(k.startsWith('p:')?k.slice(2):t)+cqQ(i.qty)})});
-    const ix=work.findIndex(x=>Array.isArray(x.t)),sp=ui==null?[]:spLines(us[ui].wo).map(t=>({t})),all=ix>=0?[...work.slice(0,ix),...parts,...sp,...work.slice(ix)]:[...work,...parts,...sp],out=[];
+    const ix=work.findIndex(x=>Array.isArray(x.t)),sp=ui==null?[]:spLines(us[ui].wo).map(t=>({t})),all=spIn(ix>=0?[...work.slice(0,ix),...parts,...work.slice(ix)]:[...work,...parts],sp),out=[];
     all.forEach(x=>{const last=out[out.length-1];if(x.g&&last&&last.g===x.g){last.ds.push(String(x.d).trim());last.n++;return}out.push({g:x.g,t:x.t,ds:[String(x.d||'').trim()],n:1,price:x.price})});
     return out.flatMap(o=>Array.isArray(o.t)?o.t.map(x=>li(x)):[li(o.n>1?CQ_SR+CQ_G[o.g]+(o.ds.filter(Boolean).length?' '+o.ds.filter(Boolean).join(', '):''):o.t,o.price)])};
   const dLines=(L,ui)=>{const K=new Map(L.map(i=>[i,cqKey(j,i)])),W=[],Pt=[];
@@ -6310,7 +6312,7 @@ function custQuoteDoc(j,logo,photos,np){const c=S.settings||{},q=j.quote||{};con
     L.filter(isPrt).forEach(i=>{const k=K.get(i).k,v=amt([i]),n=num(i.qty)||1;const xr=k.startsWith('x:')?((us[ui||0].wo||{}).xp||[]).find(x=>'x:'+x.id===k)||{}:{};let w=k?W.find(x=>x.k===k):null,t=cqClean(i.desc);if(multi&&ui!=null)t=t.replace(' ('+unitLabel(j,ui)+')','').trim();
       if(!w&&xr.t==='מנוע חשמלי'){w=W.find(x=>x.k==='newMotor');if(w)w.t=CQ_SR+t}
       if(w){w.v+=v;w.q=k==='rewind'?0:n;return}Pt.push({k,t:xr.nm?'אספקה והרכבה של המנוע החדש'+(T.free&&vat0Item(j,i)?' (פטור ממע״מ)':''):xr.t==='הובלה דחופה'?'הובלה דחופה: '+xr.d:xr.t==='כבל'?CQ_SR+cabTxt(xr.d,n):(k==='rewind'?'':k?CQ_SR:field?'אספקה והתקנה של ':'אספקת ')+(k.startsWith('p:')?k.slice(2):t),v,q:n,part:true})});
-    const ix=W.findIndex(x=>Array.isArray(x.t)),sp=ui==null?[]:spLines(us[ui].wo).map(t=>({k:'',t,v:null,q:0})),all=ix>=0?[...W.slice(0,ix),...Pt,...sp,...W.slice(ix)]:[...W,...Pt,...sp];
+    const ix=W.findIndex(x=>Array.isArray(x.t)),sp=ui==null?[]:spLines(us[ui].wo).map(t=>({k:'',t,v:null,q:0})),all=spIn(ix>=0?[...W.slice(0,ix),...Pt,...W.slice(ix)]:[...W,...Pt],sp);
     return all.flatMap(o=>{if(Array.isArray(o.t))return o.t.map((x,n)=>li(x,n?null:o.v));let n=o.q||o.own;const cb=o.part&&String(o.t).includes('כבל חשמלי')&&String(o.t).match(/, (\d+(?:\.\d+)?) מטר$/);if(cb)n=n||num(cb[1]);const t=String(o.t).replace(/ \((?:כמות: )?(\d+)(?: יח׳)?\)$/,(m,d)=>{if(o.part){n=n||num(d);return ''}return m});return [li(t,o.v,{q:o.part?n||1:o.own||'',part:o.part&&o.k!=='rewind'})]})};
   const withCab=L=>{const o=L.filter(i=>!isCab(i)),c0=L.filter(isCab),ix=o.findIndex(i=>/assembly$/.test(P(i)));o.splice(ix>=0?ix:o.length,0,...c0);return o};
   if(!multi&&det&&(ref.length||cab.length||spLines(us[0].wo).length)){const ttlS=subj.replace(/^[\s;]+|[\s;]+$/g,''),lab=ref.filter(i=>P(i)==='labor');R.push(cell('un',`<b>${esc(nmRow(us[0])?nmName(us[0]):(field?'עבודות בשטח':'שיפוץ כללי')+(ttlS&&!box.length&&!mmN?' – '+ttlS:''))}</b>`));
@@ -7926,6 +7928,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798646813"></script>
+<script type="module" src="fb.js?v=1798675992"></script>
 </body>
 </html>

@@ -761,7 +761,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 01.01 11:38</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 01.01 11:41</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -2434,7 +2434,7 @@ function renderMain0(){if(S._lv!==undefined&&S._lv!==S.view&&!S._popping){S._vs=
     <form id="supForm" class="inline" style="margin-top:12px"><input id="supName" placeholder="שם ספק" aria-label="שם ספק"><input id="supPhone" placeholder="מספר וואטסאפ" aria-label="מספר וואטסאפ" inputmode="tel"><label class="chk"><input type="checkbox" id="supReg">ספק קבוע</label><button class="btn" type="submit">הוסף</button></form>
     <p class="note">לספק קבוע עם מספר וואטסאפ אפשר לשלוח הזמנה בלחיצה אחת מתוך בקשת הרכש.</p>
 </div>`;
-    $('#supForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#supName').value.trim();if(!n)return;if((S.settings.suppliers||[]).some(x=>x.name===n)){toast('ספק בשם הזה כבר קיים');return}S.settings.suppliers=S.settings.suppliers||[];S.settings.suppliers.push({name:n,phone:$('#supPhone').value.trim(),regular:$('#supReg').checked});S._forceSup=true;saveSettings();toast('הספק נוסף');setTimeout(()=>{const f=$('#supName');f&&f.focus()},50)});return}
+    $('#supForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#supName').value.trim();if(!n)return;if((S.settings.suppliers||[]).some(x=>x.name===n)){toast('ספק בשם הזה כבר קיים');return}S.settings.suppliers=S.settings.suppliers||[];S.settings.suppliers.push({name:n,phone:$('#supPhone').value.trim(),terms:LG_NEWT,regular:$('#supReg').checked});S._forceSup=true;saveSettings();toast('הספק נוסף');setTimeout(()=>{const f=$('#supName');f&&f.focus()},50)});return}
   if(S.view==='forms'){const qf=formJobs();
     main.innerHTML=`<div class="pad"><p class="note">כל עבודה שהבדיקה שלה הסתיימה ועברה למשרד מופיעה כאן אוטומטית, עם טופס עבודה מלא. פותחים, מדפיסים או שומרים כ-PDF.</p>
       ${qf.length?`<div class="formlist">${qf.map(j=>`<div class="formrow"><div><b>${esc(j.no)}</b> ${esc(custLine(j))}<div class="note">${esc(j.kind==='supply'?'אספקה: '+((j.supplied||[]).filter(i=>i.desc).map(i=>i.desc).join(', ')||'ציוד חדש'):(eqLine(j)||KIND[j.kind]||''))} | ${esc(ST[j.stage].label)}${(()=>{const l=(j.stageLog||[]).filter(x=>x.stage==='quote_prep'||x.stage==='post_quote').pop();return l?' | מ-'+fmtD(l.t):''})()}</div></div><button class="btn small primary" data-qform="${esc(j.id)}">פתח טופס</button><button class="btn small" data-open="${esc(j.id)}" data-opentab="${stageTab(j)}">לעבודה</button></div>`).join('')}</div>`:'<div class="callout"><h2>אין כרגע טפסים</h2><p>כשטכנאי יסיים בדיקה וישלח למשרד, הטופס יופיע כאן.</p></div>'}
@@ -4767,6 +4767,8 @@ function spParse(items,vatPct,ownIds){
   if(!out.total)out.warn='לא זוהה סכום. צריך למלא לפי המסמך.';
   return out}
 /* ---------- כספים: חשבוניות ספקים, כרטסות ותשלומים לפי חודשים ---------- */
+/* a supplier that is not on the list yet starts with the usual terms of the company. Listed suppliers stay as they are */
+const LG_NEWT='90';
 const LG_TERMS=[['','לא הוגדר'],['-1','מזומן / מיידי'],['0','שוטף'],['15','שוטף + 15'],['30','שוטף + 30'],['45','שוטף + 45'],['60','שוטף + 60'],['75','שוטף + 75'],['90','שוטף + 90'],['100','שוטף + 100'],['120','שוטף + 120']];
 const LG_DAYS=[['','בלי יום קבוע'],...[1,5,10,15,20,25].map(d=>[String(d),'ב-'+d+' לחודש'])];
 const LG_KIND={inv:'חשבונית',credit:'חשבונית זיכוי',dn:'תעודת משלוח',open:'יתרת פתיחה'};
@@ -4927,7 +4929,7 @@ function lgPrep(l,D){if(l.done)return;const i=l.invId?S.inv.find(x=>x.id===l.inv
 const dtPart=el=>!!el&&el.type==='date'&&!!el.value&&Number(el.value.slice(0,el.value.indexOf('-')))<1950;
 ['input','change'].forEach(n=>window.addEventListener(n,e=>{if(dtPart(e.target))e.stopImmediatePropagation()},true));
 window.addEventListener('focusout',e=>{const el=e.target;if(dtPart(el)&&document.contains(el)){el.value='';['input','change'].forEach(n=>el.dispatchEvent(new Event(n,{bubbles:true})))}},true);
-function lgCalcDue(D){const s=lgSupOf(D.supplier);if(!D.dueSet)D.due=D.kind==='dn'?'':lgDue(D.date,s&&s.terms!=null&&s.terms!==''?s.terms:'',s&&s.payDay)}
+function lgCalcDue(D){const s=lgSupOf(D.supplier);if(!D.dueSet)D.due=D.kind==='dn'?'':lgDue(D.date,s?(s.terms!=null&&s.terms!==''?s.terms:''):String(D.supplier||'').trim()?D.supTerms??LG_NEWT:'',s?s.payDay:D.supDay)}
 function lgDocModal(){const D=S.lsd,sp=lgSupOf(D.supplier),v=k=>esc(D[k]??''),dn=D.kind==='dn',mt=['inv','credit'].includes(D.kind),op=D.kind==='open',paid=!D.isNew&&lgPaid(D.id);D.lines.forEach(l=>lgPrep(l,D));const wait=dn?D.lines.filter(l=>!l.done&&l.to!=='none'&&String(l.desc).trim()).length:0;
   const dest=(l,i)=>{if(mt){const A=lmAl(l),it=l.invId&&S.inv.find(x=>x.id===l.invId),G=it||A.length||!String(l.desc||'').trim()?[]:[...new Set([...lgGuess(l),...lmItemLike(l)])].slice(0,3);return A.map((a,n)=>`<span class="pill ok">${esc(a.q)} ל${esc(lmTxt(a))}</span> <button class="linkbtn" data-lmun="${i}|${n}">בטל</button> `).join('')+(A.length?'':`<div class="note">${motPill(l)} ${it?'אצלנו: <b>'+esc(invName(it))+'</b> (יש '+esc(it.qty??0)+')':l.forceNew?'פריט חדש אצלנו':'<b>הפריט לא מוכר מהספק הזה.</b>'} <button class="linkbtn" data-lspick="${i}">${it?'זה פריט אחר':'בחר פריט קיים'}</button>${it?` <button class="linkbtn" data-lsnew="${i}">פריט חדש</button>`:''}</div>${G.length?`<div class="note">אולי זה: ${G.map(g=>`<button class="btn small" data-lsuse="${i}|${esc(g.id)}">${esc(invName(g))} (יש ${esc(g.qty??0)})</button>`).join(' ')}</div>`:''}`)}if(l.done)return `<span class="pill ok">${l.done.job?'יצא לעבודה '+esc(l.done.job):'נכנס למלאי'}</span>`;const it=l.invId&&S.inv.find(x=>x.id===l.invId),G=it?[]:lgGuess(l);
     return `<select data-lsl="${i}" data-k="to" aria-label="לאן">${lgOpts([['stock','על המדף – למלאי'],['job','כבר יצא לעבודה'],['none','לא פריט מלאי']],l.to)}</select>${l.to==='job'?` <input data-lsl="${i}" data-k="jobNo" inputmode="numeric" placeholder="מס׳ עבודה" value="${esc(l.jobNo||'')}" style="width:110px" aria-label="מספר עבודה">`:''}
@@ -4940,7 +4942,7 @@ function lgDocModal(){const D=S.lsd,sp=lgSupOf(D.supplier),v=k=>esc(D[k]??''),dn
   <div class="field"><label for="ls_s">ספק</label><input id="ls_s" data-ls="supplier" list="ls_sl" value="${v('supplier')}"><datalist id="ls_sl">${(S.settings.suppliers||[]).map(s=>`<option value="${esc(s.name)}">`).join('')}</datalist></div>
   <div class="field"><label for="ls_n">מספר ${dn?'תעודה':'חשבונית'}</label><input id="ls_n" data-ls="docNo" dir="ltr" value="${v('docNo')}"></div><div class="field"><label for="ls_d">תאריך</label><input id="ls_d" type="date" data-ls="date" value="${v('date')}"></div>
   ${dn?'':`${op?'':`<div class="field"><label for="ls_e">סכום לפני מע״מ</label><input id="ls_e" data-ls="net" inputmode="decimal" value="${v('net')}"></div><div class="field"><label for="ls_v">מע״מ</label><input id="ls_v" data-ls="vat" inputmode="decimal" value="${v('vat')}"></div>`}<div class="field"><label for="ls_t">סה״כ לתשלום (₪, כולל מע״מ)</label><input id="ls_t" data-ls="total" inputmode="decimal" value="${v('total')}"></div><div class="field"><label for="ls_u">לתשלום עד</label><input id="ls_u" type="date" data-ls="due" value="${v('due')}"></div>`}</div>
-  ${dn||!String(D.supplier).trim()?'':`<div class="grid"><div class="field"><label for="ls_tm">תנאי תשלום של הספק</label><select id="ls_tm" data-lsterm="terms">${lgOpts(LG_TERMS,sp?sp.terms:D.supTerms)}</select></div><div class="field"><label for="ls_pd">יום תשלום קבוע</label><select id="ls_pd" data-lsterm="payDay">${lgOpts(LG_DAYS,sp?sp.payDay:D.supDay)}</select></div></div><p class="note">נשמר אצל הספק. מועד התשלום של החשבוניות הבאות יחושב לבד. מועד שכתוב על החשבונית עצמה קובע.</p>`}
+  ${dn||!String(D.supplier).trim()?'':`<div class="grid"><div class="field"><label for="ls_tm">תנאי תשלום של הספק</label><select id="ls_tm" data-lsterm="terms">${lgOpts(LG_TERMS,sp?sp.terms:D.supTerms??LG_NEWT)}</select></div><div class="field"><label for="ls_pd">יום תשלום קבוע</label><select id="ls_pd" data-lsterm="payDay">${lgOpts(LG_DAYS,sp?sp.payDay:D.supDay)}</select></div></div><p class="note">נשמר אצל הספק. מועד התשלום של החשבוניות הבאות יחושב לבד. מועד שכתוב על החשבונית עצמה קובע.</p>`}
   ${op?'':`<h3>פריטים</h3>${D.lines.length?`<div class="lglines"><div class="lgl1 lglh" aria-hidden="true"><span>תיאור</span><span>מק״ט</span><span>כמות</span><span>מחיר ליח׳</span></div>${D.lines.map((l,i)=>`<div class="lgline"><div class="lgl1"><input data-lsl="${i}" data-k="desc" value="${esc(l.desc)}" placeholder="תיאור" aria-label="תיאור" ${lmLock(l)?'disabled':''}><input data-lsl="${i}" data-k="pn" dir="ltr" value="${esc(l.pn||'')}" placeholder="מק״ט" aria-label="מק״ט" ${lmLock(l)?'disabled':''}><input data-lsl="${i}" data-k="qty" inputmode="decimal" value="${esc(l.qty)}" placeholder="כמות" aria-label="כמות" ${lmLock(l)?'disabled':''}><input data-lsl="${i}" data-k="price" inputmode="decimal" value="${esc(l.price)}" placeholder="מחיר" aria-label="מחיר ליחידה" ${lmLock(l)?'disabled':''}>${lmLock(l)?'':`<button class="x" data-lsrm="${i}" aria-label="מחק שורה">×</button>`}</div><div class="lgl2">${dest(l,i)}</div></div>`).join('')}</div>`:''}<p><button class="btn small" data-lsadd>הוסף פריט</button></p>`}
   <div class="field"><label for="ls_nt">הערות</label><input id="ls_nt" data-ls="note" value="${v('note')}"></div>
   </div></div>`}
@@ -4983,7 +4985,7 @@ async function lgFromTask(id){const t=(S.ots||[]).find(x=>x.id===id);if(!t)retur
   const P=F.filter(f=>/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)),seen=P.filter(f=>!/makor/i.test(f.name)),L=(seen.length?seen:P).concat(F.filter(f=>!P.includes(f)&&/^image\/(jpe?g|png)/i.test(f.type)&&f.size>60000));
   if(!L.length){D.msg='לא נמצא קובץ חשבונית במייל. אפשר לפתוח את המייל, לשמור את הקובץ ולצרף כאן.';lgDocModal();return}
   if(P.length>1)toast('במייל יש '+P.length+' קבצים. הראשון נקרא, השאר צורפו.');const from=String((t.addr||'')+' '+(t.from||'')).toLowerCase();for(const f of L.slice(0,5)){if(S.lsd!==D)return;await lgAddFile('doc',null,{id:f.id,name:f.name,type:/\.pdf$/i.test(f.name)?'application/pdf':f.type},from)}}
-function lgSupSave(D){const n=String(D.supplier).trim();S.settings.suppliers=S.settings.suppliers||[];let s=lgSupOf(n),ch=false;if(!s){s={name:n,phone:'',terms:D.supTerms||'',payDay:D.supDay||''};S.settings.suppliers.push(s);ch=true}
+function lgSupSave(D){const n=String(D.supplier).trim();S.settings.suppliers=S.settings.suppliers||[];let s=lgSupOf(n),ch=false;if(!s){s={name:n,phone:'',terms:D.supTerms??LG_NEWT,payDay:D.supDay||''};S.settings.suppliers.push(s);ch=true}
   const ids=(D.docIds||[]).filter(x=>!(s.ids||[]).includes(x));if(ids.length&&!(s.ids||[]).length){s.ids=ids.slice(0,3);ch=true}if(ch)saveSettings();return s.name}
 function lgApply(D){let n=0;const lg=`${LG_KIND[D.kind]} ${D.docNo} מ${D.supplier}`;D.lines.forEach(l=>{if(l.done||l.to==='none'||!String(l.desc).trim())return;const q=num(l.qty)||1,pn=lgNo(l.pn),sk=lgK(D.supplier);let it=(l.invId&&S.inv.find(x=>x.id===l.invId))||(l.forceNew?null:lgFindInv(l,D.supplier));
     const ex=num(l.price)?{lastPrice:String(num(l.price)),lastCur:'ILS',supplier:D.supplier}:{supplier:D.supplier};
@@ -5046,7 +5048,7 @@ document.addEventListener('change',async e=>{const el=e.target,d=el.dataset;if(!
   if(d.lgfrom!=null&&S.me.role==='manager'&&el.value){S.settings.ledgerFrom=el.value;saveSettings();renderMain();return}
   if(S.lpd&&d.lpon!=null){S.lpd.rows[num(d.lpon)].on=el.checked;$('#lpT').textContent=money(lgPayTot(S.lpd)-num(S.lpd.wht));return}
   if(!S.lsd)return;const D=S.lsd;
-  if(d.lsterm){const s=lgSupOf(D.supplier);if(s){s[d.lsterm]=el.value;saveSettings()}else D[d.lsterm==='terms'?'supTerms':'supDay']=el.value;const T=s||{terms:D.supTerms,payDay:D.supDay};D.due=lgDue(D.date,T.terms==null?'':T.terms,T.payDay)||D.due;setTimeout(lgDocModal,0);return}
+  if(d.lsterm){const s=lgSupOf(D.supplier);if(s){s[d.lsterm]=el.value;saveSettings()}else D[d.lsterm==='terms'?'supTerms':'supDay']=el.value;const T=s||{terms:D.supTerms??LG_NEWT,payDay:D.supDay};D.due=lgDue(D.date,T.terms==null?'':T.terms,T.payDay)||D.due;setTimeout(lgDocModal,0);return}
   if(d.ls==='due'){D.dueSet=!!el.value;return}
   if(['kind','supplier','date'].includes(d.ls)){lgCalcDue(D);setTimeout(lgDocModal,0);return}
   if(d.lsl!=null&&['to','desc','pn'].includes(d.k)){if(d.k!=='to')Object.assign(D.lines[num(d.lsl)],{invId:'',forceNew:false});setTimeout(lgDocModal,0)}});
@@ -8110,6 +8112,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798796310"></script>
+<script type="module" src="fb.js?v=1798796508"></script>
 </body>
 </html>

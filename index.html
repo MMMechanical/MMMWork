@@ -620,7 +620,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
 .lgsum{font-size:22px}.lghome{border:2px solid #7a1416;border-radius:14px;padding:12px 16px;background:var(--paper)}.lgwarn{border-color:var(--red)}.modal .box>.lgtop{position:sticky;top:-22px;z-index:3;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:var(--bg);margin:-22px -24px 12px;padding:14px 24px;border-bottom:1px solid var(--line)}.modal .lgtop h2{margin:0;flex:1 1 260px;min-width:0}.modal .lgtop .foot{position:static;margin:0;padding:0;background:none}.lgtop [data-lsdel]{margin-inline-start:24px}@media(max-width:700px){.modal .box>.lgtop{top:calc(-18px - env(safe-area-inset-top,0px));margin:calc(-18px - env(safe-area-inset-top,0px)) -16px 12px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px}.modal .lgtop h2{font-size:17px;flex-basis:100%}.modal .lgtop .foot{width:100%}.modal .lgtop .foot .btn{min-height:44px}.lgtop [data-lsdel]{margin-inline-start:0}}.lgfrom input{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);padding:0 8px;margin-inline-start:6px}
 .lgadd{margin-bottom:12px}.formrow>b.num{white-space:nowrap}.lgrow{align-items:flex-start}.lgrow>div{flex:1;min-width:0}.lghome .formrow>div{flex:1}
 .lgtw{color:var(--red);font-weight:600;margin:6px 0}.lgline{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}.lgl1{display:grid;grid-template-columns:minmax(0,1fr) 170px 70px 90px 34px;gap:8px}.lgl1 input,.lgl2 select,.lgl2 input{min-height:40px;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);padding:0 8px;font:inherit}.lgl2{margin-top:8px}
-.lgst{display:flex;flex-direction:column;font-size:12px;color:var(--muted)}.supf .lgst{flex:0 0 150px}.lgst select.tin{flex:0 0 auto;width:100%;height:36px}.supf>.btn[data-lgcard]{flex:0 0 auto;align-self:flex-end;min-height:36px}#lgSel{max-width:100%;min-height:44px}
+.lgst{display:flex;flex-direction:column;font-size:12px;color:var(--muted)}.supf .lgst{flex:0 0 150px}.lgct{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 12px}.lgct .lgst{flex:0 1 170px}.lgct .lgst select.tin{min-height:44px}.lgst select.tin{flex:0 0 auto;width:100%;height:36px}.supf>.btn[data-lgcard]{flex:0 0 auto;align-self:flex-end;min-height:36px}#lgSel{max-width:100%;min-height:44px}
 .lglh{font-size:13px;color:var(--muted);padding:0 10px 4px}.lgl1 .x{border:0;background:none;font-size:20px;min-height:40px;color:inherit;cursor:pointer}
 @media (max-width:640px){.lglh{display:none}.lgl1{grid-template-columns:1fr 1fr 1fr}.lgl1 [data-k=desc]{grid-column:1/-1}.lgl1 [data-k=pn]{grid-column:1/3}}
 .lglines{margin-top:12px}.callout .sendbtns{margin-top:10px}
@@ -761,7 +761,7 @@ table.lines select[data-arr=labor]{width:100%;min-height:40px;padding:6px 8px;bo
     <button class="navbtn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>צוות והגדרות</span></button>
     <div class="mebox"><label for="meSel">מי עובד כאן</label><select id="meSel"></select></div>
     <div class="acctbtns"><button class="btn small" data-acct="users" type="button">משתמשים</button><button class="btn small" data-acct="pw" type="button">סיסמה</button><button class="btn small" data-acct="logout" type="button">יציאה</button></div>
-    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 01.01 09:10</span><span class="status" id="status">טוען נתונים…</span>
+    <span class="buildv" style="display:block;font-size:11px;opacity:.6">גרסה 01.01 11:38</span><span class="status" id="status">טוען נתונים…</span>
   </div>
 </aside>
 <div class="content">
@@ -4779,7 +4779,14 @@ function lgOpts(A,c){return A.map(([k,l])=>`<option value="${esc(k)}" ${String(k
 function lgDue(date,n,day){if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||n===''||n==null||isNaN(n))return '';n=Number(n);if(n<0)return date;const [y,m]=date.split('-').map(Number);
   const d=new Date(Date.UTC(y,m+Math.floor(n/30),0));d.setUTCDate(d.getUTCDate()+n%30);day=num(day);if(day){if(d.getUTCDate()>day)d.setUTCMonth(d.getUTCMonth()+1,day);else d.setUTCDate(day)}return d.toISOString().slice(0,10)}
 function lgTerms(t){t=String(t||'').trim();if(!t)return '';if(/מזומן|מי+די/.test(t))return -1;const m=t.match(/(?:שוטף|ש)\s*\+?\s*(\d{1,3})/)||t.match(/^\+?\s*(\d{1,3})$/);return m?Number(m[1]):/שוטף/.test(t)?0:''}
-function lgSupOf(name){return (S.settings.suppliers||[]).find(s=>lgK(s.name)===lgK(name))||null}
+function lgSupOf(name){const L=(S.settings.suppliers||[]).filter(s=>lgK(s.name)===lgK(name));return L.find(s=>s.terms!=null&&s.terms!=='')||L[0]||null}
+/* the terms of a supplier, changed from his card. A change also moves the invoices that are still open, after one question */
+async function lgTermsSet(name,k,v){const L=S.settings.suppliers=S.settings.suppliers||[];let A=L.filter(s=>lgK(s.name)===lgK(name));if(!A.length){const s={name,phone:'',terms:'',payDay:''};L.push(s);A=[s]}A.forEach(s=>s[k]=v);saveSettings();toast('נשמר אצל הספק');await lgTermsDue(name)}
+async function lgTermsDue(name){const s=lgSupOf(name);if(!s||s.terms==null||s.terms==='')return;const nd=d=>lgDue(d.date,s.terms,s.payDay),A=(S.sinv||[]).filter(d=>['inv','credit'].includes(d.kind)&&lgK(d.supplier)===lgK(name)&&nd(d)&&nd(d)!==d.due&&(d.draft?!d.dueSet:Math.abs(num(d.total))-Math.abs(lgPaid(d.id))>.5)),O=A.filter(d=>!d.draft);
+  if(O.length&&!await ask(`לעדכן גם את מועד התשלום של ${O.length===1?'החשבונית הפתוחה':O.length+' החשבוניות הפתוחות'} של ${name}? `+O.slice(0,4).map(d=>`${d.docNo}: ${d.due?fmtD(d.due):'בלי מועד'} ← ${fmtD(nd(d))}`).join(', ')+(O.length>4?' ועוד':''),'עדכן','השאר'))A.splice(0,A.length,...A.filter(d=>d.draft));
+  A.forEach(d=>{const x=clone(d);x.due=nd(d);x.log=[{t:new Date().toISOString(),by:who(),text:'מועד התשלום עודכן לפי תנאי הספק'},...(x.log||[])].slice(0,30);lgPut('supInvoices','sinv',x)});if(A.length){renderMain();if(O.length&&A.some(d=>!d.draft))toast('מועד התשלום עודכן')}}
+/* the same supplier is sometimes listed twice, under a short name and a long one */
+function lgSupTwin(name){const a=lgK(name);return (S.settings.suppliers||[]).find(s=>{const b=lgK(s.name);return b&&b!==a&&s.terms!=null&&s.terms!==''&&b.length>4&&(a.startsWith(b+' ')||b.startsWith(a+' ')||b.split(' ').length>1&&a.split(' ').slice(0,2).join(' ')===b.split(' ').slice(0,2).join(' '))})||null}
 function lgSupDocs(){return (S.sinv||[]).filter(d=>d.kind!=='dn'&&!d.draft).map(d=>({id:d.id,side:'sup',party:String(d.supplier||'').trim(),no:d.docNo||'',date:d.date,due:d.due||'',total:d.kind==='credit'?-Math.abs(num(d.total)):num(d.total),kind:d.kind}))}
 function lgCustAuto(fr,to){const M=new Map(),R=1+vatR()/100,add=(party,no,date,terms,total,ref,cid,net)=>{party=String(party||'').trim()||'ללא לקוח';no=String(no).trim();const k='c:'+lgK(party)+'|'+no;let d=M.get(k);if(!d){d={id:k,side:'cust',party,cid,no,date,terms:'',total:0,net:0,refs:[],kind:'inv'};M.set(k,d)}d.total=lgR(d.total+total);d.net=lgR(d.net+num(net));d.terms=d.terms||terms;if(date&&(!d.date||date<d.date))d.date=date;d.refs.push(ref)};
   S.jobs.forEach(j=>{const no=String(j.invoiceNo||'').trim();if(!no||j.stage==='rejected')return;const dt=String(j.invoiceDate||((j.stageLog||[]).find(l=>['closed','invoice'].includes(l.stage))||{}).t||'').slice(0,10);if(!dt||dt<fr||dt>=to)return;
@@ -4845,7 +4852,7 @@ function lgTable(R,print){return `<table><thead><tr><th>תאריך</th><th>פר�
 function lgCard(){const sel=S.lgSel||'',[side,party]=sel?[sel.slice(0,sel.indexOf('|')),sel.slice(sel.indexOf('|')+1)]:['',''];const names=s=>[...new Map([...lgDocs(s).map(d=>d.party),...(S.pays||[]).filter(p=>p.side===s).map(p=>p.party)].map(n=>[lgK(n),n])).values()].filter(Boolean).sort((a,b)=>a.localeCompare(b,'he'));
   const R=sel?lgRows(side,party):[],bal=R.length?R[R.length-1].b:0,sp=side==='sup'&&lgSupOf(party),cu=side==='cust'&&S.custs.find(c=>lgK(c.name)===lgK(party));
   return `<div class="toolbar flush"><select id="lgSel" aria-label="בחירת כרטסת"><option value="">בחר ספק או לקוח</option>${[['sup','ספקים'],['cust','לקוחות']].map(([s,l])=>`<optgroup label="${l}">${names(s).map(n=>`<option value="${esc(s+'|'+n)}" ${s===side&&lgK(n)===lgK(party)?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>${R.length?'<button class="btn" data-lgprint>הדפס / PDF</button>':''}</div>
-  ${sel?`<section class="group"><h2>${side==='sup'?'כרטסת ספק':'כרטסת לקוח'}: ${esc(party)}</h2><p>${side==='sup'?'יתרה לתשלום':'יתרה לגבייה'}: <b class="lgsum">${money(bal)}</b> <span class="note">${sp?'תנאי תשלום: '+esc(lgTermTxt(sp)):cu?'תנאי תשלום: '+esc(cu.terms||'לא רשום'):''}</span></p>${R.length?`<div class="tablewrap flush">${lgTable(R)}</div>`:'<p class="note">אין תנועות.</p>'}</section>`:'<p class="note">בוחרים ספק או לקוח, ורואים את כל החשבוניות והתשלומים שלו עם יתרה.</p>'}`}
+  ${sel?`<section class="group"><h2>${side==='sup'?'כרטסת ספק':'כרטסת לקוח'}: ${esc(party)}</h2><p>${side==='sup'?'יתרה לתשלום':'יתרה לגבייה'}: <b class="lgsum">${money(bal)}</b> <span class="note">${side==='sup'?'':cu?'תנאי תשלום: '+esc(cu.terms||'לא רשום'):''}</span></p>${side==='sup'?`<div class="lgct"><label class="lgst">תנאי תשלום<select class="tin" data-lgterm="terms">${lgOpts(LG_TERMS,sp?sp.terms:'')}</select></label><label class="lgst">יום תשלום<select class="tin" data-lgterm="payDay">${lgOpts(LG_DAYS,sp?sp.payDay:'')}</select></label></div>${(t=>t?`<p class="note">ברשימת הספקים יש גם "${esc(t.name)}", ושם רשום ${esc(lgTermTxt(t))}. אם זה אותו ספק, בחר כאן את אותו תנאי.</p>`:'')(!(sp&&sp.terms!=null&&sp.terms!=='')&&lgSupTwin(party))}`:''}${R.length?`<div class="tablewrap flush">${lgTable(R)}</div>`:'<p class="note">אין תנועות.</p>'}</section>`:'<p class="note">בוחרים ספק או לקוח, ורואים את כל החשבוניות והתשלומים שלו עם יתרה.</p>'}`}
 function lgTermTxt(s){const t=LG_TERMS.find(x=>x[0]===String(s&&s.terms!=null?s.terms:''));return (t?t[1]:'שוטף + '+s.terms)+(s&&s.payDay?', משלמים '+'ב-'+s.payDay+' לחודש':'')}
 async function lgImgs(files){const out=[];for(const f of files||[]){try{const r=await fileFetch(f.id);if(!r.ok)throw 0;const bl=await r.blob();
     if(/pdf/.test(f.type)||/\.pdf$/i.test(f.name)){const lib=await getPdfjs(),pdf=await lib.getDocument({data:new Uint8Array(await bl.arrayBuffer()),isEvalSupported:false}).promise;for(let p=1;p<=Math.min(pdf.numPages,3);p++){const pg=await pdf.getPage(p),vp=pg.getViewport({scale:1.6}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:cx,viewport:vp}).promise;out.push(cv.toDataURL('image/jpeg',.85))}}
@@ -5035,6 +5042,7 @@ document.addEventListener('change',async e=>{const el=e.target,d=el.dataset;if(!
   if(d.lgnew!=null&&el.files&&el.files[0]){const f=el.files[0];el.value='';lgDocNew();lgAddFile('doc',f);return}
   if(d.lgup&&el.files&&el.files[0]){const f=el.files[0];el.value='';await lgAddFile(d.lgup,f);if(d.lgup==='pay'&&S.lpd&&!S.lpd.isNew)lgPaySave();return}
   if(el.id==='lgSel'){S.lgSel=el.value;renderMain();return}
+  if(d.lgterm&&lgCan()){const n=String(S.lgSel||'');if(n.startsWith('sup|'))lgTermsSet(n.slice(4),d.lgterm,el.value);return}
   if(d.lgfrom!=null&&S.me.role==='manager'&&el.value){S.settings.ledgerFrom=el.value;saveSettings();renderMain();return}
   if(S.lpd&&d.lpon!=null){S.lpd.rows[num(d.lpon)].on=el.checked;$('#lpT').textContent=money(lgPayTot(S.lpd)-num(S.lpd.wht));return}
   if(!S.lsd)return;const D=S.lsd;
@@ -7058,7 +7066,7 @@ if(el.dataset.pcur&&S.draft){const p0=S.purchases.find(x=>x.id===el.dataset.pcur
     if(k==='name'){if(!v){toast('שם ספק לא יכול להיות ריק');el.value=old;return}
       S.inv.filter(x=>x.supplier===old).forEach(x0=>{const x=clone(x0);x.supplier=v;saveInv(x)});
       S.purchases.filter(p=>['requested','quoted','ordered'].includes(p.status)&&(p.quotes||[]).some(q=>q.supplier===old)).forEach(p0=>{const p=clone(p0);p.quotes.forEach(q=>{if(q.supplier===old)q.supplier=v});savePurchase(p)})}
-    sp[k]=v;saveSettings();toast('הספק עודכן');return}
+    sp[k]=v;saveSettings();toast('הספק עודכן');if(k==='terms'||k==='payDay')lgTermsDue(sp.name);return}
   if(el.dataset.supreg!=null){S.settings.suppliers[num(el.dataset.supreg)].regular=el.checked;saveSettings();return}
   if(el.dataset.tphone!=null){S.settings.team[num(el.dataset.tphone)].phone=el.value.trim();saveSettings();return}
   if(el.dataset.temail!=null){S.settings.team[num(el.dataset.temail)].email=el.value.trim();saveSettings();return}
@@ -8102,6 +8110,6 @@ if ('serviceWorker' in navigator) {
   look(); setInterval(look, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 }
 </script>
-<script type="module" src="fb.js?v=1798787409"></script>
+<script type="module" src="fb.js?v=1798796310"></script>
 </body>
 </html>

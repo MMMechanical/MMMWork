@@ -6,10 +6,12 @@ const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https')
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { make, UserError } = require('./core');
 const { makeBackup } = require('./backup');
+const { makeGrab } = require('./grab');
 initializeApp();
 const db = getFirestore();
 // same place and id style as files that are uploaded from the app
-const save = async f => { const id = randomBytes(16).toString('hex'); await getStorage().bucket(process.env.FILES_BUCKET || 'mmmechanical-722f8.firebasestorage.app').file('files/' + id).save(f.buf, { resumable: false, contentType: f.type, metadata: { metadata: { by: 'mail' } } }); return { id }; };
+const save = async f => { const id = randomBytes(16).toString('hex'); await getStorage().bucket(process.env.FILES_BUCKET || 'mmmechanical-722f8.firebasestorage.app').file('files/' + id).save(f.buf, { resumable: false, contentType: f.type, metadata: { metadata: { by: f.by || 'mail' } } }); return { id }; };
+const docGet = makeGrab({ save: f => save({ ...f, by: 'web' }), fetch: globalThis.fetch });
 const mail = make({ db, save, fetch: globalThis.fetch });
 const bucket = () => getStorage().bucket(process.env.FILES_BUCKET || 'mmmechanical-722f8.firebasestorage.app');
 const backup = makeBackup({ db, files: {
@@ -39,8 +41,8 @@ exports.mail = onCall({ ...OPT, maxInstances: 2 }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'צריך להתחבר לאפליקציה.');
   const u = (await db.doc('users/' + req.auth.uid).get()).data() || {}, act = String(req.data?.action || '');
   if (u.active === false || !(u.role === 'manager' || (u.role === 'office' && ['run', 'files', 'billPreview', 'impScan', 'quoteSend', 'mailSearch'].includes(act)))) throw new HttpsError('permission-denied', 'הפעולה פתוחה רק למנהל.');
-  const f = { start: mail.start, poll: mail.poll, run: mail.run, disconnect: mail.disconnect, files: mail.files, billPreview: mail.billPreview, billSet: mail.billSet, billTest: mail.billTest, billSend: mail.billSend, impScan: mail.impScan, quoteSend: mail.quoteSend, mailSearch: mail.mailSearch, bakRun: backup.bakRun, bakList: backup.bakList, bakPeek: backup.bakPeek, bakRestore: backup.bakRestore }[act];
+  const f = { start: mail.start, poll: mail.poll, run: mail.run, disconnect: mail.disconnect, files: mail.files, billPreview: mail.billPreview, billSet: mail.billSet, billTest: mail.billTest, billSend: mail.billSend, impScan: mail.impScan, quoteSend: mail.quoteSend, mailSearch: mail.mailSearch, bakRun: backup.bakRun, bakList: backup.bakList, bakPeek: backup.bakPeek, bakRestore: backup.bakRestore, docGet }[act];
   if (!f) throw new HttpsError('invalid-argument', 'פעולה לא מוכרת.');
-  try { return await f({ clientId: String(req.data.clientId || '').trim(), from: String(req.data.from || ''), taskId: String(req.data.taskId || ''), ym: String(req.data.ym || ''), party: String(req.data.party || ''), day: String(req.data.day || ''), no: String(req.data.no || ''), q: String(req.data.q || ''), bank: typeof req.data.bank === 'string' ? req.data.bank : undefined, on: req.data.on === true, ...(act === 'quoteSend' ? { to: req.data.to, subject: req.data.subject, text: req.data.text, pdf: req.data.pdf, pdfName: req.data.pdfName, detail: req.data.detail } : {}), by: u.name || '' }); }
+  try { return await f({ clientId: String(req.data.clientId || '').trim(), from: String(req.data.from || ''), taskId: String(req.data.taskId || ''), ym: String(req.data.ym || ''), party: String(req.data.party || ''), day: String(req.data.day || ''), no: String(req.data.no || ''), q: String(req.data.q || ''), url: String(req.data.url || ''), bank: typeof req.data.bank === 'string' ? req.data.bank : undefined, on: req.data.on === true, ...(act === 'quoteSend' ? { to: req.data.to, subject: req.data.subject, text: req.data.text, pdf: req.data.pdf, pdfName: req.data.pdfName, detail: req.data.detail } : {}), by: u.name || '' }); }
   catch (e) { if (e instanceof UserError) throw new HttpsError('failed-precondition', e.message); console.error(act, e.message); throw new HttpsError('internal', 'הפעולה נכשלה. נסו שוב.'); }
 });
